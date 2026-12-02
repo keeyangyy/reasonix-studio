@@ -29,7 +29,7 @@ base="https://dl.reasonix.io/studio/notes"
 
 idle() {
   local busy
-  busy="$(gh run list --workflow release-studio.yml --limit 30 --json status --jq '[.[] | select(.status != "completed")] | length')"
+  busy="$(gh run list --workflow build-release-windows.yml --limit 30 --json status --jq '[.[] | select(.status != "completed")] | length')"
   [ "$busy" = "0" ]
 }
 
@@ -43,7 +43,7 @@ has_object() {
 }
 
 if $apply && ! idle; then
-  echo "refusing: a release-studio.yml run is queued or in progress; its catalog write would race this one" >&2
+  echo "refusing: a build-release-windows.yml run is queued or in progress; its catalog write would race this one" >&2
   exit 1
 fi
 

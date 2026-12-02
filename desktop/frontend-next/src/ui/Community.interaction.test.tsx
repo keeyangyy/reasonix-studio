@@ -33,7 +33,7 @@ describe("community and contributors", () => {
     await userEvent.click(screen.getByRole("button", { name: "Discord" }));
     expect(openExternal).toHaveBeenLastCalledWith("https://discord.gg/XF78rEME2D");
     await userEvent.click(screen.getByRole("button", { name: "GitHub issues" }));
-    expect(openExternal).toHaveBeenLastCalledWith("https://github.com/esengine/DeepSeek-Reasonix/issues");
+    expect(openExternal).toHaveBeenLastCalledWith("https://github.com/keeyangyy/reasonix-studio/issues");
   });
 
   it("says so, with the address, when the host cannot open it", async () => {
@@ -98,7 +98,7 @@ describe("community and contributors", () => {
     await userEvent.click(link);
     expect(openExternal).toHaveBeenLastCalledWith("https://github.com/SivanCola");
     await userEvent.click(screen.getByRole("button", { name: "查看全部贡献者" }));
-    expect(openExternal).toHaveBeenLastCalledWith("https://github.com/esengine/DeepSeek-Reasonix/graphs/contributors");
+    expect(openExternal).toHaveBeenLastCalledWith("https://github.com/keeyangyy/reasonix-studio/graphs/contributors");
   });
 
   it("never turns a hostile login into a URL", () => {

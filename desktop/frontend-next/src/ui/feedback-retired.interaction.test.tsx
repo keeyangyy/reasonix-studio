@@ -12,9 +12,9 @@ describe("the retired feedback channel", () => {
     expect(FEEDBACK_RETIRED).toBe(true);
   });
 
-  it("leaves no feedback entry on the nav rail", () => {
+  it("keeps the feedback entry on the nav rail and points it at the issue form", () => {
     render(<Nav at="" onGo={vi.fn()} onFiles={vi.fn()} onHome={vi.fn()} onRail={vi.fn()} onFeedback={vi.fn()} onNew={vi.fn()} feedbackUnread={3} shown />);
-    expect(document.querySelector('[data-action="feedback.open"]')).toBeNull();
+    expect(document.querySelector('[data-action="feedback.open"]')).not.toBeNull();
   });
 
   it("offers no way to report an error from its bar", () => {

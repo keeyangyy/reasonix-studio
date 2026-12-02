@@ -1,0 +1,107 @@
+name: Release
+
+# Cuts a Studio release tag after the commit's Studio CI is green, then starts
+# build-release-windows.yml explicitly: a tag pushed with GITHUB_TOKEN does not
+# trigger a push workflow. This workflow never builds or publishes anything.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semver to release, e.g. 2.62.0"
+        required: true
+
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Verify the release commit
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version="$VERSION"
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z][0-9A-Za-z.-]*)?$'
+          if [[ ! "$version" =~ $semver ]]; then
+            echo "::error::version must be MAJOR.MINOR.PATCH[-PRERELEASE], got: $version"
+            exit 1
+          fi
+          notes="release-notes/studio/${version#v}.md"
+          if [ ! -f "$notes" ]; then
+            echo "::error::$notes must exist in the release commit"
+            exit 1
+          fi
+          base="$(git rev-parse HEAD^1)"
+          changed="$(git diff --name-only "$base" HEAD)"
+          echo "$changed"
+          if echo "$changed" | grep -vxF "$notes" | grep -vxF "CHANGELOG.md"; then
+            echo "::error::a release commit may only change $notes and CHANGELOG.md"
+            exit 1
+          fi
+
+      - name: Wait for Studio CI of this commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse HEAD)"
+          DEADLINE=$((SECONDS + 5400))
+          while true; do
+            if ! LATEST="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=100" \
+              --jq '.workflow_runs[] | select(.name == "Studio" and .event == "push" and .head_branch == "main") | "\(.status) \(.conclusion) \(.id)"' | head -1)"; then
+              echo "::error::GitHub API failed while waiting for Studio CI of $SHA"
+              exit 1
+            fi
+            if [ -n "$LATEST" ]; then
+              read -r STATUS CONCLUSION RUN_ID <<< "$LATEST"
+              echo "Studio CI run $RUN_ID: $STATUS/$CONCLUSION"
+              if [ "$STATUS" = "completed" ]; then
+                if [ "$CONCLUSION" != "success" ]; then
+                  echo "::error::Studio CI failed (run $RUN_ID); no tag created"
+                  exit 1
+                fi
+                exit 0
+              fi
+            fi
+            if [ "$SECONDS" -ge "$DEADLINE" ]; then
+              echo "::error::timed out waiting for Studio CI of $SHA"
+              exit 1
+            fi
+            sleep 30
+          done
+
+      - name: Create and push the tag
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          tag="studio-v${VERSION#v}"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "::error::$tag already exists"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "Reasonix Studio ${VERSION#v}"
+          git push origin "$tag"
+
+      - name: Start the Windows build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          gh workflow run build-release-windows.yml --ref main -f tag="studio-v${VERSION#v}"

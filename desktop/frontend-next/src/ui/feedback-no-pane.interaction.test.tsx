@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // These tests describe the feedback channel while it exists; the shipped build has it retired.
-vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false }));
+vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false, FEEDBACK_ISSUE_URL: "https://github.com/keeyangyy/reasonix-studio/issues/new/choose" }));
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./testkit";
@@ -38,21 +38,23 @@ function paneless(opts: { folders: boolean }) {
 }
 
 describe("feedback and settings with no pane open", () => {
-  it("opens the feedback form by starting a session in the current folder", async () => {
+  it("opens the issue form without starting a session", async () => {
     const { hub, opened } = paneless({ folders: true });
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
     render(<App hub={hub} />);
     await userEvent.click(await screen.findByRole("button", { name: /发送反馈/ }));
-    expect(await screen.findByRole("dialog", { name: "反馈" })).toBeTruthy();
-    expect(opened).toEqual(["~/projects/DeepSeek-Reasonix"]);
+    expect(open).toHaveBeenCalledWith("https://github.com/keeyangyy/reasonix-studio/issues/new/choose", "_blank", "noopener,noreferrer");
+    expect(opened).toEqual([]);
     expect(document.querySelector(".errbar")).toBeNull();
   });
 
-  it("opens the feedback form in the app's own workspace when there is no folder", async () => {
+  it("opens the issue form in the app's own workspace when there is no folder", async () => {
     const { hub, opened } = paneless({ folders: false });
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
     render(<App hub={hub} />);
     await userEvent.click(await screen.findByRole("button", { name: /发送反馈/ }));
-    expect(await screen.findByRole("dialog", { name: "反馈" })).toBeTruthy();
-    expect(opened).toEqual([undefined]);
+    expect(open).toHaveBeenCalledWith("https://github.com/keeyangyy/reasonix-studio/issues/new/choose", "_blank", "noopener,noreferrer");
+    expect(opened).toEqual([]);
     expect(document.querySelector(".errbar")).toBeNull();
   });
 

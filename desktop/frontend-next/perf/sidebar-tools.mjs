@@ -21,7 +21,7 @@ try {
     const root = page.locator(".studio-tools");
     const settings = root.locator('[data-action="chrome.settings"]');
     assert.equal(await settings.innerText(), "设置");
-    assert.equal(await page.locator('.studio-feedback').count(), 0, 'the retired feedback row is not drawn');
+    assert.equal(await page.locator('.studio-feedback').count(), 1, 'the feedback entry is drawn');
     if (hidden) {
       assert.equal(await root.locator('.studio-tools-toggle').count(), 0);
       await root.hover();

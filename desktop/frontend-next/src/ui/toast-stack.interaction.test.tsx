@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // These tests describe the feedback channel while it exists; the shipped build has it retired.
-vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false }));
+vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false, FEEDBACK_ISSUE_URL: "https://github.com/keeyangyy/reasonix-studio/issues/new/choose" }));
 import "./testkit";
 import { App } from "./App";
 import { MockHub } from "../port/mock_hub";
@@ -50,7 +50,7 @@ describe("the corner notices", () => {
     expect(screen.queryByText("分支切换失败")).toBeNull();
   });
 
-  it("open the feedback form with what failed already written in it", async () => {
+  it("opens the issue form from a failed notice", async () => {
     const hub = new MockHub();
     const build = hub.portFor.bind(hub);
     hub.portFor = (rt) => {
@@ -62,8 +62,8 @@ describe("the corner notices", () => {
     render(<App hub={hub} />);
     await waitFor(() => expect(document.querySelector(".crumb b")?.textContent).toBeTruthy());
     act(() => pushToast("无法打开链接"));
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
     await userEvent.click(await screen.findByRole("button", { name: "报告此问题" }));
-    const box = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: /发生了什么/ });
-    expect(box.value).toContain("无法打开链接");
+    expect(open).toHaveBeenCalledWith("https://github.com/keeyangyy/reasonix-studio/issues/new/choose", "_blank", "noopener,noreferrer");
   });
 });

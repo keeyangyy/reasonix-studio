@@ -30,7 +30,7 @@ func TestTopLevelSignPathWorkflowCallGraph(t *testing.T) {
 	// call graph, not the contract, so a third workflow that learns to reach the
 	// signer fails here even if nobody widened the contract.
 	want := []string{
-		".github/workflows/release-studio.yml",
+		".github/workflows/build-release-windows.yml",
 		".github/workflows/studio-certum-signing-smoke.yml",
 	}
 	if !reflect.DeepEqual(got, want) {

@@ -104,7 +104,7 @@ test("the checker refuses a second file named like the executable, even inside t
   const f = fixture();
   try {
     build(f);
-    tamper(f, "linux", "amd64", (dir) => writeFileSync(path.join(dir, "frontend-next", "dist", "reasonix"), "x"));
+    tamper(f, "windows", "amd64", (dir) => writeFileSync(path.join(dir, "frontend-next", "dist", "reasonix.exe"), "x"));
     const done = run(f);
     assert.notEqual(done.status, 0);
     assert.match(done.stderr, /named like the executable/);
@@ -122,7 +122,7 @@ test("the checker refuses a top-level extra file, a link, and a page without ind
     const f = fixture();
     try {
       build(f);
-      tamper(f, "linux", "arm64", extra);
+      tamper(f, "windows", "arm64", extra);
       const done = run(f);
       assert.notEqual(done.status, 0, label);
       assert.match(done.stderr, want, label);
