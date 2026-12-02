@@ -1015,11 +1015,16 @@ jobs:
           fi
 
       - name: Publish the Studio catalog
+        concurrency:
+          group: studio-catalog
+          cancel-in-progress: false
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.resolve.outputs.tag }}
           VERSION: ${{ needs.resolve.outputs.version }}
           CANDIDATE: ${{ needs.resolve.outputs.candidate }}
+          MINISIGN_PRIVATE_KEY: ${{ secrets.MINISIGN_PRIVATE_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
         run: |
           if [ "$CANDIDATE" = "true" ]; then
             echo "$TAG is a candidate; the Studio catalog stays at its released version"
@@ -1030,25 +1035,36 @@ jobs:
           source=-
           if gh release download studio-latest -p versions.json -O "$current" 2>/dev/null; then
             source="$current"
+          elif gh release view studio-latest >/dev/null 2>&1; then
+            echo "::error::studio-latest exists but versions.json could not be downloaded"
+            exit 1
           else
             echo "no existing Studio catalog; starting a new one"
           fi
           notes_arg=()
           notes_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/notes.md"
-          if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx notes.md; then
+          if ! gh release view "$TAG" --json assets --jq '.assets[].name' 2>"$RUNNER_TEMP/assets.err" | grep -qx notes.md; then
+            if [ -s "$RUNNER_TEMP/assets.err" ]; then
+              echo "::error::could not read the release assets for notes.md"
+              cat "$RUNNER_TEMP/assets.err" >&2
+              exit 1
+            fi
+          else
             notes_arg=(20 "$notes_url")
           fi
           bash scripts/update-versions-index.sh "$source" "$VERSION" "$TAG" studio \
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${notes_arg[@]}" > "$next"
           jq -e --arg v "$VERSION" '.versions | map(select(.version == $v)) | length == 1' "$next" >/dev/null
-          (cd desktop && go run ./cmd/sign sign "$next")
+          mkdir -p "$RUNNER_TEMP/catalog"
+          cp "$next" "$RUNNER_TEMP/catalog/versions.json"
+          (cd desktop && go run ./cmd/sign sign "$RUNNER_TEMP/catalog/versions.json")
           if gh release view studio-latest >/dev/null 2>&1; then
             gh release edit studio-latest --notes "Studio rollback catalog."
-            gh release upload studio-latest "$next" "${next}.minisig" --clobber
+            gh release upload studio-latest "$RUNNER_TEMP/catalog/versions.json" "$RUNNER_TEMP/catalog/versions.json.minisig" --clobber
           else
             gh release create studio-latest --title "Studio catalog" \
               --notes "Studio rollback catalog. Client builds read versions.json from here." \
-              --prerelease "$next" "${next}.minisig"
+              --prerelease "$RUNNER_TEMP/catalog/versions.json" "$RUNNER_TEMP/catalog/versions.json.minisig"
           fi
           echo "Studio catalog -> $VERSION"
 

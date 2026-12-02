@@ -281,7 +281,9 @@ export function App({ hub }: { hub: HubPort }) {
   }, [hub, runtimes]);
   const activePort = panePorts.get(active) ?? panePorts.values().next().value ?? null;
   const machinePort = useMemo(() => hub.machinePort(), [hub]);
-  const openIssues = useCallback(() => { void machinePort?.openExternal(FEEDBACK_ISSUE_URL); }, [machinePort]);
+  const openIssues = useCallback(() => {
+    void Promise.resolve(machinePort?.openExternal(FEEDBACK_ISSUE_URL)).catch(fail);
+  }, [machinePort, fail]);
   const machineRt = runtimes.find((rt) => !rt.host);
   const localRt = runtimes.find((rt) => rt.id === active && !rt.host) ?? machineRt;
   const localWorkspacePort = useMemo(() => hub.machinePort(localRt?.id), [hub, localRt?.id]);

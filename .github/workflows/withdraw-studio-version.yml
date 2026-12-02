@@ -51,6 +51,8 @@ jobs:
           VERSION: ${{ inputs.version }}
           REASON: ${{ inputs.reason }}
           RESTORE: ${{ inputs.restore }}
+          MINISIGN_PRIVATE_KEY: ${{ secrets.MINISIGN_PRIVATE_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
         run: |
           if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
             echo "::error::version must look like 2.36.0"
@@ -70,8 +72,10 @@ jobs:
             bash scripts/withdraw-version.sh "$current" "$VERSION" "$REASON" "$at" > "$next"
             jq -e --arg v "$VERSION" '(.versions | map(select((.version | ltrimstr("v")) == $v)) | length == 0) and (.withdrawn | map(select((.version | ltrimstr("v")) == $v)) | length == 1)' "$next" >/dev/null
           fi
-          (cd desktop && go run ./cmd/sign sign "$next")
-          gh release upload studio-latest "$next" "${next}.minisig" --clobber
+          mkdir -p "$RUNNER_TEMP/catalog"
+          cp "$next" "$RUNNER_TEMP/catalog/versions.json"
+          (cd desktop && go run ./cmd/sign sign "$RUNNER_TEMP/catalog/versions.json")
+          gh release upload studio-latest "$RUNNER_TEMP/catalog/versions.json" "$RUNNER_TEMP/catalog/versions.json.minisig" --clobber
           echo "Studio catalog updated for $VERSION (restore=$RESTORE)"
 
       - name: Keep the GitHub release off the latest slot

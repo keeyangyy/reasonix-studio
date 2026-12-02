@@ -38,7 +38,7 @@ done
 case "$notes" in
   ''|https://github.com/keeyangyy/reasonix-studio/releases/download/studio-v*/notes.md) ;;
   *)
-    echo "::error::notes-url must be an object under https://dl.reasonix.io/studio/notes/, got $notes" >&2
+    echo "::error::notes-url must be an object under https://github.com/keeyangyy/reasonix-studio/releases/download/studio-v*/notes.md, got $notes" >&2
     exit 1
     ;;
 esac

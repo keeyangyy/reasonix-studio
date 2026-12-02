@@ -26,10 +26,19 @@ jobs:
             const numbers = [...new Set([...(pr.body ?? '').matchAll(keyword)].map((m) => Number(m[1])))];
             const sha = (pr.merge_commit_sha ?? '').slice(0, 9);
             for (const issue_number of numbers) {
-              const { data } = await github.rest.issues.get({ owner, repo, issue_number });
+              let data;
+              try {
+                ({ data } = await github.rest.issues.get({ owner, repo, issue_number }));
+              } catch (err) {
+                if (err.status === 404 || err.status === 410) {
+                  core.info(`skipped #${issue_number}: not found`);
+                  continue;
+                }
+                throw err;
+              }
               if (data.pull_request || data.state !== 'open') continue;
               await github.rest.issues.createComment({ owner, repo, issue_number,
-                body: `Fixed on the 1.x line by #${pr.number} (${sha}). It ships in the next 1.x release.` });
+                body: `Fixed on the Studio line by #${pr.number} (${sha}). It ships in the next Studio release.` });
               await github.rest.issues.update({ owner, repo, issue_number, state: 'closed', state_reason: 'completed' });
               core.info(`closed #${issue_number}`);
             }
