@@ -88,9 +88,9 @@ user persona, which takes effect only at the next session build described above.
 
 Project instructions do not replace built-in or higher-priority guidance, change
 the user-only persona boundary, or grant tool permissions or sandbox access.
-See the [Guide](./GUIDE.md) and [中文指南](./GUIDE.zh-CN.md) for hierarchical
+See the [Guide](./guide/GUIDE.md) and [中文指南](./guide/GUIDE.zh-CN.md) for hierarchical
 standing instructions, rules, and permissions.
 
 项目指令不能替换内置或更高优先级的指令，不能改变人设仅限用户级配置的边界，
 也不能授予工具权限或沙箱访问权限。指令层级、规则和权限说明见
-[Guide](./GUIDE.md) 和 [中文指南](./GUIDE.zh-CN.md)。
+[Guide](./guide/GUIDE.md) 和 [中文指南](./guide/GUIDE.zh-CN.md)。

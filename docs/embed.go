@@ -9,5 +9,5 @@ import "embed"
 // Images and generated site assets are intentionally excluded from the agent
 // retrieval corpus.
 //
-//go:embed *.md
+//go:embed *.md guide/*.md
 var Content embed.FS

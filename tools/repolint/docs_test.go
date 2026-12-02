@@ -48,10 +48,10 @@ func TestOwnerPatternFollowsCodeOwnersAnchoring(t *testing.T) {
 		pattern, path string
 		want          bool
 	}{
-		{"*", "docs/GUIDE.md", true},
-		{"/docs/", "docs/GUIDE.md", true},
-		{"/docs/", "sub/docs/GUIDE.md", false},
-		{"docs/", "docs/GUIDE.md", true},
+		{"*", "docs/guide/GUIDE.md", true},
+		{"/docs/", "docs/guide/GUIDE.md", true},
+		{"/docs/", "sub/docs/guide/GUIDE.md", false},
+		{"docs/", "docs/guide/GUIDE.md", true},
 		{"/docs/STUDIO_*.md", "docs/STUDIO_RELEASE.md", true},
 		{"/docs/STUDIO_*.md", "docs/nested/STUDIO_RELEASE.md", false},
 		{"*.md", "a/b/c.md", true},
@@ -159,11 +159,11 @@ func TestQuotedParagraphsAreSeparateProseBlocks(t *testing.T) {
 
 func TestOnlyOnboardingPagesKeepAChineseCopy(t *testing.T) {
 	root := docRepo(t, map[string]string{
-		".github/CODEOWNERS":    "* @a @b\n",
-		"README.zh-CN.md":       "# 入门\n",
-		"docs/GUIDE.zh-CN.md":   "---\nowner: @a\nbackup: @b\nstatus: active\nreviewed: 2026-09-17\n---\n",
-		"docs/SPEC.zh-CN.md":    "---\nowner: @a\nbackup: @b\nstatus: active\nreviewed: 2026-09-17\n---\n",
-		"benchmarks/x.zh-CN.md": "corpus",
+		".github/CODEOWNERS":        "* @a @b\n",
+		"README.zh-CN.md":           "# 入门\n",
+		"docs/guide/GUIDE.zh-CN.md": "---\nowner: @a\nbackup: @b\nstatus: active\nreviewed: 2026-09-17\n---\n",
+		"docs/SPEC.zh-CN.md":        "---\nowner: @a\nbackup: @b\nstatus: active\nreviewed: 2026-09-17\n---\n",
+		"benchmarks/x.zh-CN.md":     "corpus",
 	})
 	got := ruleFindings(checkDocs(root), ruleDocLanguage)
 	if len(got) != 1 || got[0].File != "docs/SPEC.zh-CN.md" {

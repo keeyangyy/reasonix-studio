@@ -11,7 +11,7 @@
   &nbsp;·&nbsp;
   <a href="./README.md">简体中文</a>
   &nbsp;·&nbsp;
-  <a href="./docs/GUIDE.md">Guide</a>
+  <a href="./docs/guide/GUIDE.md">Guide</a>
   &nbsp;·&nbsp;
   <a href="./docs/ACP.md">ACP</a>
   &nbsp;·&nbsp;
@@ -145,12 +145,12 @@ In an interactive session, run `/init` when you want Reasonix to create project
 instructions.
 
 For advanced CLI usage and configuration, see the **[CLI reference](./docs/CLI.md)**,
-**[Guide](./docs/GUIDE.md)**, and
+**[Guide](./docs/guide/GUIDE.md)**, and
 **[configuration paths](./docs/CONFIG_PATHS.md)**.
 
 ## Documentation
 
-- **Getting started:** [Guide](./docs/GUIDE.md) · [CLI reference](./docs/CLI.md) ·
+- **Getting started:** [Guide](./docs/guide/GUIDE.md) · [CLI reference](./docs/CLI.md) ·
   [Configuration paths](./docs/CONFIG_PATHS.md) · [ACP editor integration](./docs/ACP.md) ·
   [Use from DeepSeek Harness](./docs/DSH.md)
 - **Features & troubleshooting:** [Subagent profiles](./docs/SUBAGENT_PROFILES.md) ·

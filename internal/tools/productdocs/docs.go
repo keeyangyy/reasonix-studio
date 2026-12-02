@@ -417,29 +417,36 @@ func (t *docsTool) list(language, audience string) string {
 }
 
 func loadCatalog(docsFS fs.FS) (*catalog, error) {
-	entries, err := fs.ReadDir(docsFS, ".")
+	var names []string
+	err := fs.WalkDir(docsFS, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(strings.ToLower(d.Name()), ".md") {
+			return nil
+		}
+		names = append(names, p)
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
+	sort.Strings(names)
 	hash := sha256.New()
 	_, _ = hash.Write([]byte("reasonix-product-docs-v1\x00"))
 	markdownParser := goldmark.DefaultParser()
 	c := &catalog{byPath: map[string]*document{}, byID: map[string]*section{}}
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(strings.ToLower(entry.Name()), ".md") {
-			continue
-		}
-		data, err := fs.ReadFile(docsFS, entry.Name())
+	for _, name := range names {
+		data, err := fs.ReadFile(docsFS, name)
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", entry.Name(), err)
+			return nil, fmt.Errorf("read %s: %w", name, err)
 		}
 		if !utf8.Valid(data) {
-			return nil, fmt.Errorf("read %s: Markdown is not valid UTF-8", entry.Name())
+			return nil, fmt.Errorf("read %s: Markdown is not valid UTF-8", name)
 		}
-		writeDigestRecord(hash, entry.Name(), data)
-		doc := parseDocumentWithParser(entry.Name(), string(data), markdownParser)
-		doc.source = "docs/" + entry.Name()
+		writeDigestRecord(hash, name, data)
+		doc := parseDocumentWithParser(name, string(data), markdownParser)
+		doc.source = "docs/" + name
 		if len(doc.sections) == 0 {
 			continue
 		}
@@ -482,6 +489,7 @@ func (c *catalog) addDocument(doc *document) error {
 	c.docs = append(c.docs, doc)
 	c.byPath[doc.path] = doc
 	c.byPath[doc.displayPath()] = doc
+	c.byPath[path.Base(doc.path)] = doc
 	for _, section := range doc.sections {
 		if _, exists := c.byID[section.id]; exists {
 			return fmt.Errorf("duplicate embedded documentation section %q", section.id)
@@ -500,7 +508,7 @@ func parseDocumentWithParser(name, content string, markdownParser parser.Parser)
 	source := blankMetadataHeader([]byte(content))
 	doc := &document{
 		path:     path.Clean(name),
-		title:    strings.TrimSuffix(strings.TrimSuffix(name, ".md"), ".zh-CN"),
+		title:    strings.TrimSuffix(strings.TrimSuffix(path.Base(name), ".md"), ".zh-CN"),
 		locale:   detectDocumentLanguage(name, content),
 		audience: documentAudience(name),
 	}
@@ -699,7 +707,7 @@ func detectDocumentLanguage(name, content string) string {
 }
 
 func documentAudience(name string) string {
-	stem := strings.TrimSuffix(strings.TrimSuffix(name, ".md"), ".zh-CN")
+	stem := strings.TrimSuffix(strings.TrimSuffix(path.Base(name), ".md"), ".zh-CN")
 	switch strings.ToUpper(stem) {
 	case "THEME_ASSETS", "STUDIO_RELEASE", "DOCS_STANDARD":
 		return "maintainer"

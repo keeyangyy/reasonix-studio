@@ -2,7 +2,7 @@
 
 <a href="../README.md">README</a>
 &nbsp;·&nbsp;
-<a href="./GUIDE.md">Guide</a>
+<a href="./guide/GUIDE.md">Guide</a>
 &nbsp;·&nbsp;
 <a href="https://agentclientprotocol.com/">ACP specification</a>
 

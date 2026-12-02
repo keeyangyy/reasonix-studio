@@ -4,10 +4,10 @@
 &nbsp;·&nbsp;
 <a href="./CLI.md">English</a>
 &nbsp;·&nbsp;
-<a href="./GUIDE.zh-CN.md">使用指南</a>
+<a href="./guide/GUIDE.zh-CN.md">使用指南</a>
 
 本文介绍交互式会话、一次性自动化、会话恢复、权限参数和常用会话内命令。Provider
-配置、插件和沙盒策略见[使用指南](./GUIDE.zh-CN.md)。
+配置、插件和沙盒策略见[使用指南](./guide/GUIDE.zh-CN.md)。
 
 ## 启动会话
 
@@ -504,7 +504,7 @@ reasonix -p "同时更新两个项目" \
 - Enter 保留，Esc 还原；`/theme list` 列出名称。
 
 输入框上下边线、插入光标、选区、滚动条和底栏都会使用当前 CLI 主题。Transcript
-导航、多行输入、rewind 和剪贴板操作见[快捷键](./GUIDE.zh-CN.md#快捷键)。
+导航、多行输入、rewind 和剪贴板操作见[快捷键](./guide/GUIDE.zh-CN.md#快捷键)。
 
 剪贴板操作按内容类型明确分开。本地 transcript 和输入框选区写入系统剪贴板，并且只有写入
 成功后才提示完成；SSH 会回退到明确标记的 OSC 52 请求。文本粘贴继续走终端的

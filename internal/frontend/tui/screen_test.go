@@ -123,7 +123,7 @@ func TestShiftInsertPastesClipboardText(t *testing.T) {
 }
 
 // Right-click with nothing selected pastes the clipboard's text, as 1.x did and
-// docs/GUIDE.md says; over a panel that hides the composer it pastes nothing.
+// docs/guide/GUIDE.md says; over a panel that hides the composer it pastes nothing.
 func TestRightClickWithoutASelectionPastesClipboardText(t *testing.T) {
 	for _, env := range []string{"SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"} {
 		t.Setenv(env, "")

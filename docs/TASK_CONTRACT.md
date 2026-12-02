@@ -7,7 +7,7 @@ reviewed: 2026-09-29
 
 # Task Contracts and Pause Policy
 
-<a href="./GUIDE.md">Guide</a>
+<a href="./guide/GUIDE.md">Guide</a>
 
 Reasonix works best when nontrivial work is described as a **task contract**: what the work is for, what action is requested, how the result should be delivered, what boundaries must be preserved, and when the agent should pause.
 

@@ -8,7 +8,7 @@
 
 | 文件 / 目录 | 内容 |
 |---|---|
-| [`GUIDE.zh-CN.md`](./GUIDE.zh-CN.md) / [`GUIDE.md`](./GUIDE.md) | 使用指南 |
+| [`GUIDE.zh-CN.md`](./guide/GUIDE.zh-CN.md) / [`GUIDE.md`](./guide/GUIDE.md) | 使用指南 |
 | [`CLI.zh-CN.md`](./CLI.zh-CN.md) / [`CLI.md`](./CLI.md) | CLI 参考 |
 | [`SPEC.md`](./SPEC.md) | 实现契约 |
 | [`ACP.md`](./ACP.md) | 编辑器接入 |

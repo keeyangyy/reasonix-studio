@@ -11,7 +11,7 @@
   &nbsp;·&nbsp;
   <strong>简体中文</strong>
   &nbsp;·&nbsp;
-  <a href="./docs/GUIDE.zh-CN.md">指南</a>
+  <a href="./docs/guide/GUIDE.zh-CN.md">指南</a>
   &nbsp;·&nbsp;
   <a href="./docs/ACP.md">ACP</a>
   &nbsp;·&nbsp;
@@ -135,12 +135,12 @@ reasonix run "把 main.go 里的 TODO 实现掉"
 需要项目指令时，可在交互式会话中运行 `/init`。
 
 CLI 进阶用法和详细配置见 **[CLI 命令参考](./docs/CLI.zh-CN.md)**、
-**[指南](./docs/GUIDE.zh-CN.md)** 和
+**[指南](./docs/guide/GUIDE.zh-CN.md)** 和
 **[配置路径](./docs/CONFIG_PATHS.md)**。
 
 ## 文档
 
-- **开始使用：** [指南](./docs/GUIDE.zh-CN.md) ·
+- **开始使用：** [指南](./docs/guide/GUIDE.zh-CN.md) ·
   [CLI 命令参考](./docs/CLI.zh-CN.md) · [配置路径](./docs/CONFIG_PATHS.md) ·
   [ACP 编辑器接入](./docs/ACP.md) · [在 DeepSeek Harness 中使用](./docs/DSH.md)
 - **功能与排障：** [子智能体 Profile](./docs/SUBAGENT_PROFILES.md) ·
