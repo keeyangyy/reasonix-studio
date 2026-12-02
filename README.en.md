@@ -170,7 +170,11 @@ For advanced CLI usage and configuration, see the **[CLI reference](./docs/CLI.m
 
 ## Acknowledgments
 
-Reasonix was created by upstream author Huahui Yu and the community; the original MIT licence, copyright notices and contributor credits are retained.
+This project builds on [esengine/DeepSeek-Reasonix](https://github.com/esengine/DeepSeek-Reasonix) 2.x. Thanks to the original authors and all upstream contributors; see the [upstream contributor list](https://github.com/esengine/DeepSeek-Reasonix/graphs/contributors?all=1).
+
+## License
+
+MIT, see [LICENSE](./LICENSE). Original copyright notices are preserved.
 
 <p align="center">
   <sub>MIT — see <a href="./LICENSE">LICENSE</a></sub>

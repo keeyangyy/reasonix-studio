@@ -161,7 +161,11 @@ CLI 进阶用法和详细配置见 **[CLI 命令参考](./docs/CLI.zh-CN.md)**�
 
 ## 致谢
 
-Reasonix 由上游作者 Huahui Yu 与社区创建；原项目的 MIT 许可、版权声明与贡献者署名均予保留。
+本项目基于 [esengine/DeepSeek-Reasonix](https://github.com/esengine/DeepSeek-Reasonix) 的 2.x 代码，感谢原作者及所有上游贡献者。完整贡献者名单见[上游仓库](https://github.com/esengine/DeepSeek-Reasonix/graphs/contributors?all=1)。
+
+## 许可证
+
+MIT，详见 [LICENSE](./LICENSE)。原项目版权声明保留。
 
 <p align="center">
   <sub>MIT —— 见 <a href="./LICENSE">LICENSE</a></sub>
