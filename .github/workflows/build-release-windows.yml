@@ -804,6 +804,9 @@ jobs:
       (vars.STUDIO_SIGNING_ENABLED != 'true' && needs.windows-sign-payload.result == 'skipped' &&
       needs.windows-package.result == 'skipped' && needs.windows-verify-package.result == 'skipped' &&
       needs.windows-sign-installer.result == 'skipped')) }}
+    concurrency:
+      group: studio-catalog
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     # Owner approval for the whole line. The gate sits here rather than before
     # build so the approval is given with the artifacts already proven to build.
@@ -1015,9 +1018,6 @@ jobs:
           fi
 
       - name: Publish the Studio catalog
-        concurrency:
-          group: studio-catalog
-          cancel-in-progress: false
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.resolve.outputs.tag }}
