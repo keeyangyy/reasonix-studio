@@ -252,9 +252,9 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          paths="desktop/frontend-next internal/frontend/serve internal/platform/remotecloud internal/platform/account tools/relayfake cmd/reasonix-studio-host"
+          paths=(desktop/frontend-next internal/frontend/serve internal/platform/remotecloud internal/platform/account tools/relayfake cmd/reasonix-studio-host)
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ] &&
-             git diff --quiet "origin/$BASE_REF...HEAD" -- $paths; then
+             git diff --quiet "origin/$BASE_REF...HEAD" -- "${paths[@]}"; then
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -476,11 +476,11 @@ jobs:
       - name: Artifacts carry the release architecture
         run: |
           ls -la dist
-          if ls dist | grep -q -- '-x64'; then
+          if compgen -G 'dist/*-x64*' >/dev/null; then
             echo "::error::an artifact still names x64; studio-manifest reads names as GOARCH"
             exit 1
           fi
-          if ! ls dist | grep -q -- "-${{ matrix.platform }}-${{ matrix.arch }}"; then
+          if ! compgen -G "dist/*-${{ matrix.platform }}-${{ matrix.arch }}*" >/dev/null; then
             echo "::error::no artifact named for ${{ matrix.platform }}-${{ matrix.arch }}"
             exit 1
           fi
@@ -584,11 +584,11 @@ jobs:
       # inflates the count the release uses to refuse a partial publish.
       - name: No electron-updater metadata
         run: |
-          if ls dist | grep -qiE '^(latest|beta|alpha).*\.yml$'; then
+          if compgen -G 'dist/latest*.yml' >/dev/null || compgen -G 'dist/beta*.yml' >/dev/null || compgen -G 'dist/alpha*.yml' >/dev/null; then
             echo "::error::electron-updater metadata was published beside the manifest channel"
             exit 1
           fi
-          if ls dist | grep -q '\.blockmap$'; then
+          if compgen -G 'dist/*.blockmap' >/dev/null; then
             echo "::error::a .blockmap ships under the release prefix; set differentialPackage: false"
             exit 1
           fi
