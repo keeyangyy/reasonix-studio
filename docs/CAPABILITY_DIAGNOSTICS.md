@@ -7,7 +7,7 @@ reviewed: 2026-09-29
 
 # Capability diagnostics
 
-<a href="./GUIDE.md">Guide</a>
+<a href="./guide/GUIDE.md">Guide</a>
 &nbsp;·&nbsp;
 <a href="./PLUGIN_PACKAGES.md">Plugin packages</a>
 

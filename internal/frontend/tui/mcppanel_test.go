@@ -114,7 +114,7 @@ func TestMCPConfirmLineStripsEscapesFromTheLaunchText(t *testing.T) {
 }
 
 // 1.x's MCP manager went into a server with l / Right, back out with h / Left,
-// and closed from anywhere with q; docs/GUIDE.md still lists those keys.
+// and closed from anywhere with q; docs/guide/GUIDE.md still lists those keys.
 func TestMCPPanelTakesTheOneXKeys(t *testing.T) {
 	m, k := testModel(t)
 	enterMCPLine(m, "/mcp")

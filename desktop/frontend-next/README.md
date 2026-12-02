@@ -71,5 +71,5 @@ Set `REASONIX_TEST_ELECTRON` to use an existing Electron executable, or
 chosen directory. Failed runs retain their fixture directory for diagnosis.
 
 Attachment transport limits are documented in the
-[English guide](../../docs/GUIDE.md#studio-file-attachments) and
-[Chinese guide](../../docs/GUIDE.zh-CN.md#studio-文件附件).
+[English guide](../../docs/guide/GUIDE.md#studio-file-attachments) and
+[Chinese guide](../../docs/guide/GUIDE.zh-CN.md#studio-文件附件).

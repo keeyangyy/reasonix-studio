@@ -4,11 +4,11 @@
 &nbsp;·&nbsp;
 <a href="./CLI.zh-CN.md">简体中文</a>
 &nbsp;·&nbsp;
-<a href="./GUIDE.md">Guide</a>
+<a href="./guide/GUIDE.md">Guide</a>
 
 This reference covers interactive sessions, one-shot automation, session
 resume, permission flags, and the most useful in-session commands. For provider
-configuration, plugins, and sandbox policy, see the [Guide](./GUIDE.md).
+configuration, plugins, and sandbox policy, see the [Guide](./guide/GUIDE.md).
 
 ## Start a session
 
@@ -588,7 +588,7 @@ named accent from `/theme`.
 
 Both composer borders, the insertion cursor,
 selection, scrollbar, and footer use the active CLI theme. See
-[Keyboard shortcuts](./GUIDE.md#keyboard-shortcuts) for transcript navigation,
+[Keyboard shortcuts](./guide/GUIDE.md#keyboard-shortcuts) for transcript navigation,
 multiline input, rewind, and clipboard controls.
 
 Clipboard actions are deliberately split by content type. Local transcript

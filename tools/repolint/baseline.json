@@ -114,11 +114,11 @@
     "docs/EXTENSIONS.md": {
       "doc-prose": 16
     },
-    "docs/GUIDE.md": {
+    "docs/guide/GUIDE.md": {
       "doc-owner": 1,
       "doc-prose": 360
     },
-    "docs/GUIDE.zh-CN.md": {
+    "docs/guide/GUIDE.zh-CN.md": {
       "doc-owner": 1,
       "doc-prose": 172
     },

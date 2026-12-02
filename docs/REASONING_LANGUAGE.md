@@ -1,6 +1,6 @@
 # Reasoning Language
 
-<a href="./GUIDE.md">Guide</a>
+<a href="./guide/GUIDE.md">Guide</a>
 
 `agent.reasoning_language` controls the preferred language of visible
 reasoning or thinking text when a provider exposes it.

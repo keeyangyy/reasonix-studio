@@ -287,7 +287,7 @@ func TestViEscInTheMenuDoesNotStopARunningTurn(t *testing.T) {
 	}
 }
 
-// docs/GUIDE.md lists leaving ! shell mode among what Esc backs out of.
+// docs/guide/GUIDE.md lists leaving ! shell mode among what Esc backs out of.
 func TestEscOnAnEmptyComposerLeavesShellMode(t *testing.T) {
 	m, k := testModel(t)
 	typeText(m, "!")
@@ -360,7 +360,7 @@ func TestCtrlNAndCtrlPMoveThePickerSelection(t *testing.T) {
 	}
 }
 
-// Ctrl+Enter steers a running turn, as 1.x did and docs/GUIDE.md says; idle it
+// Ctrl+Enter steers a running turn, as 1.x did and docs/guide/GUIDE.md says; idle it
 // sends nothing, so a press meant as a newline never submits the draft.
 func TestCtrlEnterSteersOnlyARunningTurn(t *testing.T) {
 	m, k := testModel(t)
@@ -382,7 +382,7 @@ func TestCtrlEnterSteersOnlyARunningTurn(t *testing.T) {
 	}
 }
 
-// Ctrl+S, which docs/GUIDE.md lists beside Ctrl+Enter, steers a running turn
+// Ctrl+S, which docs/guide/GUIDE.md lists beside Ctrl+Enter, steers a running turn
 // and, unlike Ctrl+Enter, sends an idle draft as Enter does.
 func TestCtrlSSendsAnIdleDraftAndSteersARunningTurn(t *testing.T) {
 	m, k := testModel(t)
@@ -399,7 +399,7 @@ func TestCtrlSSendsAnIdleDraftAndSteersARunningTurn(t *testing.T) {
 	}
 }
 
-// docs/GUIDE.md says an approval row's number is its position among the rows
+// docs/guide/GUIDE.md says an approval row's number is its position among the rows
 // shown: with no session grant offered, 2 is always-allow, not a session grant.
 func TestApprovalNumbersFollowTheRowsShown(t *testing.T) {
 	m, k := testModel(t)
@@ -411,7 +411,7 @@ func TestApprovalNumbersFollowTheRowsShown(t *testing.T) {
 	}
 }
 
-// Esc on a plan approval asks for a revision, as docs/GUIDE.md says; it does
+// Esc on a plan approval asks for a revision, as docs/guide/GUIDE.md says; it does
 // not start the plan or leave plan mode.
 func TestEscOnAPlanApprovalAsksForARevision(t *testing.T) {
 	m, k := testModel(t)

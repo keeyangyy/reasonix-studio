@@ -121,7 +121,7 @@ Exit code is the verdict:
 
 A hook cannot force the model's wording, and there is no per-session scope.
 
-To forbid a command pattern without a script, prefer `[permissions] deny = ["Bash(git push*)"]`. A full worked example and the schema are in the Hooks section of docs/GUIDE.md.
+To forbid a command pattern without a script, prefer `[permissions] deny = ["Bash(git push*)"]`. A full worked example and the schema are in the Hooks section of docs/guide/GUIDE.md.
 
 ### Sources
 

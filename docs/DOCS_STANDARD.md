@@ -85,7 +85,7 @@ Sections are reviewed by the owner. The gate checks header, width and language o
 | ID | Rule |
 | --- | --- |
 | L1 | English is the maintained language of every document. |
-| L2 | Only `docs/GUIDE.zh-CN.md` and `docs/CLI.zh-CN.md` MAY keep a Chinese copy; the landing README is Chinese. |
+| L2 | Only `docs/guide/GUIDE.zh-CN.md` and `docs/CLI.zh-CN.md` MAY keep a Chinese copy; the landing README is Chinese. |
 | L3 | Release notes are written in Chinese, the language Studio users read. |
 
 ## 7. Lifecycle

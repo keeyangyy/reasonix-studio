@@ -738,7 +738,7 @@ func TestAskWithoutAutoSubmitWaitsOnSubmit(t *testing.T) {
 }
 
 // 1.x's question card took j/k as Down/Up and h/l as Left/Right, and
-// docs/GUIDE.md lists them for it; a typed answer still takes them as text.
+// docs/guide/GUIDE.md lists them for it; a typed answer still takes them as text.
 func TestAskCardMovesWithJKAndHL(t *testing.T) {
 	m, k := testModel(t)
 	apply(m, askEvent())

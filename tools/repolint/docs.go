@@ -61,7 +61,7 @@ var docSkippedPrefixes = []string{"benchmarks/"}
 // original. Every other document has one language, English.
 var translatedDocs = []string{
 	"README.zh-CN.md",
-	"docs/GUIDE.zh-CN.md",
+	"docs/guide/GUIDE.zh-CN.md",
 	"docs/CLI.zh-CN.md",
 }
 
