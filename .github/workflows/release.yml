@@ -52,7 +52,7 @@ jobs:
             exit 1
           fi
 
-      - name: Wait for Studio CI of this commit
+      - name: Wait for main CI of this commit
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -61,23 +61,23 @@ jobs:
           DEADLINE=$((SECONDS + 5400))
           while true; do
             if ! LATEST="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=100" \
-              --jq '.workflow_runs[] | select(.name == "Studio" and .event == "push" and .head_branch == "main") | "\(.status) \(.conclusion) \(.id)"' | head -1)"; then
-              echo "::error::GitHub API failed while waiting for Studio CI of $SHA"
+              --jq '.workflow_runs[] | select(.name == "CI" and .event == "push" and .head_branch == "main") | "\(.status) \(.conclusion) \(.id)"' | head -1)"; then
+              echo "::error::GitHub API failed while waiting for main CI of $SHA"
               exit 1
             fi
             if [ -n "$LATEST" ]; then
               read -r STATUS CONCLUSION RUN_ID <<< "$LATEST"
-              echo "Studio CI run $RUN_ID: $STATUS/$CONCLUSION"
+              echo "main CI run $RUN_ID: $STATUS/$CONCLUSION"
               if [ "$STATUS" = "completed" ]; then
                 if [ "$CONCLUSION" != "success" ]; then
-                  echo "::error::Studio CI failed (run $RUN_ID); no tag created"
+                  echo "::error::main CI failed (run $RUN_ID); no tag created"
                   exit 1
                 fi
                 exit 0
               fi
             fi
             if [ "$SECONDS" -ge "$DEADLINE" ]; then
-              echo "::error::timed out waiting for Studio CI of $SHA"
+              echo "::error::timed out waiting for main CI of $SHA"
               exit 1
             fi
             sleep 30
