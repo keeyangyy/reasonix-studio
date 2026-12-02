@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 // These tests describe the feedback channel while it exists; the shipped build has it retired.
-vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false }));
+vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false, FEEDBACK_ISSUE_URL: "https://github.com/keeyangyy/reasonix-studio/issues/new/choose" }));
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./testkit";
@@ -223,8 +223,9 @@ it("opens feedback from the rail like the sidebar entry does, badge included", a
   await screen.findByRole("combobox", { name: "任务输入" });
   const entry = await within(navEl()!).findByRole("button", { name: /发送反馈.*3 项待查看/ });
   expect(entry.querySelector(".fbk-badge")?.textContent).toBe("3");
+  const open = vi.spyOn(window, "open").mockImplementation(() => null);
   await userEvent.click(entry);
-  expect(await screen.findByRole("tab", { name: "我的反馈", selected: true })).toBeTruthy();
+  expect(open).toHaveBeenCalledWith("https://github.com/keeyangyy/reasonix-studio/issues/new/choose", "_blank", "noopener,noreferrer");
 });
 
 it("the conversation item opens and closes the workspace column, and from settings it goes home", async () => {
