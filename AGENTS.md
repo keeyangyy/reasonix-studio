@@ -8,11 +8,36 @@
 - 继承上游 2.x 的 Electron 桌面与既有功能，在此基础上新增与修复。
 - 与 [Reasonix Wails](https://github.com/keeyangyy/reasonix-wails) 是两条独立接续线：本仓库功能全面，Wails 线是轻量单 exe。
 
-## 工作流
+## 开工顺序
 
-- 主分支 `main`；前期可直接 push，后续按 wails 的方式建立 PR + CI 门禁。
-- 文档结构：`docs/archive/`（归档）、`docs/analysis/`（分析）、`docs/decisions/`（决策）。
-- 本地环境（机器路径、worktree、SMB 约束）由项目库 `AGENTS.md` 代管。
+1. 读本文件。
+2. 按 Rules Index 读对应规则。
+
+## 高频红线
+
+- 不擅自发版；发版只能由用户明确发起。
+- 本地只做改动相关的快速预检，完整测试交云端。
+- 上游遗留的 CI 失败暂不追；后续按 wails 模式重建。
+- 不要在 SMB / 网络挂载盘上执行 git、构建、测试或全库搜索。
+
+## Rules Index
+
+| 何时 | 读什么 |
+|---|---|
+| 分支、提交、PR、开发流程 | [workflow.md](.agents/rules/workflow.md) |
+| 文档结构、写作与归档 | [docs.md](.agents/rules/docs.md) |
+| 用户要求发版 | [release.md](.agents/rules/release.md) |
+| 测试与预检 | [testing.md](.agents/rules/testing.md) |
+
+## 文档
+
+- 入口：[docs/index.md](docs/index.md)。
+- 本线台账：`docs/decisions/`、`docs/analysis/`、`docs/archive/`。
+- 上游产品文档保留原样，不做批量翻译。
+
+## 本地环境
+
+- 机器路径、worktree、SMB 约束由项目库 `AGENTS.md` 代管。
 
 ## 上游规则
 
