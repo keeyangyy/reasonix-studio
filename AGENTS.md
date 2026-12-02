@@ -19,12 +19,14 @@
 - 本地只做改动相关的快速预检，完整测试交云端。
 - 上游遗留的 CI 失败暂不追；后续按 wails 模式重建。
 - 不要在 SMB / 网络挂载盘上执行 git、构建、测试或全库搜索。
+- 提交信息用中文，Conventional Commits 格式。
 
 ## Rules Index
 
 | 何时 | 读什么 |
 |---|---|
 | 分支、提交、PR、开发流程 | [workflow.md](.agents/rules/workflow.md) |
+| 写/改 Go、注释、分层、缓存相关 | [code.md](.agents/rules/code.md)（代码规范以 [`REASONIX.md`](REASONIX.md) 为准） |
 | 文档结构、写作与归档 | [docs.md](.agents/rules/docs.md) |
 | 用户要求发版 | [release.md](.agents/rules/release.md) |
 | 测试与预检 | [testing.md](.agents/rules/testing.md) |
