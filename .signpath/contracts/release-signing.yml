@@ -5,10 +5,10 @@ repository_url: https://github.com/esengine/DeepSeek-Reasonix.git
 allowed_branch_names:
   - studio
 allowed_build_definitions:
-  - .github/workflows/release-studio.yml
+  - .github/workflows/build-release-windows.yml
   - .github/workflows/studio-certum-signing-smoke.yml
 fingerprint_files:
-  - .github/workflows/release-studio.yml
+  - .github/workflows/build-release-windows.yml
   - .github/workflows/studio-certum-signing-smoke.yml
   - .github/actions/setup-certum/action.yml
   - scripts/install-smoke.ps1

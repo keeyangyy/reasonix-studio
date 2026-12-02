@@ -145,6 +145,5 @@ a test provider at an unreachable loopback port.
 This test requires a working display. Windows and Wayland are not covered by
 this native smoke; successful builds do not establish native shortcut behavior.
 
-Packaging runs through electron-builder; `release-studio.yml` drives it on all
-three platforms. Linux ships a `.deb` because that is what makes Studio
-self-updating there. See `docs/STUDIO_RELEASE.md`.
+Packaging runs through electron-builder; `build-release-windows.yml` drives it
+on Windows (amd64 and arm64). See `docs/STUDIO_RELEASE.md`.

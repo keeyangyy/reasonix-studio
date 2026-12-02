@@ -33,7 +33,7 @@
 
 # Release signing: provider policy, its contract and the workflow that uses it.
 /.signpath/                               @esengine @SivanCola
-/.github/workflows/release-studio.yml     @esengine @SivanCola
+/.github/workflows/build-release-windows.yml     @esengine @SivanCola
 /.github/workflows/studio-certum-signing-smoke.yml @esengine @SivanCola
 /.github/actions/setup-certum/            @esengine @SivanCola
 /cmd/signpath-contract/                   @esengine @SivanCola

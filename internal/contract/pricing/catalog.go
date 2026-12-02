@@ -65,8 +65,9 @@ var chineseStatutoryHolidays = []string{
 	"2026-10-05", "2026-10-06", "2026-10-07",
 }
 
-// checkedOn is when the tables below were last read off the vendors' pages.
-const checkedOn = "2026-08-22"
+// longCatCheckedOn is when LongCat's tables were last read off the vendor's
+// pages; the launch discount still matches the page.
+const longCatCheckedOn = "2026-12-02"
 
 // deepseekCheckedOn is when the DeepSeek rows were last read off that vendor's
 // page. Separate from checkedOn, because confirming one vendor's prices says
