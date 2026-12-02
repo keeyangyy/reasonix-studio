@@ -37,7 +37,7 @@ func matrixArches(t *testing.T, job *yaml.Node) []string {
 // build produces, so no architecture reaches publish without passing through
 // signing, packaging and verification.
 func TestEveryWindowsSigningStageCoversEveryArchitecture(t *testing.T) {
-	root := parseWorkflowFile(t, "../../.github/workflows/release-studio.yml")
+	root := parseWorkflowFile(t, "../../.github/workflows/build-release-windows.yml")
 	jobs := jobsOf(t, root)
 	for _, name := range []string{"windows-sign-payload", "windows-package", "windows-verify-package", "windows-sign-installer", "windows-install-smoke"} {
 		if got := matrixArches(t, mappingValue(jobs, name)); !slices.Equal(got, windowsArchitectures) {
@@ -61,7 +61,7 @@ func TestEveryWindowsSigningStageCoversEveryArchitecture(t *testing.T) {
 // cancels the older. Legs of one matrix would race for that single slot, so the
 // signing stages run them strictly one after another.
 func TestWindowsSigningLegsRunOneAtATime(t *testing.T) {
-	root := parseWorkflowFile(t, "../../.github/workflows/release-studio.yml")
+	root := parseWorkflowFile(t, "../../.github/workflows/build-release-windows.yml")
 	jobs := jobsOf(t, root)
 	for _, name := range []string{"windows-sign-payload", "windows-sign-installer"} {
 		job := mappingValue(jobs, name)
@@ -85,7 +85,7 @@ func TestWindowsSigningLegsRunOneAtATime(t *testing.T) {
 // Packaging, package verification and the install smoke parse archives and run
 // installers, so none of them may hold an environment or a secret.
 func TestWindowsPackagingStagesHoldNoSecrets(t *testing.T) {
-	root := parseWorkflowFile(t, "../../.github/workflows/release-studio.yml")
+	root := parseWorkflowFile(t, "../../.github/workflows/build-release-windows.yml")
 	jobs := jobsOf(t, root)
 	for _, name := range []string{"windows-package", "windows-verify-package", "windows-install-smoke"} {
 		job := mappingValue(jobs, name)
@@ -105,7 +105,7 @@ func TestWindowsPackagingStagesHoldNoSecrets(t *testing.T) {
 // filters the NSIS extractor cannot, so the filter that extractor reads is
 // pinned on every job that packs one, and publish waits for an installer to run.
 func TestArm64InstallerIsPackedWithTheFilterTheExtractorReads(t *testing.T) {
-	root := parseWorkflowFile(t, "../../.github/workflows/release-studio.yml")
+	root := parseWorkflowFile(t, "../../.github/workflows/build-release-windows.yml")
 	jobs := jobsOf(t, root)
 	pack := map[string]string{"build": "Package Windows from the bundle", "windows-package": "Package Windows from the signed bundle"}
 	for job, step := range pack {
@@ -131,7 +131,7 @@ func TestArm64InstallerIsPackedWithTheFilterTheExtractorReads(t *testing.T) {
 // leg writes only its own architecture's key. A key that is not guarded by the
 // leg's architecture would let one leg's value stand in for the other's.
 func TestWindowsOutputsAreOnePerArchitecture(t *testing.T) {
-	root := parseWorkflowFile(t, "../../.github/workflows/release-studio.yml")
+	root := parseWorkflowFile(t, "../../.github/workflows/build-release-windows.yml")
 	jobs := jobsOf(t, root)
 	want := map[string][]string{
 		"windows-sign-payload":   {"payload-digest"},
@@ -161,7 +161,7 @@ func TestWindowsOutputsAreOnePerArchitecture(t *testing.T) {
 // package exists to run: after a signed installer, or after the build when
 // signing is off, and never after a failed signing chain.
 func TestInstallSmokeRunsOnlyWhereAPackageExists(t *testing.T) {
-	root := parseWorkflowFile(t, "../../.github/workflows/release-studio.yml")
+	root := parseWorkflowFile(t, "../../.github/workflows/build-release-windows.yml")
 	jobs := jobsOf(t, root)
 	smoke := mappingValue(jobs, "windows-install-smoke")
 	cond := mappingScalar(smoke, "if")
@@ -180,7 +180,7 @@ func TestInstallSmokeRunsOnlyWhereAPackageExists(t *testing.T) {
 	if !strings.Contains(run, "./scripts/install-smoke.ps1") {
 		t.Error("the smoke job does not run scripts/install-smoke.ps1, the script pull requests run")
 	}
-	studio := parseWorkflowFile(t, "../../.github/workflows/studio.yml")
+	studio := parseWorkflowFile(t, "../../.github/workflows/check-studio.yml")
 	pkg := mappingValue(jobsOf(t, studio), "package")
 	if run := mappingScalar(stepNamed(t, pkg, "The package installs, runs and uninstalls"), "run"); !strings.Contains(run, "./scripts/install-smoke.ps1") {
 		t.Error("the Studio package job does not run scripts/install-smoke.ps1, so pull requests would not exercise the release smoke")
@@ -188,7 +188,7 @@ func TestInstallSmokeRunsOnlyWhereAPackageExists(t *testing.T) {
 }
 
 func TestPublishRefusesAPartialWindowsSet(t *testing.T) {
-	root := parseWorkflowFile(t, "../../.github/workflows/release-studio.yml")
+	root := parseWorkflowFile(t, "../../.github/workflows/build-release-windows.yml")
 	publish := mappingValue(jobsOf(t, root), "publish")
 	run := mappingScalar(stepNamed(t, publish, "Collect artifacts"), "run")
 	if !strings.Contains(run, "bash scripts/verify-studio-artifacts.sh dist") {

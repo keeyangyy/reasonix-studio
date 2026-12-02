@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, "..");
-const lines = readFileSync(path.join(root, ".github/workflows/release-studio.yml"), "utf8").split("\n");
+const lines = readFileSync(path.join(root, ".github/workflows/build-release-windows.yml"), "utf8").split("\n");
 
 function stepRun(name) {
   const at = lines.findIndex((l) => l.trim() === `- name: ${name}`);

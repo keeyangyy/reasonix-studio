@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // These tests describe the feedback channel while it exists; the shipped build has it retired.
-vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false }));
+vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false, FEEDBACK_ISSUE_URL: "https://github.com/keeyangyy/reasonix-studio/issues/new/choose" }));
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./testkit";
@@ -36,25 +36,22 @@ const nothingNew = () =>
   quiet((m) => ({ ...m, unread: 0, hasNew: false, items: m.items.map((i) => ({ ...i, needsInput: false, unreadReplies: 0 })) })).hub;
 
 describe("reaching feedback", () => {
-  it("opens from the rail and closes on Escape, leaving focus on the rail entry", async () => {
+  it("opens the repository issue form from the rail", async () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
     render(<App hub={nothingNew()} />);
     const entry = await screen.findByRole("button", { name: "发送反馈" });
     await userEvent.click(entry);
-    expect(await screen.findByRole("dialog", { name: "反馈" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "写新反馈", selected: true })).toBeTruthy();
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog", { name: "反馈" })).toBeNull();
-    expect(document.activeElement).toBe(entry);
+    expect(open).toHaveBeenCalledWith("https://github.com/keeyangyy/reasonix-studio/issues/new/choose", "_blank", "noopener,noreferrer");
   });
 
-  it("opens from the command palette, on the list for My feedback", async () => {
+  it("opens the issue form from the command palette", async () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
     render(<App hub={nothingNew()} />);
     await screen.findByRole("button", { name: "发送反馈" });
     await userEvent.keyboard("{Control>}k{/Control}");
     await userEvent.keyboard("feedback");
-    await userEvent.click(await screen.findByText("我的反馈"));
-    expect(await screen.findByRole("tab", { name: "我的反馈", selected: true })).toBeTruthy();
-    expect(await screen.findByText("FB-7K3M-9QX2")).toBeTruthy();
+    await userEvent.keyboard("{Enter}");
+    expect(open).toHaveBeenCalledWith("https://github.com/keeyangyy/reasonix-studio/issues/new/choose", "_blank", "noopener,noreferrer");
   });
 });
 
@@ -71,43 +68,28 @@ function quiet(unread: (m: FeedbackMine) => FeedbackMine = (m) => m) {
 }
 
 describe("the unread badge", () => {
-  it("counts the reports wanting attention on the entry, and opens straight onto My feedback", async () => {
+  it("counts the reports wanting attention on the entry", async () => {
     const { hub: h } = quiet();
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
     render(<App hub={h} />);
     const entry = await screen.findByRole("button", { name: /发送反馈.*3 项待查看/ });
     expect(entry.querySelector(".fbk-badge")!.textContent).toBe("3");
     await userEvent.click(entry);
-    expect(await screen.findByRole("tab", { name: "我的反馈", selected: true })).toBeTruthy();
-    await screen.findByText("FB-1C5W-7NB2");
+    expect(open).toHaveBeenCalledWith("https://github.com/keeyangyy/reasonix-studio/issues/new/choose", "_blank", "noopener,noreferrer");
   });
 
-  it("drops to what still waits for an answer once the replies were shown", async () => {
-    const { hub: h } = quiet();
-    render(<App hub={h} />);
-    await userEvent.click(await screen.findByRole("button", { name: /3 项待查看/ }));
-    await screen.findByText("FB-1C5W-7NB2");
-    for (const open of document.querySelectorAll<HTMLElement>('.fbk-item[data-fresh] [data-action="feedback.pick"]')) await userEvent.click(open);
-    await waitFor(() => expect(screen.getByRole("button", { name: /发送反馈.*1 项待查看/ })).toBeTruthy());
-    expect(document.querySelector(".studio-feedback .fbk-badge")!.textContent).toBe("1");
-  });
+  
 
-  it("is absent when nothing is new, and then the entry opens the form", async () => {
+  it("is absent when nothing is new, and the entry opens the issue form", async () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
     render(<App hub={nothingNew()} />);
     const entry = await screen.findByRole("button", { name: "发送反馈" });
     await waitFor(() => expect(document.querySelector(".fbk-badge")).toBeNull());
     await userEvent.click(entry);
-    expect(await screen.findByRole("tab", { name: "写新反馈", selected: true })).toBeTruthy();
+    expect(open).toHaveBeenCalledWith("https://github.com/keeyangyy/reasonix-studio/issues/new/choose", "_blank", "noopener,noreferrer");
   });
 
-  it("shows on the palette item too", async () => {
-    const { hub: h } = quiet();
-    render(<App hub={h} />);
-    await screen.findByRole("button", { name: /3 项待查看/ });
-    await userEvent.keyboard("{Control>}k{/Control}");
-    await userEvent.keyboard("feedback");
-    const hit = (await screen.findByText("我的反馈")).closest(".palette-hit")!;
-    expect(hit.textContent).toContain("3 项待查看");
-  });
+  
 
   it("is read when the app opens, then re-armed only every ten minutes because a report is open", async () => {
     const { hub: h, asked } = quiet();

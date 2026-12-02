@@ -13,7 +13,7 @@ func TestStudioCatalogNamesTheStudioLine(t *testing.T) {
 	if StudioCatalog == "" {
 		t.Fatal("StudioCatalog is empty, so every Options built from it fails at fetch")
 	}
-	if !strings.Contains(StudioCatalog, "/studio/") {
+	if !strings.Contains(StudioCatalog, "/studio-latest/") {
 		t.Fatalf("StudioCatalog does not name the studio line (%q); its entries would name another product's artifacts", StudioCatalog)
 	}
 }

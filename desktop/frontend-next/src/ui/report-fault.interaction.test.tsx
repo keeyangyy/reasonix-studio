@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // These tests describe the feedback channel while it exists; the shipped build has it retired.
-vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false }));
+vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false, FEEDBACK_ISSUE_URL: "https://github.com/keeyangyy/reasonix-studio/issues/new/choose" }));
 import "./testkit";
 import { ErrorBar } from "./ErrorBar";
 import { ToastStack } from "./ToastStack";

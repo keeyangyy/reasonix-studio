@@ -1,6 +1,6 @@
 name: Studio Certum signing smoke test
 
-# Signs two throwaway probes with the certificate release-studio.yml would use,
+# Signs two throwaway probes with the certificate build-release-windows.yml would use,
 # and publishes nothing. It reports the signer's subject, which is the value
 # STUDIO_SIGNING_SUBJECT must hold.
 on:

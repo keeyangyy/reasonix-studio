@@ -19,7 +19,7 @@ func stepNamed(t *testing.T, job *yaml.Node, name string) *yaml.Node {
 }
 
 func TestStudioReleaseDecidesLatestFromTheFlagsScript(t *testing.T) {
-	root := parseWorkflowFile(t, "../../.github/workflows/release-studio.yml")
+	root := parseWorkflowFile(t, "../../.github/workflows/build-release-windows.yml")
 	publish := mappingValue(jobsOf(t, root), "publish")
 	step := stepNamed(t, publish, "Publish GitHub release")
 	run := mappingScalar(step, "run")
@@ -40,23 +40,17 @@ func TestStudioReleaseDecidesLatestFromTheFlagsScript(t *testing.T) {
 	}
 }
 
-func TestStudioGitHubReleaseCarriesNoRootManifest(t *testing.T) {
-	root := parseWorkflowFile(t, "../../.github/workflows/release-studio.yml")
+func TestStudioReleasePublishesTheManifest(t *testing.T) {
+	root := parseWorkflowFile(t, "../../.github/workflows/build-release-windows.yml")
 	publish := mappingValue(jobsOf(t, root), "publish")
 	run := mappingScalar(stepNamed(t, publish, "Publish GitHub release"), "run")
-	if !strings.Contains(run, `= latest.json ]`) {
-		t.Fatal("the publish step does not filter latest.json out of the uploaded assets")
+	if strings.Contains(run, `= latest.json ]`) {
+		t.Fatal("the publish step still filters latest.json out of the uploaded assets")
 	}
-	for line := range strings.SplitSeq(run, "\n") {
-		if strings.Contains(line, "gh release") && strings.Contains(line, "dist/") {
-			t.Errorf("gh uploads the dist glob, root latest.json included: %s", strings.TrimSpace(line))
-		}
+	if !strings.Contains(run, `for f in dist/*; do`) {
+		t.Fatal("the publish step does not upload the whole dist directory")
 	}
 	if !strings.Contains(run, `"${assets[@]}"`) {
-		t.Fatal("the release is not created from the filtered asset list")
-	}
-	mirror := mappingScalar(stepNamed(t, publish, "Mirror to R2 and update the Studio catalog"), "run")
-	if !strings.Contains(mirror, `aws s3 cp dist/ "s3://${R2_BUCKET}/${TAG}/" --recursive`) {
-		t.Fatal("the per-tag manifest must still reach R2 with the rest of dist")
+		t.Fatal("the release is not created from the asset list")
 	}
 }

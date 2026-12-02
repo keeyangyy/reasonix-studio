@@ -31,11 +31,12 @@ type Delta struct {
 	Chunks string `json:"chunks"` // base URL; a chunk is Chunks + "/" + delta.ObjectName(hash)
 }
 
-// StudioMirror is the release mirror Studio's catalog and deltas live on.
-const StudioMirror = "https://dl.reasonix.io"
+// StudioMirror is where Studio's release assets are published: the GitHub
+// Releases of this repository.
+const StudioMirror = "https://github.com/keeyangyy/reasonix-studio/releases/download"
 
-// StudioChunks is the one chunk store every Studio release shares.
-const StudioChunks = StudioMirror + "/studio/chunks"
+// StudioChunks is the anchor release a chunked update would be served from.
+const StudioChunks = StudioMirror + "/studio-latest/chunks"
 
 // DeltaIndexName is a platform's index file inside a release's delta directory.
 const DeltaIndexName = "index.json.zst"

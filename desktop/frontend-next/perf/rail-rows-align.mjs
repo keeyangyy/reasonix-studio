@@ -36,7 +36,7 @@ try {
     }));
     check(`${scheme}: new session, search and tools are drawn`, rows.every((r) => r?.visible), JSON.stringify(rows));
     check(`${scheme}: those rows share the sidebar's left and right edges`, rows.every((r) => r && Math.abs(r.left - rows[0].left) <= TOLERANCE && Math.abs(r.right - rows[0].right) <= TOLERANCE), JSON.stringify(rows.map((r) => [r.left, r.right])));
-    check(`${scheme}: the retired feedback row is not drawn`, !(await page.locator(".studio-feedback").count()));
+    check(`${scheme}: the feedback entry is drawn`, (await page.locator(".studio-feedback").count()) === 1);
     await ctx.close();
   }
 } finally {

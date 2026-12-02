@@ -18,8 +18,7 @@ import { useFirstRunRead, useLaunchHealth } from "./launchhealth";
 import { Nav } from "./Nav";
 import { useTreeWindow, type TreePaging } from "./treewindow";
 import { useNavRail } from "./navrail";
-import { feedbackEntryTab } from "./feedbackentry";
-import { FEEDBACK_RETIRED } from "../feedbackchannel";
+import { FEEDBACK_ISSUE_URL, FEEDBACK_RETIRED } from "../feedbackchannel";
 import { noteFault } from "./fault";
 import { ToastStack } from "./ToastStack";
 import { useLinkRouting } from "./links";
@@ -282,6 +281,9 @@ export function App({ hub }: { hub: HubPort }) {
   }, [hub, runtimes]);
   const activePort = panePorts.get(active) ?? panePorts.values().next().value ?? null;
   const machinePort = useMemo(() => hub.machinePort(), [hub]);
+  const openIssues = useCallback(() => {
+    void Promise.resolve(machinePort?.openExternal(FEEDBACK_ISSUE_URL)).catch(fail);
+  }, [machinePort, fail]);
   const machineRt = runtimes.find((rt) => !rt.host);
   const localRt = runtimes.find((rt) => rt.id === active && !rt.host) ?? machineRt;
   const localWorkspacePort = useMemo(() => hub.machinePort(localRt?.id), [hub, localRt?.id]);
@@ -392,7 +394,7 @@ export function App({ hub }: { hub: HubPort }) {
   // 每个窗口都有一个根 —— 没选过项目时那是它碰巧启动的地方。两者读起来一样，
   // 于是「从哪加项目」这句问题永远问不出口；只有内核说的 remembered 分得开。
   const [claimed, setClaimed] = useState(() => localStorage.getItem("rx-claim") === "off");
-  const { focusFor, openProject, keepHere, openSettings, openFeedback, openSessionFor } = usePaneCallbacks({
+  const { focusFor, openProject, keepHere, openSettings, openSessionFor } = usePaneCallbacks({
     focusPane, setRail, addFolder: () => adder.add(), setClaimed, showPrefs, setFeedback, runtimes, openPane, fail,
   });
   const needsProject = treeRead && !claimed && tree.every((ws) => !ws.remembered);
@@ -592,7 +594,7 @@ export function App({ hub }: { hub: HubPort }) {
             onFiles={openFiles}
             onHome={hidePrefs}
             onRail={() => setRail((v) => !v)}
-            onFeedback={() => setFeedback(feedbackEntryTab(feedbackUnread))}
+            onFeedback={openIssues}
             onNew={() => {
               hidePrefs();
               void startConversation().catch(fail);
@@ -642,7 +644,7 @@ export function App({ hub }: { hub: HubPort }) {
           onFiles={openFiles}
           onView={showView}
           onReferenceSession={panePorts.has(active) ? referenceSession : undefined}
-          onFeedback={(tab) => setFeedback(tab ?? "send")}
+          onFeedback={openIssues}
           feedbackUnread={feedbackUnread}
           onFind={find.open}
           onError={fail}
@@ -707,7 +709,7 @@ export function App({ hub }: { hub: HubPort }) {
                   onOpenProject={openProject}
                   onKeepHere={keepHere}
                   onSettings={openSettings}
-                  onFeedback={FEEDBACK_RETIRED ? undefined : openFeedback}
+                  onFeedback={openIssues}
                   onOpenSession={openSessionFor(rt.id)}
                   theme={scheme}
                   dockW={shownDockW}
@@ -749,7 +751,7 @@ export function App({ hub }: { hub: HubPort }) {
           onSaved={() => { setRenaming(null); void reloadTree().catch(fail); }} />
       )}
 
-      <ToastStack onFeedback={() => setFeedback("send")} port={machinePort} idle={!running} look={look} onLook={onLook} />
+      <ToastStack onFeedback={openIssues} port={machinePort} idle={!running} look={look} onLook={onLook} />
 
       {!FEEDBACK_RETIRED && feedback && activePort && (
         <Feedback port={machinePort} tab={feedback} onClose={() => setFeedback(null)} onError={setError} onUnread={setFeedbackUnread} unread={feedbackUnread} />
