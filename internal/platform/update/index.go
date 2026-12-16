@@ -160,8 +160,39 @@ func CompareVersions(a, b string) int {
 	case bPre == "":
 		return -1
 	default:
-		return sign(strings.Compare(aPre, bPre))
+		return comparePrerelease(aPre, bPre)
 	}
+}
+
+// comparePrerelease orders two prerelease tails the way their dots read:
+// numeric identifiers compare as numbers (beta.10 follows beta.9), while a
+// hyphenated identifier stays one text field (beta-2 ranks above beta-10).
+func comparePrerelease(a, b string) int {
+	as, bs := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(as) || i < len(bs); i++ {
+		x, y := prereleaseAt(as, i), prereleaseAt(bs, i)
+		xn, xErr := strconv.Atoi(x)
+		yn, yErr := strconv.Atoi(y)
+		if xErr == nil && yErr == nil {
+			if xn != yn {
+				return sign(xn - yn)
+			}
+			continue
+		}
+		if c := strings.Compare(x, y); c != 0 {
+			return sign(c)
+		}
+	}
+	return 0
+}
+
+// prereleaseAt is segmentAt without the "0" stand-in: a shorter prerelease
+// tail is behind a longer one, not equal to it.
+func prereleaseAt(parts []string, i int) string {
+	if i < len(parts) {
+		return parts[i]
+	}
+	return ""
 }
 
 // splitPrerelease separates 2.0.0-rc1 into its core and its prerelease tag.

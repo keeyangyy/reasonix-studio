@@ -84,7 +84,7 @@ printf '%s' "$base" | jq \
     | ($v | sub("^[^-]*-"; "")) as $pre
     | $core + (
         if $pre == $v then [1]
-        else [0, ($pre | [splits("[.-]")] | map(if test("^[0-9]+$") then tonumber else . end))]
+        else [0, ($pre | split(".") | map(if test("^[0-9]+$") then tonumber else . end))]
         end);
   ([.withdrawn // [] | .[].version | ltrimstr("v")]) as $gone
   | (.withdrawn // []) as $withdrawn

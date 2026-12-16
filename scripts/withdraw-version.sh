@@ -53,7 +53,7 @@ jq --arg v "$version" --arg reason "$reason" --arg at "$at" --argjson restore "$
           | ($v | sub("^[^-]*-"; "")) as $pre
           | $core + (
               if $pre == $v then [1]
-              else [0, ($pre | [splits("[.-]")] | map(if test("^[0-9]+$") then tonumber else . end))]
+              else [0, ($pre | split(".") | map(if test("^[0-9]+$") then tonumber else . end))]
               end);
         .versions = ((.versions + [$gone[] | select(same($v)) | del(.reason, .withdrawnAt)])
                      | sort_by(.version | semver) | reverse)
