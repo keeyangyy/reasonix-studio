@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -28,6 +28,12 @@ function catalog(...versions) {
 
 const names = (rows) => rows.map((v) => v.version.replace(/^v/, ""));
 const AT = "2026-10-12T02:00:00Z";
+
+test("a prerelease sorts after the release it precedes", () => {
+  const file = catalog("2.63.0-beta.1", "2.63.0-beta.2", "2.63.0");
+  const json = JSON.parse(readFileSync(file, "utf8"));
+  assert.deepEqual(names(json.versions), ["2.63.0", "2.63.0-beta.2", "2.63.0-beta.1"]);
+});
 
 test("withdrawing moves the row out of versions and keeps it, with the reason", () => {
   const file = catalog("2.36.0", "2.37.0");
