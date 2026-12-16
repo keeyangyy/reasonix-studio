@@ -30,8 +30,12 @@ type Install struct {
 
 // VersionEntry is one published release as a version panel shows it.
 type VersionEntry struct {
-	Version     string `json:"version"`
-	Tag         string `json:"tag"`
+	Version string `json:"version"`
+	Tag     string `json:"tag"`
+	// Channel is the catalog's own label: "beta" for a prerelease, "studio"
+	// for a released build. A beta row stays installable; the label only tells
+	// the panel to mark it as possibly unstable.
+	Channel     string `json:"channel,omitempty"`
 	PublishedAt string `json:"publishedAt"`
 	HasNotes    bool   `json:"hasNotes"`
 	Current     bool   `json:"current"`
@@ -115,7 +119,7 @@ func versionRows(entries []IndexEntry, current string) []VersionEntry {
 	rows := make([]VersionEntry, 0, len(entries)+1)
 	seen := false
 	for _, e := range entries {
-		row := VersionEntry{Version: e.Version, Tag: e.Tag, PublishedAt: e.PublishedAt, HasNotes: strings.TrimSpace(e.Notes) != ""}
+		row := VersionEntry{Version: e.Version, Tag: e.Tag, Channel: e.Channel, PublishedAt: e.PublishedAt, HasNotes: strings.TrimSpace(e.Notes) != ""}
 		if SameVersion(e.Version, current) {
 			row.Current, seen = true, true
 		} else {

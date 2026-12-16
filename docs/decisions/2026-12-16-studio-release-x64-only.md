@@ -42,3 +42,13 @@ reviewed: 2026-12-16
 - 每次发版上传：`ReasonixStudio-windows-amd64-installer.exe` 与 `.minisig`、`ReasonixStudio-windows-amd64.zip` 与 `.minisig`、`reasonix-windows-amd64.zip`、`reasonix-linux-amd64.tar.gz`、`SHA256SUMS`、`latest.json`、`notes.md`，共 9 个。
 - CLI 归档名变化：`reasonix-windows-arm64.zip` 不再存在，新增 `reasonix-linux-amd64.tar.gz`；按名字取归档的安装路由需要确认是否覆盖 Linux 目标。
 - `windows-install-smoke` 与 `verify-windows-package.ps1` 保留：它们是“安装包能装、内容未被替换”的最后一道验证。
+
+## beta 版本
+
+**beta 是普通版本序列的一员，不另开通道。** 一次功能开发按 `2.63.0-beta.1` → `2.63.0-beta.2` → `2.63.0-beta.3` → `2.63.0` 发布，四个版本都写入 `versions.json`、都参与“有新版本”的提示，用户可以在版本面板里任选一个安装。`beta` 只表示“可能不够稳定”，不改变功能、不改变配置目录、也不隔离用户。
+
+**面板给 beta 行加标记。** `VersionEntry` 新增 `channel`，透传目录条目的 `channel`（beta 为 `beta`，正式版为 `studio`）；版本行据此显示 `beta` 标签。判定同时接受版本号含 `-` 的预发布形态，旧目录条目没有 `channel` 时也能标出。
+
+**发布侧去掉“候选版本不写目录”的旧逻辑。** `build-release-windows.yml` 的 catalog 步骤不再对 `candidate` 提前退出，`candidate` 写 `channel=beta`。GitHub Release 仍按 `--prerelease --latest=false` 标记，这只是 GitHub 的 Latest 位，与客户端目录是两件事。
+
+**排序与 latest 不变。** 客户端用 `CompareVersions` 排序和取最新：正式版高于同核心的预发布（`2.63.0` > `2.63.0-beta.3`），beta 之间按预发布段递增。因此 beta 发布时用户会收到提示，正式版出来后又会盖过它。

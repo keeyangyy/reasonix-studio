@@ -982,10 +982,9 @@ jobs:
           MINISIGN_PRIVATE_KEY: ${{ secrets.MINISIGN_PRIVATE_KEY }}
           MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
         run: |
-          if [ "$CANDIDATE" = "true" ]; then
-            echo "$TAG is a candidate; the Studio catalog stays at its released version"
-            exit 0
-          fi
+          # A candidate is a normal catalog entry: it competes for "newest" with
+          # released builds, so a user is told when a beta is out and can pick it
+          # from the list. The GitHub prerelease flag is separate and still set.
           current="$RUNNER_TEMP/studio-versions-current.json"
           next="$RUNNER_TEMP/studio-versions-next.json"
           source=-
@@ -1008,7 +1007,9 @@ jobs:
           else
             notes_arg=(20 "$notes_url")
           fi
-          bash scripts/update-versions-index.sh "$source" "$VERSION" "$TAG" studio \
+          channel=studio
+          if [ "$CANDIDATE" = "true" ]; then channel=beta; fi
+          bash scripts/update-versions-index.sh "$source" "$VERSION" "$TAG" "$channel" \
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${notes_arg[@]}" > "$next"
           jq -e --arg v "$VERSION" '.versions | map(select(.version == $v)) | length == 1' "$next" >/dev/null
           mkdir -p "$RUNNER_TEMP/catalog"
