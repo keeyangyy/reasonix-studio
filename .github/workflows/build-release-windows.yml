@@ -211,7 +211,7 @@ jobs:
         run: |
           version="${{ needs.resolve.outputs.version }}"
           archArgs="--x64"
-          pnpm exec electron-builder --dir $archArgs -c.extraMetadata.version="${version#v}"
+          pnpm exec electron-builder --dir "$archArgs" -c.extraMetadata.version="${version#v}"
 
       # An emulated x64 program runs on ARM64 Windows, so a bundle that starts
       # proves nothing about its architecture: every PE image in it has to be
@@ -246,10 +246,10 @@ jobs:
           archArgs="--x64"
           rm -rf ../../zip-src ../../dist-zip
           cp -r ../../dist/${{ matrix.unpacked }} ../../zip-src
-          pnpm exec electron-builder --prepackaged ../../zip-src --win zip $arch \
+          pnpm exec electron-builder --prepackaged ../../zip-src --win zip "$archArgs" \
             -c.extraMetadata.version="${version#v}" -c.directories.output=../../dist-zip &
           zip_pid=$!
-          pnpm exec electron-builder --prepackaged ../../dist/${{ matrix.unpacked }} --win nsis $arch \
+          pnpm exec electron-builder --prepackaged ../../dist/${{ matrix.unpacked }} --win nsis "$archArgs" \
             -c.extraMetadata.version="${version#v}"
           wait "$zip_pid"
           mv ../../dist-zip/ReasonixStudio-windows-${{ matrix.goarch }}.zip ../../dist/
