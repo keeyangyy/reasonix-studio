@@ -51,4 +51,6 @@ reviewed: 2026-12-16
 
 **发布侧去掉“候选版本不写目录”的旧逻辑。** `build-release-windows.yml` 的 catalog 步骤不再对 `candidate` 提前退出，`candidate` 写 `channel=beta`。GitHub Release 仍按 `--prerelease --latest=false` 标记，这只是 GitHub 的 Latest 位，与客户端目录是两件事。
 
-**排序一致。** 客户端用 `CompareVersions` 排序和取最新：正式版高于同核心的预发布（`2.63.0` > `2.63.0-beta.3`），beta 之间按预发布段递增。目录脚本 `update-versions-index.sh` 与 `withdraw-version.sh` 的 jq 排序键同步修正：旧实现只取数字段，`2.63.0-beta.1` 多出的分段会把它排到 `2.63.0` 前面；现在正式版在前，beta 按序号依次在后。
+**排序一致。** 客户端用 `CompareVersions` 排序和取最新：正式版高于同核心的预发布（`2.63.0` > `2.63.0-beta.3`），beta 之间按预发布段递增。
+
+目录脚本 `update-versions-index.sh` 与 `withdraw-version.sh` 的 jq 排序键同步修正：旧实现只取数字段，`2.63.0-beta.1` 多出的分段会把它排到 `2.63.0` 前面；现在正式版在前，beta 按序号依次在后。
