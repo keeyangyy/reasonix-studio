@@ -210,9 +210,8 @@ jobs:
         shell: bash
         run: |
           version="${{ needs.resolve.outputs.version }}"
-          arch=""
-          if [ -n "${{ matrix.ebarch }}" ]; then arch="--${{ matrix.ebarch }}"; fi
-          pnpm exec electron-builder --dir $arch -c.extraMetadata.version="${version#v}"
+          archArgs="--x64"
+          pnpm exec electron-builder --dir $archArgs -c.extraMetadata.version="${version#v}"
 
       # An emulated x64 program runs on ARM64 Windows, so a bundle that starts
       # proves nothing about its architecture: every PE image in it has to be
@@ -244,7 +243,7 @@ jobs:
         shell: bash
         run: |
           version="${{ needs.resolve.outputs.version }}"
-          arch="--${{ matrix.ebarch || 'x64' }}"
+          archArgs="--x64"
           rm -rf ../../zip-src ../../dist-zip
           cp -r ../../dist/${{ matrix.unpacked }} ../../zip-src
           pnpm exec electron-builder --prepackaged ../../zip-src --win zip $arch \
