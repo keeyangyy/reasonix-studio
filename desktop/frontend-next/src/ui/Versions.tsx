@@ -380,12 +380,14 @@ export function Versions({ port }: { port: Port }) {
             data-action={v.hasNotes ? "versions.notes-close" : undefined}
             onKeyDown={v.hasNotes ? (e) => closeNotes(e, v.version) : undefined}
           >
-            <span className="nm">{v.version}</span>
-            {/* A prerelease is a normal row: it can be installed and it can be
-                the newest release. The tag only says it may be less stable. */}
-            {(v.channel === "beta" || v.version.includes("-")) && (
-              <span className="pin" title={t("about.beta_may_be_unstable")}>{t("about.beta")}</span>
-            )}
+            <span className="nm">
+              {v.version}
+              {/* The tag lives inside the name cell: as its own grid item it
+                  would push the description and actions onto a new row. */}
+              {(v.channel === "beta" || v.version.includes("-")) && (
+                <span className="pin" title={t("about.beta_may_be_unstable")}>{t("about.beta")}</span>
+              )}
+            </span>
             <span className="ds">{t(v.current ? "about.running_now" : v.older ? "about.an_earlier_version" : "about.a_newer_version")}</span>
             {/* A row the catalog does not carry has no date. Saying so beats an
                 empty column: it is why this version has no download page. */}

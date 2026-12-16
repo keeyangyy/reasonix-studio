@@ -76,12 +76,16 @@ printf '%s' "$base" | jq \
   --arg notes "$notes" \
   --argjson keep "$keep" '
   # A release outranks its own prereleases: 2.63.0 sorts above
-  # 2.63.0-beta.2, which sorts above 2.63.0-beta.1. A bare numeric key would
-  # let the beta extra segment put it ahead of the release it precedes.
+  # 2.63.0-beta.2, which sorts above 2.63.0-beta.1, and beta.10 above beta.9.
+  # The whole suffix is kept so rc-1 and rc-2 stay distinct.
   def semver:
-    (ltrimstr("v") | split("-")) as $p
-    | ($p[0] | split(".") | map(tonumber)) as $core
-    | $core + (if ($p | length) > 1 then [0, $p[1]] else [1] end);
+    (ltrimstr("v")) as $v
+    | (($v | split("-") | .[0]) | split(".") | map(tonumber)) as $core
+    | ($v | sub("^[^-]*-"; "")) as $pre
+    | $core + (
+        if $pre == $v then [1]
+        else [0, ($pre | [splits("[.-]")] | map(if test("^[0-9]+$") then tonumber else . end))]
+        end);
   ([.withdrawn // [] | .[].version | ltrimstr("v")]) as $gone
   | (.withdrawn // []) as $withdrawn
   | {
