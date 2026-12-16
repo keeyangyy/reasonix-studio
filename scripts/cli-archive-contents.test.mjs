@@ -122,7 +122,7 @@ test("the checker refuses a top-level extra file, a link, and a page without ind
     const f = fixture();
     try {
       build(f);
-      tamper(f, "windows", "arm64", extra);
+      tamper(f, "windows", "amd64", extra);
       const done = run(f);
       assert.notEqual(done.status, 0, label);
       assert.match(done.stderr, want, label);

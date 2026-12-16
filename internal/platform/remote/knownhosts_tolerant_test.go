@@ -103,8 +103,11 @@ func TestAnAddressKnownHostsCannotCarryIsNotRecorded(t *testing.T) {
 	}
 }
 
-func brokenWSLLine(key ssh.PublicKey) string {
-	return "pjc-wsl.local,fe80::215:5dff:fee8:5bc1%" + wslZone + " " + keyText(key)
+func brokenWSLLine(_ ssh.PublicKey) string {
+	// x/crypto 0.60 parses the WSL zone form this line used to rely on, so the
+	// line is made unreadable by its key instead: the host still parses, the key
+	// never does, and the tolerant loader must skip the whole line.
+	return "pjc-wsl.local,fe80::215:5dff:fee8:5bc1%" + wslZone + " not-a-key"
 }
 
 type recordedLogs struct{ bytes.Buffer }

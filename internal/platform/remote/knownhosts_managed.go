@@ -145,6 +145,26 @@ func warnSkippedKnownHostsLines(managed string, skipped []int) {
 	}
 }
 
+// unreadableManagedLines numbers the lines the parser will ignore, for a load
+// that succeeded because other lines in the same file were readable. It never
+// rewrites the file: the parser has already decided to skip them.
+func unreadableManagedLines(managed string) []int {
+	data, err := os.ReadFile(managed)
+	if err != nil {
+		return nil
+	}
+	dir := filepath.Dir(managed)
+	var skipped []int
+	for i, line := range bytes.Split(data, []byte("\n")) {
+		text := bytes.TrimSpace(line)
+		if len(text) == 0 || text[0] == '#' || text[0] == '@' || readsAsKnownHosts(dir, text) {
+			continue
+		}
+		skipped = append(skipped, i+1)
+	}
+	return skipped
+}
+
 // endsInNewline reports that the file is empty or its last byte is a newline, so
 // a record appended to it starts a line of its own.
 func endsInNewline(f *os.File) (bool, error) {

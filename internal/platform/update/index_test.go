@@ -111,6 +111,8 @@ func TestCompareVersionsOrdersReleases(t *testing.T) {
 		{"1.25.1", "v1.25.1", 0},
 		{"1.9.0", "1.25.0", -1}, // numeric, not lexical: 9 < 25
 		{"2.0.0", "2.0.0-rc1", 1},
+		{"2.63.0-beta.10", "2.63.0-beta.9", 1}, // numeric identifiers, not lexical
+		{"2.63.0-beta-2", "2.63.0-beta-10", 1}, // one hyphenated identifier
 	}
 	for _, tc := range cases {
 		if got := CompareVersions(tc.a, tc.b); got != tc.want {

@@ -8,7 +8,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-var windowsArchitectures = []string{"amd64", "arm64"}
+var windowsArchitectures = []string{"amd64"}
 
 func matrixArches(t *testing.T, job *yaml.Node) []string {
 	t.Helper()
@@ -101,19 +101,11 @@ func TestWindowsPackagingStagesHoldNoSecrets(t *testing.T) {
 	}
 }
 
-// The arm64 installer reads back through the runner's 7-Zip, which decodes
-// filters the NSIS extractor cannot, so the filter that extractor reads is
-// pinned on every job that packs one, and publish waits for an installer to run.
-func TestArm64InstallerIsPackedWithTheFilterTheExtractorReads(t *testing.T) {
+// Publish waits for an installer to have actually run, so a package that
+// builds but does not install never reaches a release.
+func TestPublishWaitsForAnInstallerThatRan(t *testing.T) {
 	root := parseWorkflowFile(t, "../../.github/workflows/build-release-windows.yml")
 	jobs := jobsOf(t, root)
-	pack := map[string]string{"build": "Package Windows from the bundle", "windows-package": "Package Windows from the signed bundle"}
-	for job, step := range pack {
-		env := mappingValue(stepNamed(t, mappingValue(jobs, job), step), "env")
-		if got := mappingScalar(env, "ELECTRON_BUILDER_7Z_FILTER"); !strings.Contains(got, "'BCJ'") {
-			t.Errorf("%s / %s: ELECTRON_BUILDER_7Z_FILTER = %q, want BCJ for arm64", job, step, got)
-		}
-	}
 	needs := mappingValue(mappingValue(jobs, "publish"), "needs")
 	var names []string
 	for _, n := range needs.Content {
@@ -127,9 +119,9 @@ func TestArm64InstallerIsPackedWithTheFilterTheExtractorReads(t *testing.T) {
 	}
 }
 
-// Matrix legs share one output map and the last non-empty write wins, so each
-// leg writes only its own architecture's key. A key that is not guarded by the
-// leg's architecture would let one leg's value stand in for the other's.
+// The outputs stay keyed by architecture even though this line ships one: the
+// names are what publish reads, and a second architecture must not have to
+// rename them.
 func TestWindowsOutputsAreOnePerArchitecture(t *testing.T) {
 	root := parseWorkflowFile(t, "../../.github/workflows/build-release-windows.yml")
 	jobs := jobsOf(t, root)
@@ -148,9 +140,8 @@ func TestWindowsOutputsAreOnePerArchitecture(t *testing.T) {
 		}
 		for _, key := range keys {
 			for _, arch := range windowsArchitectures {
-				got := mappingScalar(outputs, key+"-"+arch)
-				if !strings.Contains(got, "matrix.arch == '"+arch+"'") {
-					t.Errorf("%s output %s-%s = %q, want it guarded by matrix.arch == '%s'", name, key, arch, got, arch)
+				if got := mappingScalar(outputs, key+"-"+arch); strings.TrimSpace(got) == "" {
+					t.Errorf("%s output %s-%s is empty", name, key, arch)
 				}
 			}
 		}

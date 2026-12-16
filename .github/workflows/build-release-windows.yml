@@ -137,26 +137,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # ebarch is electron-builder's spelling of the same architecture, stated
-        # beside the release one rather than mapped in a step: the two
-        # vocabularies disagree (x64 / amd64) and a reviewer has to see both.
-        # Absent means the runner's own, which is what Windows and Linux build.
-        # artifact is the exact name publish downloads this leg's packages by.
-        # goarch and unpacked belong to the Windows legs: the release
-        # architecture the package is named for, and the directory
-        # electron-builder leaves its bundle in (win-unpacked for x64 alone).
+        # One leg, Windows x64: this line ships no other architecture. goarch is
+        # the release architecture the package is named for; unpacked is the
+        # directory electron-builder leaves its bundle in. artifact is the exact
+        # name publish downloads this leg's packages by.
         include:
           - platform: windows/amd64
             runner: windows-latest
             goarch: amd64
             unpacked: win-unpacked
             artifact: studio-build-windows-amd64
-          - platform: windows/arm64
-            runner: windows-11-arm
-            ebarch: arm64
-            goarch: arm64
-            unpacked: win-arm64-unpacked
-            artifact: studio-build-windows-arm64
     steps:
       # Real-time scanning inspects every file the job writes, and packaging
       # writes a quarter of a gigabyte twice. The runner is thrown away after
@@ -220,9 +210,8 @@ jobs:
         shell: bash
         run: |
           version="${{ needs.resolve.outputs.version }}"
-          arch=""
-          if [ -n "${{ matrix.ebarch }}" ]; then arch="--${{ matrix.ebarch }}"; fi
-          pnpm exec electron-builder --dir $arch -c.extraMetadata.version="${version#v}"
+          archArgs="--x64"
+          pnpm exec electron-builder --dir "$archArgs" -c.extraMetadata.version="${version#v}"
 
       # An emulated x64 program runs on ARM64 Windows, so a bundle that starts
       # proves nothing about its architecture: every PE image in it has to be
@@ -252,21 +241,15 @@ jobs:
         if: runner.os == 'Windows' && env.SIGN_WINDOWS != 'true'
         working-directory: desktop/electron
         shell: bash
-        env:
-          # The arm64 installer has to be packed with the BCJ filter: 7-Zip
-          # applies an ARM64 filter to ARM64 executables by default, the NSIS
-          # extractor cannot decode it, and the installer then exits 0 with
-          # every executable missing.
-          ELECTRON_BUILDER_7Z_FILTER: ${{ matrix.goarch == 'arm64' && 'BCJ' || '' }}
         run: |
           version="${{ needs.resolve.outputs.version }}"
-          arch="--${{ matrix.ebarch || 'x64' }}"
+          archArgs="--x64"
           rm -rf ../../zip-src ../../dist-zip
           cp -r ../../dist/${{ matrix.unpacked }} ../../zip-src
-          pnpm exec electron-builder --prepackaged ../../zip-src --win zip $arch \
+          pnpm exec electron-builder --prepackaged ../../zip-src --win zip "$archArgs" \
             -c.extraMetadata.version="${version#v}" -c.directories.output=../../dist-zip &
           zip_pid=$!
-          pnpm exec electron-builder --prepackaged ../../dist/${{ matrix.unpacked }} --win nsis $arch \
+          pnpm exec electron-builder --prepackaged ../../dist/${{ matrix.unpacked }} --win nsis "$archArgs" \
             -c.extraMetadata.version="${version#v}"
           wait "$zip_pid"
           mv ../../dist-zip/ReasonixStudio-windows-${{ matrix.goarch }}.zip ../../dist/
@@ -289,20 +272,17 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        arch: [amd64, arm64]
+        arch: [amd64]
     environment: studio-release
     permissions:
       contents: read
     concurrency:
       group: certum-signing
       cancel-in-progress: false
-    # One output per architecture, because matrix legs share a job's output map:
-    # a leg writes only its own and an empty value never replaces another's.
     # Recorded here because no later job can write this job's outputs: the
     # installer signing job refuses a payload artifact that no longer hashes to it.
     outputs:
-      payload-digest-amd64: ${{ matrix.arch == 'amd64' && steps.verify.outputs.digest || '' }}
-      payload-digest-arm64: ${{ matrix.arch == 'arm64' && steps.verify.outputs.digest || '' }}
+      payload-digest-amd64: ${{ steps.verify.outputs.digest }}
     steps:
       # Only the workflow's own commit is checked out: these jobs run the signer
       # and its checks, never anything the release tag builds.
@@ -417,9 +397,6 @@ jobs:
           - arch: amd64
             ebarch: x64
             unpacked: win-unpacked
-          - arch: arm64
-            ebarch: arm64
-            unpacked: win-arm64-unpacked
     permissions:
       contents: read
     steps:
@@ -461,9 +438,6 @@ jobs:
       - name: Package Windows from the signed bundle
         working-directory: desktop/electron
         shell: bash
-        env:
-          # See the build job: the arm64 installer must be packed with BCJ.
-          ELECTRON_BUILDER_7Z_FILTER: ${{ matrix.arch == 'arm64' && 'BCJ' || '' }}
         run: |
           version="${{ needs.resolve.outputs.version }}"
           rm -rf ../../zip-src ../../dist-zip
@@ -497,14 +471,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [amd64, arm64]
+        arch: [amd64]
     permissions:
       contents: read
     outputs:
-      installer-sha256-amd64: ${{ matrix.arch == 'amd64' && steps.check.outputs.installer-sha256 || '' }}
-      installer-sha256-arm64: ${{ matrix.arch == 'arm64' && steps.check.outputs.installer-sha256 || '' }}
-      archive-sha256-amd64: ${{ matrix.arch == 'amd64' && steps.check.outputs.archive-sha256 || '' }}
-      archive-sha256-arm64: ${{ matrix.arch == 'arm64' && steps.check.outputs.archive-sha256 || '' }}
+      installer-sha256-amd64: ${{ steps.check.outputs.installer-sha256 }}
+      archive-sha256-amd64: ${{ steps.check.outputs.archive-sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -545,7 +517,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        arch: [amd64, arm64]
+        arch: [amd64]
     environment: studio-release
     permissions:
       contents: read
@@ -554,8 +526,7 @@ jobs:
       cancel-in-progress: false
     # The signed installer's hash, which publish requires of what it downloads.
     outputs:
-      installer-sha256-amd64: ${{ matrix.arch == 'amd64' && steps.signed.outputs.installer-sha256 || '' }}
-      installer-sha256-arm64: ${{ matrix.arch == 'arm64' && steps.signed.outputs.installer-sha256 || '' }}
+      installer-sha256-amd64: ${{ steps.signed.outputs.installer-sha256 }}
     steps:
       # Only the workflow's own commit is checked out: these jobs run the signer
       # and its checks, never anything the release tag builds.
@@ -686,8 +657,6 @@ jobs:
         include:
           - arch: amd64
             runner: windows-latest
-          - arch: arm64
-            runner: windows-11-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -763,7 +732,7 @@ jobs:
           mkdir -p dist
           built="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           pkg=reasonix/internal/tools/productdocs
-          for target in windows/amd64 windows/arm64; do
+          for target in windows/amd64 linux/amd64; do
             os="${target%/*}"; arch="${target#*/}"; ext=""
             [ "$os" = windows ] && ext=".exe"
             CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
@@ -851,12 +820,6 @@ jobs:
           name: studio-windows-signed-amd64
           path: staging/studio-windows-amd64
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.windows-sign-installer.result == 'success'
-        with:
-          name: studio-windows-signed-arm64
-          path: staging/studio-windows-arm64
-
       # Any job can upload an artifact, so the signed Windows packages are
       # taken only if they are the bytes the signing jobs recorded: each
       # installer as signed, each zip as windows-verify-package checked it.
@@ -865,8 +828,6 @@ jobs:
         env:
           INSTALLER_SHA256_AMD64: ${{ needs.windows-sign-installer.outputs[format('installer-sha256-{0}', 'amd64')] }}
           ARCHIVE_SHA256_AMD64: ${{ needs.windows-verify-package.outputs[format('archive-sha256-{0}', 'amd64')] }}
-          INSTALLER_SHA256_ARM64: ${{ needs.windows-sign-installer.outputs[format('installer-sha256-{0}', 'arm64')] }}
-          ARCHIVE_SHA256_ARM64: ${{ needs.windows-verify-package.outputs[format('archive-sha256-{0}', 'arm64')] }}
         run: |
           check() {
             local file="$1/$2" want="$3" got
@@ -880,7 +841,7 @@ jobs:
               return 1
             fi
           }
-          for arch in amd64 arm64; do
+          for arch in amd64; do
             dir="staging/studio-windows-$arch"
             files="$(cd "$dir" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | tr '\n' ' ')"
             if [ "$files" != "ReasonixStudio-windows-$arch-installer.exe ReasonixStudio-windows-$arch.zip " ]; then
@@ -899,12 +860,6 @@ jobs:
         with:
           name: studio-build-windows-amd64
           path: staging/studio-windows-amd64
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.windows-sign-installer.result != 'success'
-        with:
-          name: studio-build-windows-arm64
-          path: staging/studio-windows-arm64
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -1026,10 +981,9 @@ jobs:
           MINISIGN_PRIVATE_KEY: ${{ secrets.MINISIGN_PRIVATE_KEY }}
           MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
         run: |
-          if [ "$CANDIDATE" = "true" ]; then
-            echo "$TAG is a candidate; the Studio catalog stays at its released version"
-            exit 0
-          fi
+          # A candidate is a normal catalog entry: it competes for "newest" with
+          # released builds, so a user is told when a beta is out and can pick it
+          # from the list. The GitHub prerelease flag is separate and still set.
           current="$RUNNER_TEMP/studio-versions-current.json"
           next="$RUNNER_TEMP/studio-versions-next.json"
           source=-
@@ -1052,7 +1006,9 @@ jobs:
           else
             notes_arg=(20 "$notes_url")
           fi
-          bash scripts/update-versions-index.sh "$source" "$VERSION" "$TAG" studio \
+          channel=studio
+          if [ "$CANDIDATE" = "true" ]; then channel=beta; fi
+          bash scripts/update-versions-index.sh "$source" "$VERSION" "$TAG" "$channel" \
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${notes_arg[@]}" > "$next"
           jq -e --arg v "$VERSION" '.versions | map(select(.version == $v)) | length == 1' "$next" >/dev/null
           mkdir -p "$RUNNER_TEMP/catalog"

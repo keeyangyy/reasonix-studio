@@ -35,6 +35,21 @@ function portAt(progress: UpdateProgress, restart = vi.fn((_v: string, _force: b
 }
 
 describe("the version panel", () => {
+  it("marks a prerelease as beta and keeps it installable", async () => {
+    const beta: VersionHub = {
+      ...hub,
+      latest: "2.63.0-beta.1",
+      versions: [
+        { version: "2.63.0-beta.1", tag: "studio-v2.63.0-beta.1", channel: "beta", publishedAt: "", hasNotes: false, current: false, older: false },
+        { version: "2.62.0", tag: "studio-v2.62.0", publishedAt: "", hasNotes: false, current: true, older: false },
+      ],
+    };
+    const port = { ...portAt({ version: "", phase: "idle", received: 0, total: 0 }), versions: () => Promise.resolve(beta) };
+    render(<Versions port={port} />);
+    expect(await screen.findByText("beta")).toBeTruthy();
+    expect(screen.getByText("2.63.0-beta.1")).toBeTruthy();
+  });
+
   it("waits for the person before restarting into a downloaded release", async () => {
     const port = portAt({ version: "2.21.0", phase: "ready", received: 0, total: 0 });
     render(<Versions port={port} />);

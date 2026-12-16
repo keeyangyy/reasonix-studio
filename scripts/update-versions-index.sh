@@ -75,7 +75,17 @@ printf '%s' "$base" | jq \
   --arg publishedAt "$published_at" \
   --arg notes "$notes" \
   --argjson keep "$keep" '
-  def semver: [splits("[.-]")] | map(select(test("^[0-9]+$")) | tonumber);
+  # A release outranks its own prereleases: 2.63.0 sorts above
+  # 2.63.0-beta.2, which sorts above 2.63.0-beta.1, and beta.10 above beta.9.
+  # The whole suffix is kept so rc-1 and rc-2 stay distinct.
+  def semver:
+    (ltrimstr("v")) as $v
+    | (($v | split("-") | .[0]) | split(".") | map(tonumber)) as $core
+    | ($v | sub("^[^-]*-"; "")) as $pre
+    | $core + (
+        if $pre == $v then [1]
+        else [0, ($pre | split(".") | map(if test("^[0-9]+$") then tonumber else . end))]
+        end);
   ([.withdrawn // [] | .[].version | ltrimstr("v")]) as $gone
   | (.withdrawn // []) as $withdrawn
   | {

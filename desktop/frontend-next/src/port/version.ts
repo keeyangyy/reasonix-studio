@@ -2,6 +2,8 @@
 export interface VersionEntry {
   version: string;
   tag: string;
+  /** The catalog's label: "beta" for a prerelease, "studio" for a released build. */
+  channel?: string;
   publishedAt: string;
   hasNotes: boolean;
   current: boolean;

@@ -80,6 +80,21 @@ func TestVersionRowsOrderNewestFirst(t *testing.T) {
 	}
 }
 
+// A beta is an ordinary row: it can be newest and it can be installed. The
+// catalog's channel is what lets the panel mark it as possibly unstable.
+func TestVersionRowsCarryTheCatalogChannel(t *testing.T) {
+	rows := versionRows([]IndexEntry{
+		{Version: "2.63.0-beta.1", Channel: "beta"},
+		{Version: "2.62.0", Channel: "studio"},
+	}, "2.62.0")
+	if len(rows) != 2 || rows[0].Channel != "beta" || rows[1].Channel != "studio" {
+		t.Fatalf("rows = %+v, want channels beta and studio", rows)
+	}
+	if rows[0].Older {
+		t.Error("2.63.0-beta.1 is ahead of the running build, not behind it")
+	}
+}
+
 type agentCapture struct{ got []string }
 
 func (a *agentCapture) RoundTrip(r *http.Request) (*http.Response, error) {
