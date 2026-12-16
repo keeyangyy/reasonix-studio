@@ -288,9 +288,8 @@ func (p *HostKeyPolicy) loadCallback() (ssh.HostKeyCallback, string, error) {
 			return nil, "", fmt.Errorf("load known_hosts: %w", err)
 		}
 		// x/crypto skips an unreadable line on its own when the same file also
-		// holds readable ones, so the load no longer fails and tolerantCallback
-		// never runs. Report those lines anyway: a user whose line is ignored
-		// should be told which one, even though the file is left untouched.
+		// holds readable ones, so tolerantCallback never runs. Report those lines
+		// anyway: a user whose line is ignored should still be told which one.
 		if managed != "" {
 			warnSkippedKnownHostsLines(managed, unreadableManagedLines(managed))
 		}
