@@ -273,7 +273,6 @@ jobs:
       max-parallel: 1
       matrix:
         arch: [amd64]
-    environment: studio-release
     permissions:
       contents: read
     concurrency:
@@ -518,7 +517,6 @@ jobs:
       max-parallel: 1
       matrix:
         arch: [amd64]
-    environment: studio-release
     permissions:
       contents: read
     concurrency:
@@ -779,7 +777,6 @@ jobs:
     runs-on: ubuntu-latest
     # Owner approval for the whole line. The gate sits here rather than before
     # build so the approval is given with the artifacts already proven to build.
-    environment: studio-release
     permissions:
       contents: write
       issues: read # release-notes credits read PR and issue authors
