@@ -4,7 +4,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     labels: ["dependencies"]
     commit-message:
       prefix: "chore(deps)"
@@ -23,7 +23,7 @@ updates:
     directory: "/desktop"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     labels: ["dependencies"]
     commit-message:
       prefix: "chore(deps)"
@@ -42,7 +42,7 @@ updates:
     directory: "/desktop/frontend-next"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     labels: ["dependencies"]
     commit-message:
       prefix: "chore(deps)"
@@ -61,7 +61,7 @@ updates:
     directory: "/desktop/electron"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     labels: ["dependencies"]
     commit-message:
       prefix: "chore(deps)"
