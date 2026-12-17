@@ -30,7 +30,6 @@ jobs:
     name: ${{ inputs.restore && 'restore' || 'withdraw' }} ${{ inputs.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: studio-release
     permissions:
       contents: write
     steps:

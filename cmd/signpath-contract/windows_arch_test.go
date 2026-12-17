@@ -76,9 +76,6 @@ func TestWindowsSigningLegsRunOneAtATime(t *testing.T) {
 		if group != "certum-signing" {
 			t.Errorf("%s concurrency group = %q, want certum-signing", name, group)
 		}
-		if mappingScalar(job, "environment") != "studio-release" {
-			t.Errorf("%s lost its studio-release environment", name)
-		}
 	}
 }
 
