@@ -3,83 +3,95 @@ updates:
   - package-ecosystem: "gomod"
     directory: "/"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 0
+      interval: "monthly"
+    open-pull-requests-limit: 3
     labels: ["dependencies"]
     commit-message:
       prefix: "chore(deps)"
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-    groups:
-      go-patch:
-        patterns: ["*"]
-        update-types: ["patch"]
-      go-minor:
-        patterns: ["*"]
-        update-types: ["minor"]
 
   - package-ecosystem: "gomod"
     directory: "/desktop"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 0
+      interval: "monthly"
+    open-pull-requests-limit: 3
     labels: ["dependencies"]
     commit-message:
       prefix: "chore(deps)"
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-    groups:
-      go-patch:
-        patterns: ["*"]
-        update-types: ["patch"]
-      go-minor:
-        patterns: ["*"]
-        update-types: ["minor"]
 
   - package-ecosystem: "npm"
     directory: "/desktop/frontend-next"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 0
+      interval: "monthly"
+    open-pull-requests-limit: 3
     labels: ["dependencies"]
     commit-message:
       prefix: "chore(deps)"
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-    groups:
-      npm-patch:
-        patterns: ["*"]
-        update-types: ["patch"]
-      npm-minor:
-        patterns: ["*"]
-        update-types: ["minor"]
 
   - package-ecosystem: "npm"
     directory: "/desktop/electron"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 0
+      interval: "monthly"
+    open-pull-requests-limit: 3
     labels: ["dependencies"]
     commit-message:
       prefix: "chore(deps)"
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-    groups:
-      npm-patch:
-        patterns: ["*"]
-        update-types: ["patch"]
-      npm-minor:
-        patterns: ["*"]
-        update-types: ["minor"]
+
+  - package-ecosystem: "npm"
+    directory: "/workers/accounts"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "npm"
+    directory: "/workers/crash-report"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "npm"
+    directory: "/workers/forum"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-    groups:
-      actions:
-        patterns: ["*"]
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
