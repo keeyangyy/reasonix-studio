@@ -38,13 +38,14 @@ jobs:
       sdk: ${{ steps.filter.outputs.sdk }}
       scripts: ${{ steps.filter.outputs.scripts }}
       platform: ${{ steps.filter.outputs.platform }}
+      workers: ${{ steps.filter.outputs.workers }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - id: filter
         run: |
-          code=true; desktop=true; sdk=true; scripts=true; platform=true
+          code=true; desktop=true; sdk=true; scripts=true; platform=true; workers=true
           base=""
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             base="${{ github.event.pull_request.base.sha }}"
@@ -54,7 +55,7 @@ jobs:
           if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
             files=$(git diff --name-only --no-renames "$base" HEAD)
             if [ -n "$files" ]; then
-              code=false; desktop=false; sdk=false; scripts=false
+              code=false; desktop=false; sdk=false; scripts=false; workers=false
               # Root-module CI: desktop/ is a separate module, so only the
               # clearly unrelated paths below can skip it.
               if echo "$files" | grep -qvE '^(docs/|release-notes/|desktop/|workers/|[^/]+\.md$)'; then code=true; fi
@@ -67,10 +68,13 @@ jobs:
               if echo "$files" | grep -qE '^(sdk/|internal/ext/extension/)'; then sdk=true; fi
               # The release-note tests render every committed Studio note; npm/ holds the publish tests.
               if echo "$files" | grep -qE '^(scripts/|npm/|release-notes/studio/|\.github/workflows/build-release-windows\.yml$)'; then scripts=true; fi
+              # workers/ holds standalone TS projects with their own tests; no
+              # other job covers them, so a change there has to run them.
+              if echo "$files" | grep -qE '^workers/'; then workers=true; fi
               platform=$(git diff -z --name-only --no-renames "$base" HEAD | bash scripts/ci-platform-scope.sh)
             fi
           fi
-          { echo "code=$code"; echo "desktop=$desktop"; echo "sdk=$sdk"; echo "scripts=$scripts"; echo "platform=$platform"; } >> "$GITHUB_OUTPUT"
+          { echo "code=$code"; echo "desktop=$desktop"; echo "sdk=$sdk"; echo "scripts=$scripts"; echo "platform=$platform"; echo "workers=$workers"; } >> "$GITHUB_OUTPUT"
 
   release-notes-scripts:
     needs: changes
@@ -1119,8 +1123,36 @@ jobs:
   studio:
     uses: ./.github/workflows/check-studio.yml
 
+  workers:
+    name: workers (${{ matrix.worker }})
+    needs: changes
+    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.workers != 'false')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [accounts, crash-report, forum]
+    defaults:
+      run:
+        working-directory: workers/${{ matrix.worker }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+          run_install: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: workers/${{ matrix.worker }}/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+
   gate:
-    needs: [changes, release-notes-scripts, test, race, test-windows-shards, race-shards, sdk, desktop-windows, lint, coverage, studio]
+    needs: [changes, release-notes-scripts, test, race, test-windows-shards, race-shards, sdk, desktop-windows, lint, coverage, studio, workers]
     if: always()
     runs-on: ubuntu-latest
     steps:
