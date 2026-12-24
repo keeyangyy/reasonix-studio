@@ -3,6 +3,7 @@ import { SCHEDULE_ACTIONS } from "./actions_schedule";
 import { DOCUMENT_ACTIONS } from "./actions_document";
 import { FEEDBACK_ACTIONS } from "./actions_feedback";
 import { WORKBENCH_ACTIONS } from "./actions_workbench";
+import { MERMAID_ACTIONS } from "./actions_mermaid";
 
 // The census oracle is independent of production literals so disagreements fail.
 // An id names the intent; data-target and data-value name its entity and choice.
@@ -791,7 +792,7 @@ export const ACTIONS: UIAction[] = [
   { id: "rail.pick", kind: "view", target: "none", proof: "interaction" },
   { id: "rail.jump", kind: "view", target: "none", proof: "interaction" },
   ...SCHEDULE_ACTIONS,
-  ...DOCUMENT_ACTIONS,
+  ...DOCUMENT_ACTIONS, ...MERMAID_ACTIONS,
 ];
 
 // No action in Studio is reachable from the keyboard alone: every shortcut in
