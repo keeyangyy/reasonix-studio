@@ -3,6 +3,7 @@ import { SCHEDULE_ACTIONS } from "./actions_schedule";
 import { DOCUMENT_ACTIONS } from "./actions_document";
 import { FEEDBACK_ACTIONS } from "./actions_feedback";
 import { WORKBENCH_ACTIONS } from "./actions_workbench";
+import { MERMAID_ACTIONS } from "./actions_mermaid";
 
 // The census oracle is independent of production literals so disagreements fail.
 // An id names the intent; data-target and data-value name its entity and choice.
@@ -787,22 +788,11 @@ export const ACTIONS: UIAction[] = [
 
   // ── The two side panels. Reached from the keyboard here, and from each
   //    gutter's own grip, which this pass has not annotated yet.
-  // The Mermaid diagram card in a settled reply: local view controls, the
-  // pointer gestures inside the preview, and links opened in the system browser.
-  { id: "mermaid.preview", kind: "view", target: "none", proof: "interaction" },
-  { id: "mermaid.source", kind: "view", target: "none", proof: "interaction" },
-  { id: "mermaid.zoom-in", kind: "view", target: "none", proof: "interaction" },
-  { id: "mermaid.zoom-out", kind: "view", target: "none", proof: "interaction" },
-  { id: "mermaid.zoom-reset", kind: "view", target: "none", proof: "interaction" },
-  { id: "mermaid.zoom", kind: "view", target: "none", proof: "interaction" },
-  { id: "mermaid.pan", kind: "view", target: "none", proof: "interaction" },
-  { id: "mermaid.fullscreen", kind: "view", target: "none", proof: "interaction" },
-  { id: "mermaid.open-link", kind: "navigation", target: "none", proof: "interaction" },
   { id: "rail.star", kind: "view", target: "none", proof: "interaction" },
   { id: "rail.pick", kind: "view", target: "none", proof: "interaction" },
   { id: "rail.jump", kind: "view", target: "none", proof: "interaction" },
   ...SCHEDULE_ACTIONS,
-  ...DOCUMENT_ACTIONS,
+  ...DOCUMENT_ACTIONS, ...MERMAID_ACTIONS,
 ];
 
 // No action in Studio is reachable from the keyboard alone: every shortcut in

@@ -509,7 +509,7 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
             onClick={() => setTab("preview")}
             aria-label={t("mermaid.preview_diagram")}
             title={t("mermaid.preview_diagram")}
-            data-action="mermaid.preview"
+            data-action="mermaid.tab" data-value="preview"
           >
             <StudioIcon name="play" />
           </button>
@@ -519,7 +519,7 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
             onClick={() => setTab("code")}
             aria-label={t("mermaid.show_source")}
             title={t("mermaid.show_source")}
-            data-action="mermaid.source"
+            data-action="mermaid.tab" data-value="code"
           >
             <StudioIcon name="code" />
           </button>
@@ -529,7 +529,7 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
             onClick={zoomOut}
             aria-label={t("mermaid.zoom_out")}
             title={t("mermaid.zoom_out")}
-            data-action="mermaid.zoom-out"
+            data-action="mermaid.zoom" data-value="out"
           >
             <StudioIcon name="zoomOut" />
           </button>
@@ -539,7 +539,7 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
             onClick={zoomIn}
             aria-label={t("mermaid.zoom_in")}
             title={t("mermaid.zoom_in")}
-            data-action="mermaid.zoom-in"
+            data-action="mermaid.zoom" data-value="in"
           >
             <StudioIcon name="zoomIn" />
           </button>
@@ -549,7 +549,7 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
             onClick={resetZoom}
             aria-label={t("mermaid.reset_zoom")}
             title={t("mermaid.reset_zoom")}
-            data-action="mermaid.zoom-reset"
+            data-action="mermaid.zoom" data-value="reset"
           >
             <StudioIcon name="rewind" />
           </button>
