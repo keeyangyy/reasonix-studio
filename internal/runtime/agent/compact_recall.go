@@ -38,7 +38,7 @@ func (a *Agent) RecallContext(ctx context.Context, req tool.RecallRequest) (tool
 func (a *contextWindow) recallContext(_ context.Context, req tool.RecallRequest) (tool.RecallResult, error) {
 	query := strings.TrimSpace(req.Query)
 	if query != "" && a.ablation.Off(ablation.RecallSearch) {
-		return tool.RecallResult{}, fmt.Errorf("recall: searching the folded region is not available in this configuration; read a #n address from the folded work index")
+		return tool.RecallResult{}, fmt.Errorf("recall: searching the folded region is not available in this configuration; read a #n position instead")
 	}
 	switch {
 	case query != "" && len(req.Positions) > 0:

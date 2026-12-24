@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -30,10 +31,11 @@ func (a *contextWindow) outputsDir() string {
 	return sessionstore.ScratchOutputsDir()
 }
 
-// foldToArchive writes the fold verbatim and returns the pointer that stands
-// in for it. The file is named by its content, so folding the same span twice
-// finds the same file.
-func (a *contextWindow) foldToArchive(fold []provider.Message, instructions string) (foldSummary, error) {
+// foldToArchive writes the fold verbatim, tries one summary request, and
+// returns the text that stands in for it: the summary followed by the pointer,
+// or the pointer alone with a note that no summary was produced. The file is
+// named by its content, so folding the same span twice finds the same file.
+func (a *contextWindow) foldToArchive(ctx context.Context, fold []provider.Message, instructions string) (foldSummary, error) {
 	res := foldSummary{Mode: CompactionModeArchived, Spans: 1, FoldTokens: a.summaryInputTokens(fold)}
 	body := renderTranscriptVerbatim(fold)
 	if strings.TrimSpace(body) == "" {
@@ -61,7 +63,21 @@ func (a *contextWindow) foldToArchive(fold []provider.Message, instructions stri
 		}
 		return res, fmt.Errorf("archive: %w", werr)
 	}
-	res.Text = archivePointer(path, len(fold), instructions)
+	pointer := archivePointer(path, len(fold), instructions)
+	summary, usage, err := a.summarizeFold(ctx, fold, instructions)
+	if err != nil {
+		if ctx.Err() != nil {
+			res.Text = pointer
+			return res, ctx.Err()
+		}
+		// No retry: a failed or over-limit summary leaves the verbatim archive
+		// pointer as the whole interface, with a note that no summary exists.
+		res.Text = noSummaryNotice + "\n\n" + pointer
+		return res, nil
+	}
+	res.Mode = CompactionModeSummarized
+	res.Usage = usage
+	res.Text = summary + "\n\n" + pointer
 	return res, nil
 }
 

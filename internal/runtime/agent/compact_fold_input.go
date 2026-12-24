@@ -14,6 +14,7 @@ type foldSummary struct {
 	Mode       string
 	FoldTokens int
 	Spans      int
+	Usage      *provider.Usage
 }
 
 // summaryInputTokens sizes messages as summarizer input in the real tokens
@@ -33,7 +34,7 @@ func (a *contextWindow) summaryInputTokens(msgs []provider.Message) int {
 // foldArchived writes the fold to its archive file. A failure to write it is
 // the fold's failure: nothing else stands in for the archive.
 func (a *contextWindow) foldArchived(ctx context.Context, trigger string, fold []provider.Message, instructions string, sourceTokens int) (foldSummary, CompactionTelemetry, error) {
-	res, err := a.foldToArchive(fold, instructions)
+	res, err := a.foldToArchive(ctx, fold, instructions)
 	tele := compactionTelemetryFromSummary(trigger, a.cacheState(), sourceTokens, res)
 	if err != nil {
 		tele.Error = err.Error()

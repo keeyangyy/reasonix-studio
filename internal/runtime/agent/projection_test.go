@@ -188,8 +188,11 @@ func TestCompactToProjectionLeavesCanonicalIntact(t *testing.T) {
 	if len(visible) == len(before) {
 		t.Fatal("model-visible still full canonical")
 	}
-	if len(fp.got) != 0 {
-		t.Fatalf("the fold made %d provider request(s); it archives instead", len(fp.got))
+	if len(fp.got) == 0 {
+		t.Fatal("the fold made no summary request")
+	}
+	if last := fp.got[len(fp.got)-1]; last.Role != provider.RoleUser || !strings.Contains(last.Content, "Compact the preceding conversation prefix") {
+		t.Fatalf("the fold's summary request does not end with the summary instruction: %+v", last)
 	}
 }
 

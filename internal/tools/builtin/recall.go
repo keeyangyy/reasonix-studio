@@ -26,9 +26,9 @@ func (recallContext) Name() string { return "recall" }
 
 func (r recallContext) Description() string {
 	if r.searchOff {
-		return "Bring a folded part of this conversation back, addressed by the #n positions listed under \"Folded work index\" in a compaction summary. Prefer re-reading a file over recalling it — a current copy beats a folded one. Each compaction grants a fresh budget; a request past it is refused whole, not truncated."
+		return "Bring a folded part of this conversation back by its #n position. Prefer re-reading a file over recalling it — a current copy beats a folded one. Each compaction grants a fresh budget; a request past it is refused whole, not truncated."
 	}
-	return "Bring folded conversation back: read the #n positions listed under \"Folded work index\" in a compaction summary, or search the whole folded region by query when no index line names what you need. Prefer re-reading a file over recalling it — a current copy beats a folded one. One budget per compaction covers both, and a request past it is refused whole, not truncated."
+	return "Search the conversation history folded out of your context by query. Each hit gives a #n position you can read for more context. Prefer re-reading a file over recalling it — a current copy beats a folded one. Each compaction grants a fresh budget; a request past it is refused whole, not truncated."
 }
 
 func (r recallContext) Schema() json.RawMessage {
@@ -37,7 +37,7 @@ func (r recallContext) Schema() json.RawMessage {
 "type":"object",
 "additionalProperties":false,
 "properties":{
-  "positions":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"integer","minimum":0},"description":"The #n addresses from a folded-work index line, without the '#'."}
+  "positions":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"integer","minimum":0},"description":"The #n position to read, without the '#'."}
 },
 "required":["positions"]
 }`)
@@ -46,7 +46,7 @@ func (r recallContext) Schema() json.RawMessage {
 "type":"object",
 "additionalProperties":false,
 "properties":{
-  "positions":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"integer","minimum":0},"description":"Read these #n addresses, from an index line or a search hit, without the '#'."},
+  "positions":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"integer","minimum":0},"description":"Read these #n positions from a search hit, without the '#'."},
   "query":{"type":"string","description":"Search for these words instead. A tool result matches on its output and is addressed by its call."},
   "limit":{"type":"integer","minimum":1,"maximum":20,"description":"Search hits (default 8)."}
 }
