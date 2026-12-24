@@ -106,6 +106,18 @@ it("keeps quick actions on when storage cannot be read", () => {
   }
 });
 
+it("keeps an explicit off choice when storage refuses the write", () => {
+  const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("unavailable"); });
+  try {
+    setShowsSessionQuickActions(false);
+    expect(showsSessionQuickActions()).toBe(false);
+    setShowsSessionQuickActions(true);
+    expect(showsSessionQuickActions()).toBe(true);
+  } finally {
+    set.mockRestore();
+  }
+});
+
 it("keeps pin and archive available from the local menu with quick actions off", async () => {
   setShowsSessionQuickActions(false);
   const { onPin } = draw();

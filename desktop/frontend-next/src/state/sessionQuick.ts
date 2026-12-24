@@ -4,10 +4,11 @@ const listeners = new Set<() => void>();
 let remembered: boolean | null = null;
 
 export function showsSessionQuickActions(): boolean {
+  if (remembered !== null) return remembered;
   try {
     return localStorage.getItem(KEY) !== "off";
   } catch {
-    return remembered ?? true;
+    return true;
   }
 }
 
@@ -24,7 +25,7 @@ export function setShowsSessionQuickActions(on: boolean): void {
 export function onSessionQuickActionsChange(fn: () => void): () => void {
   listeners.add(fn);
   const storage = (event: StorageEvent) => {
-    if (event.key === KEY || event.key === null) fn();
+    if (event.key === KEY || event.key === null) { remembered = null; fn(); }
   };
   window.addEventListener("storage", storage);
   return () => {
