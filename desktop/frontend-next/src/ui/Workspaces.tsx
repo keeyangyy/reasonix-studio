@@ -34,7 +34,7 @@ import { SessionBatch, useSelectedRows } from "./SessionBatch";
 import { ProjectsHeader } from "./ProjectsHeader";
 import { useWorkspaceDrag } from "./useWorkspaceDrag";
 import { SessionTail } from "./SessionAge";
-import { SessionArchiveAction, SessionMoreAction, SessionPinAction } from "./SessionRowActions";
+import { SessionArchiveAction, SessionDeleteAction, SessionPinAction } from "./SessionRowActions";
 import { useSessionMutation, type SessionMutation } from "./useSessionMutation";
 
 const parentOf = (root: string) => root.replace(/[/\\]+$/, "").split(/[/\\]/).slice(-2, -1)[0] ?? "";
@@ -622,10 +622,10 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
                           pinned={pinned.has(session.path)} enabled={quickActions} disabled={mutations.pending.has(session.path)} onPin={() => mutate(session, "pin")} />}
                         <PeerThreadMark path={session.path} />
                         <SessionTail run={run} at={session.lastActiveAt} unread={session.unread} dot={false} />
-                        {!selection && <SessionMoreAction target={session.path} disabled={mutations.pending.has(session.path)}
-                          onOpen={(trigger) => openRowMenu(session.path, trigger)} />}
                         {quickActions && !selection && <SessionArchiveAction target={session.path} title={rowLabel(session)} archived={!!session.archived}
                           disabled={mutations.pending.has(session.path) || !!session.runtimeId && liveIds([session.runtimeId]).length > 0} onArchive={() => archive(session)} />}
+                        {quickActions && !selection && <SessionDeleteAction target={session.path} title={rowLabel(session)}
+                          disabled={mutations.pending.has(session.path)} onDelete={() => askDelete(session.path)} />}
                         {sessionMenu === session.path && (
                           <SessionMenu
                             ref={sessionMenuPortal}

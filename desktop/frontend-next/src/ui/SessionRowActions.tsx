@@ -39,6 +39,18 @@ export function SessionArchiveAction({ target, title, archived, disabled, onArch
   </button></span>;
 }
 
+export function SessionDeleteAction({ target, title, disabled, onDelete }: Target & {
+  disabled?: boolean;
+  onDelete: () => void;
+}) {
+  return <span className="sessquick"><button className="sessdel" data-action="session.delete" data-target={target} disabled={disabled}
+    title={t("common.delete_session")}
+    aria-label={t("session.delete_session_title", { title })}
+    onClick={(event) => { event.stopPropagation(); onDelete(); }}>
+    <StudioIcon name="trash" />
+  </button></span>;
+}
+
 export function SessionMoreAction({ target, disabled, onOpen }: { target: string; disabled?: boolean; onOpen: (trigger: HTMLElement) => void }) {
   return <button className="ds-more" data-action="session.menu" data-target={target} aria-haspopup="menu" disabled={disabled}
     title={t("common.session_actions")} aria-label={t("common.session_actions")}

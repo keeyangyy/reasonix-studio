@@ -8,10 +8,9 @@ import { SessionQuickSection } from "./SessionQuickSection";
 import { setShowsSessionQuickActions, showsSessionQuickActions } from "../state/sessionQuick";
 import type { TreeSession, TreeWorkspace } from "../port/hub";
 
-beforeEach(() => setShowsSessionQuickActions(false));
+beforeEach(() => setShowsSessionQuickActions(true));
 afterEach(() => {
   cleanup();
-  setShowsSessionQuickActions(false);
 });
 
 const PATH = "/w/.reasonix/sessions/session.jsonl";
@@ -38,32 +37,28 @@ function draw(over: Partial<TreeSession> = {}, live = false) {
 const row = () => screen.getByRole("treeitem", { name: new RegExp(TITLE) });
 const buttons = () => within(row()).queryAllByRole("button", { name: /归档|置顶|删除/ });
 
-it("hides pin and archive for an explicit off preference", () => {
+it("hides quick actions for an explicit off preference", () => {
+  setShowsSessionQuickActions(false);
   draw();
   expect(buttons()).toEqual([]);
 });
 
-it("offers pin on the left and archive on the right without a quick delete action", async () => {
-  setShowsSessionQuickActions(true);
+it("offers pin, archive and delete on the row", async () => {
   const { onArchive, onOpen } = draw();
-  expect(buttons().map((b) => b.getAttribute("data-action"))).toEqual(["session.pin", "session.archive"]);
+  expect(buttons().map((b) => b.getAttribute("data-action"))).toEqual(["session.pin", "session.archive", "session.delete"]);
   await userEvent.click(within(row()).getByRole("button", { name: `归档会话：${TITLE}` }));
   expect(onArchive).toHaveBeenCalledExactlyOnceWith(PATH, true, undefined);
   expect(onOpen).not.toHaveBeenCalled();
 });
 
-it("keeps deletion in the context menu and archive off while the session runs", async () => {
-  setShowsSessionQuickActions(true);
+it("keeps archive off while the session runs and deletion still asks first", async () => {
   draw({ runtimeId: "r1" }, true);
   expect((within(row()).getByRole("button", { name: `归档会话：${TITLE}` }) as HTMLButtonElement).disabled).toBe(true);
-  expect(within(row()).queryByRole("button", { name: `删除会话：${TITLE}` })).toBeNull();
-  await userEvent.pointer({ target: row(), keys: "[MouseRight]" });
-  await userEvent.click(screen.getByRole("menuitem", { name: "删除会话" }));
+  await userEvent.click(within(row()).getByRole("button", { name: `删除会话：${TITLE}` }));
   expect(screen.getByRole("alertdialog", { name: `删除「${TITLE}」？` })).toBeTruthy();
 });
 
 it("pins without opening the conversation and exposes its pressed state", async () => {
-  setShowsSessionQuickActions(true);
   const { onPin, onOpen } = draw();
   const pin = within(row()).getByRole("button", { name: `置顶会话：${TITLE}` });
   expect(pin.getAttribute("aria-pressed")).toBe("false");
@@ -74,7 +69,6 @@ it("pins without opening the conversation and exposes its pressed state", async 
 });
 
 it("does not submit archive twice while the first request is still pending", async () => {
-  setShowsSessionQuickActions(true);
   const { onArchive } = draw();
   let finish!: () => void;
   onArchive.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
@@ -92,27 +86,28 @@ it("opens a local conversation only once when Enter is pressed on its row", asyn
   expect(onOpen).toHaveBeenCalledExactlyOnceWith({ root: "/w", sessionPath: PATH });
 });
 
-it("hides quick actions by default while preserving explicit choices", () => {
+it("shows quick actions by default while preserving explicit choices", () => {
   localStorage.removeItem("rx-session-quick-actions");
-  expect(showsSessionQuickActions()).toBe(false);
-  draw();
-  expect(buttons()).toEqual([]);
-  setShowsSessionQuickActions(true);
   expect(showsSessionQuickActions()).toBe(true);
+  draw();
+  expect(buttons()).toHaveLength(3);
   setShowsSessionQuickActions(false);
   expect(showsSessionQuickActions()).toBe(false);
+  setShowsSessionQuickActions(true);
+  expect(showsSessionQuickActions()).toBe(true);
 });
 
-it("keeps quick actions off when storage cannot be read", () => {
+it("keeps quick actions on when storage cannot be read", () => {
   const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("unavailable"); });
   try {
-    expect(showsSessionQuickActions()).toBe(false);
+    expect(showsSessionQuickActions()).toBe(true);
   } finally {
     get.mockRestore();
   }
 });
 
 it("keeps pin and archive available from the local menu with quick actions off", async () => {
+  setShowsSessionQuickActions(false);
   const { onPin } = draw();
   await userEvent.pointer({ target: row(), keys: "[MouseRight]" });
   expect(screen.getByRole("menuitem", { name: "归档会话" })).toBeTruthy();
@@ -121,22 +116,23 @@ it("keeps pin and archive available from the local menu with quick actions off",
 });
 
 it("shows or hides the buttons on a list that is already drawn when the setting flips", () => {
+  setShowsSessionQuickActions(false);
   draw();
   expect(buttons()).toEqual([]);
   act(() => setShowsSessionQuickActions(true));
-  expect(buttons()).toHaveLength(2);
+  expect(buttons()).toHaveLength(3);
   act(() => setShowsSessionQuickActions(false));
   expect(buttons()).toEqual([]);
 });
 
 it("remembers the explicitly disabled choice made in Settings", async () => {
-  expect(showsSessionQuickActions()).toBe(false);
   render(<SessionQuickSection />);
   const show = screen.getByRole("button", { name: "显示" });
+  expect(show.getAttribute("aria-pressed")).toBe("true");
+  await userEvent.click(screen.getByRole("button", { name: "关闭" }));
+  expect(showsSessionQuickActions()).toBe(false);
   expect(show.getAttribute("aria-pressed")).toBe("false");
   await userEvent.click(show);
   expect(showsSessionQuickActions()).toBe(true);
   expect(show.getAttribute("aria-pressed")).toBe("true");
-  await userEvent.click(screen.getByRole("button", { name: "关闭" }));
-  expect(showsSessionQuickActions()).toBe(false);
 });

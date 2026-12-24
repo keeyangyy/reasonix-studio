@@ -52,6 +52,7 @@ export const SESSION: Messages = {
   "session.current_state": { zh: "当前状态", en: "Current state" },
   "session.delete_n_sessions": { zh: "删除 {n} 个会话？", en: "Delete {n} sessions?" },
   "session.delete_selected_sessions": { zh: "删除所选会话", en: "Delete selected sessions" },
+  "session.delete_session_title": { zh: "删除会话：{title}", en: "Delete session: {title}" },
   "session.delete_this_earlier_version": { zh: "删除这个早先版本？", en: "Delete this earlier version?" },
   "session.delete_this_recovery_copy": { zh: "删除这份恢复副本？", en: "Delete this recovery copy?" },
   "session.delete_this_session": { zh: "删除该会话", en: "Delete this session" },

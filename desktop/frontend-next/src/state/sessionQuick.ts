@@ -3,9 +3,9 @@ const listeners = new Set<() => void>();
 
 export function showsSessionQuickActions(): boolean {
   try {
-    return localStorage.getItem(KEY) === "on";
+    return localStorage.getItem(KEY) !== "off";
   } catch {
-    return false;
+    return true;
   }
 }
 
