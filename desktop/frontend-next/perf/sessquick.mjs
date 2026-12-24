@@ -26,14 +26,16 @@ try {
         const row = page.locator(`.sessrow-${kind}`).first();
         await row.hover();
         await page.waitForTimeout(150);
-        const quick = row.locator('[data-action="session.pin"], [data-action="session.archive"]');
-        if (!on) {
+        const quick = row.locator('[data-action="session.pin"], [data-action="session.archive"], [data-action="session.delete"]');
+        // Row buttons are on by default; only an explicit off hides them.
+        if (on === false) {
           check(`${tag}: hover draws no quick buttons`, (await quick.count()) === 0);
         } else {
           const state = await row.evaluate((el) => {
             const title = el.querySelector(".sesstitle > span").getBoundingClientRect();
             const pin = el.querySelector('[data-action="session.pin"]');
             const archive = el.querySelector('[data-action="session.archive"]');
+            const remove = el.querySelector('[data-action="session.delete"]');
             const hit = (button) => {
               if (!button) return false;
               const r = button.getBoundingClientRect();
@@ -42,14 +44,14 @@ try {
               for (let node = button; node && node !== el; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
               return opacity === 1 && r.width > 0 && r.height > 0 && !button.disabled && (at === button || button.contains(at));
             };
-            return { pin: hit(pin), archive: hit(archive), leading: pin.getBoundingClientRect().left >= title.right - 1,
+            return { pin: hit(pin), archive: hit(archive), remove: hit(remove), leading: pin.getBoundingClientRect().left >= title.right - 1,
               trailing: archive.getBoundingClientRect().left >= title.right - 1 };
           });
-          check(`${tag}: Pin beside the title and Archive after it are hit-testable`, state.pin && state.archive && state.leading && state.trailing, JSON.stringify(state));
+          check(`${tag}: Pin, Archive and Delete are hit-testable after the title`, state.pin && state.archive && state.remove && state.leading && state.trailing, JSON.stringify(state));
           await page.mouse.move(1398, 798);
           await row.locator('[data-action="session.pin"]').focus();
           await page.waitForTimeout(150);
-          check(`${tag}: keyboard focus reveals both actions`, await quick.evaluateAll((buttons) => buttons.every((b) => {
+          check(`${tag}: keyboard focus reveals all three actions`, await quick.evaluateAll((buttons) => buttons.every((b) => {
             const r = b.getBoundingClientRect();
             const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
             let opacity = 1;
