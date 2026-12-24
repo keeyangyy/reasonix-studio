@@ -7,7 +7,7 @@ import { useDismiss } from "./dismiss";
 import { pinToViewport } from "./place";
 import { SessionAge } from "./SessionAge";
 import { LeadDot } from "./UnreadMark";
-import { SessionArchiveAction, SessionMoreAction, SessionPinAction } from "./SessionRowActions";
+import { SessionArchiveAction, SessionDeleteAction, SessionPinAction } from "./SessionRowActions";
 import { StudioIcon } from "./StudioIcon";
 import { workspaceMenuKeys } from "./WorkspaceOrder";
 import { asksDelete } from "./keys";
@@ -62,8 +62,8 @@ export function RemoteSessionRow({ host, target, session, held, active, busy, pe
     <span className="sesstitle ds-title" title={title}><span>{title}</span>{session.isolated && <em className="sessarch" title={session.workspaceRoot}>{t("common.isolated")}</em>}{session.archived && <em className="sessarch">{t("common.archived")}</em>}</span>
     <SessionPinAction target={target} title={title} pinned={!!session.pinned} enabled={quick} disabled={!!pending || busy} onPin={() => write("pin")} />
     <SessionAge at={session.lastActiveAt} unread={session.unread} dot={false} />
-    <SessionMoreAction target={target} disabled={!!pending || busy} onOpen={(trigger) => { const rect = trigger.getBoundingClientRect(); setAt({ x: rect.right, y: rect.top }); }} />
     {quick && <SessionArchiveAction target={target} title={title} archived={!!session.archived} disabled={!!pending || busy || live} onArchive={() => write("archive")} />}
+    {quick && <SessionDeleteAction target={target} title={title} disabled={!!pending || busy} onDelete={() => onDelete(row.current)} />}
     {at && createPortal(<div ref={menu} className="session-pop" role="menu" aria-label={t("common.session_actions")}
       data-action-keydown="session.menu" onKeyDown={workspaceMenuKeys} onClick={(event) => event.stopPropagation()}>
       <div className="session-pop-head"><b>{title}</b><small>{host}</small></div>

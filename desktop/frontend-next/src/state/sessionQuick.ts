@@ -1,15 +1,18 @@
 const KEY = "rx-session-quick-actions";
 const listeners = new Set<() => void>();
+// When storage refuses writes, the explicit choice still holds for this window.
+let remembered: boolean | null = null;
 
 export function showsSessionQuickActions(): boolean {
   try {
     return localStorage.getItem(KEY) !== "off";
   } catch {
-    return true;
+    return remembered ?? true;
   }
 }
 
 export function setShowsSessionQuickActions(on: boolean): void {
+  remembered = on;
   try {
     localStorage.setItem(KEY, on ? "on" : "off");
   } catch {

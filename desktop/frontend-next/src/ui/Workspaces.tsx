@@ -625,7 +625,7 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
                         {quickActions && !selection && <SessionArchiveAction target={session.path} title={rowLabel(session)} archived={!!session.archived}
                           disabled={mutations.pending.has(session.path) || !!session.runtimeId && liveIds([session.runtimeId]).length > 0} onArchive={() => archive(session)} />}
                         {quickActions && !selection && <SessionDeleteAction target={session.path} title={rowLabel(session)}
-                          disabled={mutations.pending.has(session.path)} onDelete={() => askDelete(session.path)} />}
+                          disabled={mutations.pending.has(session.path)} onDelete={() => { setSessionMenu(""); askDelete(session.path); }} />}
                         {sessionMenu === session.path && (
                           <SessionMenu
                             ref={sessionMenuPortal}
