@@ -1,7 +1,10 @@
-import { createElement, isValidElement, memo, useEffect, useState, type JSX, type ReactNode, type MouseEvent, type KeyboardEvent } from "react";
+import { createElement, isValidElement, lazy, memo, Suspense, useEffect, useState, type JSX, type ReactNode, type MouseEvent, type KeyboardEvent } from "react";
 import ReactMarkdown, { type Components, type ExtraProps } from "react-markdown";
 import { t } from "../i18n";
 import { CodeBlock } from "./CodeBlock";
+
+// Mermaid renders lazily: the library is large and most fences are code.
+const MermaidDiagram = lazy(() => import("./MermaidDiagram"));
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { remarkCodeSpanLink, remarkTrimAutolink } from "./autolink";
@@ -255,9 +258,18 @@ const Block = memo(function Block({ src, math, emoji, code, tail, live, local, i
             <span className="md-noimg">{alt}</span>
           );
         },
-        pre: ({ children }) => (
-          <CodeBlock lang={langOf(children)} source={textOf(children)} live={live}>{children}</CodeBlock>
-        ),
+        pre: ({ children }) => {
+          const lang = langOf(children);
+          const source = textOf(children);
+          // A mermaid fence settles into the diagram; while its block is still
+          // arriving the code stays as text so a half-written definition does
+          // not flash a syntax error on every chunk.
+          if (lang === "mermaid" && !live && source.trim()) {
+            const fallback = <CodeBlock lang={lang} source={source} live={live}>{children}</CodeBlock>;
+            return <Suspense fallback={fallback}><MermaidDiagram definition={source} /></Suspense>;
+          }
+          return <CodeBlock lang={lang} source={source} live={live}>{children}</CodeBlock>;
+        },
         table: ({ children }) => (
           <div className="md-tw">
             <table>{children}</table>
