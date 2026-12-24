@@ -141,6 +141,33 @@ describe("mermaid pan zoom", () => {
     expect(transform()).toBe("translate(7.5 2.5) scale(1)");
   });
 
+  it("leaves the wheel alone when the zoom is already at its limit", () => {
+    const svg = svgWithBox();
+    createMermaidPanZoom(svg, { maxZoom: 8 });
+    for (let i = 0; i < 60; i += 1) {
+      svg.dispatchEvent(new WheelEvent("wheel", { clientX: 320, clientY: 180, deltaY: -120, bubbles: true, cancelable: true }));
+    }
+    const noop = new WheelEvent("wheel", { clientX: 320, clientY: 180, deltaY: -120, bubbles: true, cancelable: true });
+    svg.dispatchEvent(noop);
+    expect(noop.defaultPrevented).toBe(false);
+    const zoomOut = new WheelEvent("wheel", { clientX: 320, clientY: 180, deltaY: 120, bubbles: true, cancelable: true });
+    svg.dispatchEvent(zoomOut);
+    expect(zoomOut.defaultPrevented).toBe(true);
+  });
+
+  it("leaves presses on a diagram link to the link click", () => {
+    const svg = svgWithBox();
+    const link = document.createElementNS("http://www.w3.org/2000/svg", "a");
+    link.setAttribute("href", "https://example.com/");
+    svg.querySelector("#drawing")?.appendChild(link);
+    const panZoom = createMermaidPanZoom(svg);
+    panZoom.fit();
+    const transform = () => svg.querySelector("g[data-mermaid-pan-zoom-viewport]")?.getAttribute("transform");
+    link.dispatchEvent(new MouseEvent("pointerdown", { button: 0, clientX: 100, clientY: 100, bubbles: true }));
+    svg.dispatchEvent(new MouseEvent("pointermove", { clientX: 130, clientY: 110, bubbles: true }));
+    expect(transform()).toBe("translate(0 0) scale(1)");
+  });
+
   it("contains pan/zoom failures on zero-sized or broken layouts", () => {
     const container = document.createElement("div");
     const throwing = {
@@ -151,6 +178,7 @@ describe("mermaid pan zoom", () => {
       zoomIn: () => { throw new DOMException("matrix is not invertible", "InvalidStateError"); },
       zoomOut: () => {},
       reset: () => {},
+      isFitted: () => true,
     };
     expect(safelySyncPanZoom(throwing, container)).toBe(false);
     expect(safelyRunPanZoom(throwing, () => throwing.zoomIn())).toBe(false);
@@ -183,6 +211,7 @@ describe("the mermaid diagram", () => {
       zoomIn: () => { panZoomCalls.push("zoomIn"); },
       zoomOut: () => { panZoomCalls.push("zoomOut"); },
       reset: () => { panZoomCalls.push("reset"); },
+      isFitted: () => true,
     }));
     return { renders, panZoomCalls };
   };
@@ -230,9 +259,11 @@ describe("the mermaid diagram", () => {
       expect(full).toBeTruthy();
       expect(full?.parentElement).toBe(document.body);
     });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: t("mermaid.exit_fullscreen") })));
 
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(document.querySelector(".mermaid-diagram--fullscreen")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: t("mermaid.open_fullscreen") })));
   });
 
   it("reports a syntax failure and an empty definition instead of drawing", async () => {
@@ -263,6 +294,13 @@ describe("mermaid fences in markdown", () => {
   it("keeps a mermaid fence as code while its block is still streaming", () => {
     __setMermaidRenderAdapterForTest(async () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" />`);
     const { container } = render(<Markdown text={"```mermaid\ngraph TD\nA-->B\n```"} streaming />);
+    expect(container.querySelector(".mermaid-diagram")).toBeNull();
+    expect(container.querySelector(".code-wrap")).toBeTruthy();
+  });
+
+  it("keeps mermaid fences as code when images are disabled for the text", () => {
+    __setMermaidRenderAdapterForTest(async () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" />`);
+    const { container } = render(<Markdown text={"```mermaid\ngraph TD\nA-->B\n```"} images={false} />);
     expect(container.querySelector(".mermaid-diagram")).toBeNull();
     expect(container.querySelector(".code-wrap")).toBeTruthy();
   });

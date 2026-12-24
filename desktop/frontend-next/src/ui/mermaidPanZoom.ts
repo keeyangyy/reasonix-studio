@@ -25,6 +25,7 @@ export interface MermaidPanZoomInstance {
   zoomIn(): void;
   zoomOut(): void;
   reset(): void;
+  isFitted(): boolean;
 }
 
 const VIEWPORT_ATTR = "data-mermaid-pan-zoom-viewport";
@@ -116,13 +117,19 @@ export function createMermaidPanZoom(svg: SVGSVGElement, options: MermaidPanZoom
   };
 
   const onWheel = (event: WheelEvent) => {
+    const next = scale * (event.deltaY < 0 ? 1 + sensitivity : 1 / (1 + sensitivity));
+    if (clampZoom(next) === scale) return;
     event.preventDefault();
-    zoomAt(event.clientX, event.clientY, scale * (event.deltaY < 0 ? 1 + sensitivity : 1 / (1 + sensitivity)));
+    zoomAt(event.clientX, event.clientY, next);
   };
 
   let drag: { pointerId: number; x: number; y: number; panX: number; panY: number } | null = null;
   const onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return;
+    // A press on a diagram link is a click, not a drag: capturing it would
+    // retarget the click away from the anchor and followAnchor would miss it.
+    const target = event.target;
+    if (target instanceof Element && target.closest("a")) return;
     drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, panX, panY };
     try {
       svg.setPointerCapture(event.pointerId);
@@ -185,6 +192,9 @@ export function createMermaidPanZoom(svg: SVGSVGElement, options: MermaidPanZoom
       panX = 0;
       panY = 0;
       apply();
+    },
+    isFitted() {
+      return Math.abs(scale - 1) < 1e-6 && panX === 0 && panY === 0;
     },
   };
 }

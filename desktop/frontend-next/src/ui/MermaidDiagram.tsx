@@ -7,6 +7,7 @@ import { CopyButton } from "./CopyButton";
 import { StudioIcon } from "./StudioIcon";
 import { createMermaidPanZoom, type MermaidPanZoomInstance, type MermaidPanZoomOptions } from "./mermaidPanZoom";
 import { listenAction } from "./listen";
+import { useModalFocus } from "./useModalFocus";
 import "./mermaid.css";
 
 interface MermaidDiagramProps {
@@ -148,6 +149,7 @@ function mermaidConfigForTheme(theme: MermaidThemeName) {
     startOnLoad: false,
     theme: "base" as const,
     securityLevel: "antiscript" as const,
+    suppressErrorRendering: true,
     maxTextSize: MAX_TEXT_SIZE,
     fontFamily: FONT_FAMILY,
     flowchart: { htmlLabels: false },
@@ -328,8 +330,12 @@ export function safelySyncPanZoom(instance: PanZoomInstance | null, container: H
   if (!instance || !container || !panZoomLayoutReady(container)) return false;
   return safelyRunPanZoom(instance, () => {
     instance.resize();
-    instance.fit();
-    instance.center();
+    // A container resize keeps the view the reader chose; only the fitted
+    // state (first measurable layout included) re-centers itself.
+    if (instance.isFitted()) {
+      instance.fit();
+      instance.center();
+    }
   });
 }
 
@@ -344,7 +350,11 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
   const previewRef = useRef<HTMLDivElement>(null);
   const panZoomRef = useRef<PanZoomInstance | null>(null);
   const mountedRef = useRef(true);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const fullscreenButton = useRef<HTMLButtonElement>(null);
+  const wasFullscreen = useRef(false);
   const source = useMemo(() => definition.replace(/\n$/, ""), [definition]);
+  useModalFocus(sheetRef, fullscreen);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -453,6 +463,17 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
   }, [fullscreen]);
 
   useEffect(() => {
+    if (!fullscreen) {
+      if (wasFullscreen.current) fullscreenButton.current?.focus();
+      wasFullscreen.current = false;
+      return;
+    }
+    wasFullscreen.current = true;
+    const raf = window.requestAnimationFrame(() => fullscreenButton.current?.focus());
+    return () => window.cancelAnimationFrame(raf);
+  }, [fullscreen]);
+
+  useEffect(() => {
     if (!fullscreen || !panZoomRef.current) return;
     const raf = window.requestAnimationFrame(() => {
       safelySyncPanZoom(panZoomRef.current, previewRef.current);
@@ -495,7 +516,7 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
   );
 
   const content = (
-    <div className={[
+    <div ref={sheetRef} className={[
       "mermaid-diagram",
       state.status === "error" ? "mermaid-diagram--error" : "",
       fullscreen ? "mermaid-diagram--fullscreen" : "",
@@ -555,6 +576,7 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
           </button>
           <CopyButton text={source} iconOnly className="mermaid-diagram__copy-btn" label={t("mermaid.copy_source")} />
           <button
+            ref={fullscreenButton}
             type="button"
             className="mermaid-diagram__icon-btn"
             onClick={toggleFullscreen}

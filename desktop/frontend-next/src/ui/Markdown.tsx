@@ -1,10 +1,23 @@
 import { createElement, isValidElement, lazy, memo, Suspense, useEffect, useState, type JSX, type ReactNode, type MouseEvent, type KeyboardEvent } from "react";
 import ReactMarkdown, { type Components, type ExtraProps } from "react-markdown";
 import { t } from "../i18n";
+import { Boundary } from "./Boundary";
 import { CodeBlock } from "./CodeBlock";
 
 // Mermaid renders lazily: the library is large and most fences are code.
-const MermaidDiagram = lazy(() => import("./MermaidDiagram"));
+// A failed import is swapped for a fresh lazy component (as LazyMarkdown does):
+// React.lazy keeps a rejected import rejected for the life of the page.
+function loadMermaidDiagram() {
+  return lazy(async () => {
+    try {
+      return { default: (await import("./MermaidDiagram")).default };
+    } catch (err) {
+      MermaidDiagram = loadMermaidDiagram();
+      throw err;
+    }
+  });
+}
+let MermaidDiagram = loadMermaidDiagram();
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { remarkCodeSpanLink, remarkTrimAutolink } from "./autolink";
@@ -263,10 +276,17 @@ const Block = memo(function Block({ src, math, emoji, code, tail, live, local, i
           const source = textOf(children);
           // A mermaid fence settles into the diagram; while its block is still
           // arriving the code stays as text so a half-written definition does
-          // not flash a syntax error on every chunk.
-          if (lang === "mermaid" && !live && source.trim()) {
+          // not flash a syntax error on every chunk. images=false is the policy
+          // for text nobody in the conversation wrote; a definition can name an
+          // image to load before any SVG exists, so the policy is enforced by
+          // not handing it to Mermaid at all.
+          if (lang === "mermaid" && !live && source.trim() && images) {
             const fallback = <CodeBlock lang={lang} source={source} live={live}>{children}</CodeBlock>;
-            return <Suspense fallback={fallback}><MermaidDiagram definition={source} /></Suspense>;
+            return (
+              <Boundary fallback={fallback} retryKey={source}>
+                <Suspense fallback={fallback}><MermaidDiagram definition={source} /></Suspense>
+              </Boundary>
+            );
           }
           return <CodeBlock lang={lang} source={source} live={live}>{children}</CodeBlock>;
         },
