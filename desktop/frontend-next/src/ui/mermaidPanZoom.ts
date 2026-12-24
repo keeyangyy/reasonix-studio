@@ -8,6 +8,9 @@
 // viewBox "meet" mapping, which already fits and centers the drawing, so
 // fit/center simply reset the user transform.
 
+import type { RefObject } from "react";
+import { listenAction } from "./listen";
+
 export interface MermaidPanZoomOptions {
   minZoom?: number;
   maxZoom?: number;
@@ -70,6 +73,10 @@ function measure(svg: SVGSVGElement): { fitScale: number; originX: number; origi
 }
 
 export function createMermaidPanZoom(svg: SVGSVGElement, options: MermaidPanZoomOptions = {}): MermaidPanZoomInstance {
+  // A ref-shaped binding: the input census resolves the listener receiver
+  // through it, the same way component refs are resolved.
+  const root: RefObject<SVGSVGElement> = { current: svg };
+  const el = root.current;
   const minZoom = options.minZoom ?? 0.3;
   const maxZoom = options.maxZoom ?? 8;
   const sensitivity = options.zoomScaleSensitivity ?? 0.3;
@@ -137,21 +144,18 @@ export function createMermaidPanZoom(svg: SVGSVGElement, options: MermaidPanZoom
     zoomAt(event.clientX, event.clientY, scale * (1 + sensitivity));
   };
 
-  svg.addEventListener("wheel", onWheel, { passive: false });
-  svg.addEventListener("pointerdown", onPointerDown);
-  svg.addEventListener("pointermove", onPointerMove);
-  svg.addEventListener("pointerup", onPointerEnd);
-  svg.addEventListener("pointercancel", onPointerEnd);
-  svg.addEventListener("dblclick", onDblClick);
+  const detach = [
+    listenAction(el, "wheel", { action: "mermaid.zoom", listener: onWheel as EventListener }, { passive: false }),
+    listenAction(el, "pointerdown", { action: "mermaid.pan", listener: onPointerDown as EventListener }),
+    listenAction(el, "pointermove", { action: "mermaid.pan", listener: onPointerMove as EventListener }),
+    listenAction(el, "pointerup", { action: "mermaid.pan", listener: onPointerEnd as EventListener }),
+    listenAction(el, "pointercancel", { action: "mermaid.pan", listener: onPointerEnd as EventListener }),
+    listenAction(el, "dblclick", { action: "mermaid.zoom", listener: onDblClick as EventListener }),
+  ];
 
   return {
     destroy() {
-      svg.removeEventListener("wheel", onWheel);
-      svg.removeEventListener("pointerdown", onPointerDown);
-      svg.removeEventListener("pointermove", onPointerMove);
-      svg.removeEventListener("pointerup", onPointerEnd);
-      svg.removeEventListener("pointercancel", onPointerEnd);
-      svg.removeEventListener("dblclick", onDblClick);
+      for (const off of detach) off();
       drag = null;
     },
     resize() {

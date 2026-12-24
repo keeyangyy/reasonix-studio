@@ -787,6 +787,17 @@ export const ACTIONS: UIAction[] = [
 
   // ── The two side panels. Reached from the keyboard here, and from each
   //    gutter's own grip, which this pass has not annotated yet.
+  // The Mermaid diagram card in a settled reply: local view controls, the
+  // pointer gestures inside the preview, and links opened in the system browser.
+  { id: "mermaid.preview", kind: "view", target: "none", proof: "interaction" },
+  { id: "mermaid.source", kind: "view", target: "none", proof: "interaction" },
+  { id: "mermaid.zoom-in", kind: "view", target: "none", proof: "interaction" },
+  { id: "mermaid.zoom-out", kind: "view", target: "none", proof: "interaction" },
+  { id: "mermaid.zoom-reset", kind: "view", target: "none", proof: "interaction" },
+  { id: "mermaid.zoom", kind: "view", target: "none", proof: "interaction" },
+  { id: "mermaid.pan", kind: "view", target: "none", proof: "interaction" },
+  { id: "mermaid.fullscreen", kind: "view", target: "none", proof: "interaction" },
+  { id: "mermaid.open-link", kind: "navigation", target: "none", proof: "interaction" },
   { id: "rail.star", kind: "view", target: "none", proof: "interaction" },
   { id: "rail.pick", kind: "view", target: "none", proof: "interaction" },
   { id: "rail.jump", kind: "view", target: "none", proof: "interaction" },

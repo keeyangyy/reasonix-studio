@@ -1,10 +1,12 @@
 import { memo, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { t } from "../i18n";
+import { reason } from "../i18n/kernel";
 import { host } from "../port/host";
 import { CopyButton } from "./CopyButton";
-import { StudioIcon, type StudioIconName } from "./StudioIcon";
+import { StudioIcon } from "./StudioIcon";
 import { createMermaidPanZoom, type MermaidPanZoomInstance, type MermaidPanZoomOptions } from "./mermaidPanZoom";
+import { listenAction } from "./listen";
 import "./mermaid.css";
 
 interface MermaidDiagramProps {
@@ -331,25 +333,6 @@ export function safelySyncPanZoom(instance: PanZoomInstance | null, container: H
   });
 }
 
-function IconButton({ icon, label, active, onClick }: {
-  icon: StudioIconName;
-  label: string;
-  active?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={`mermaid-diagram__icon-btn${active ? " mermaid-diagram__icon-btn--active" : ""}`}
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-    >
-      <StudioIcon name={icon} />
-    </button>
-  );
-}
-
 const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagramProps) {
   const [state, setState] = useState<DiagramState>({ status: "loading" });
   const [tab, setTab] = useState<DiagramTab>("preview");
@@ -381,7 +364,7 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
         if (controller.signal.aborted || !mountedRef.current) return;
-        const message = err instanceof Error ? err.message : String(err);
+        const message = reason(err);
         setState({ status: "error", message });
       }
     })();
@@ -466,8 +449,7 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
         setPortalTarget(null);
       }
     };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return listenAction(document, "keydown", { action: "layer.dismiss", listener: onKeyDown as EventListener });
   }, [fullscreen]);
 
   useEffect(() => {
@@ -521,14 +503,33 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
       <div className="mermaid-diagram__toolbar">
         <div className="mermaid-diagram__title" aria-hidden="true">Mermaid</div>
         <div className="mermaid-diagram__actions">
-          <IconButton icon="play" label={t("mermaid.preview_diagram")} active={tab === "preview"} onClick={() => setTab("preview")} />
-          <IconButton icon="code" label={t("mermaid.show_source")} active={tab === "code"} onClick={() => setTab("code")} />
+          <button
+            type="button"
+            className={`mermaid-diagram__icon-btn${tab === "preview" ? " mermaid-diagram__icon-btn--active" : ""}`}
+            onClick={() => setTab("preview")}
+            aria-label={t("mermaid.preview_diagram")}
+            title={t("mermaid.preview_diagram")}
+            data-action="mermaid.preview"
+          >
+            <StudioIcon name="play" />
+          </button>
+          <button
+            type="button"
+            className={`mermaid-diagram__icon-btn${tab === "code" ? " mermaid-diagram__icon-btn--active" : ""}`}
+            onClick={() => setTab("code")}
+            aria-label={t("mermaid.show_source")}
+            title={t("mermaid.show_source")}
+            data-action="mermaid.source"
+          >
+            <StudioIcon name="code" />
+          </button>
           <button
             type="button"
             className="mermaid-diagram__icon-btn mermaid-diagram__zoom-action"
             onClick={zoomOut}
             aria-label={t("mermaid.zoom_out")}
             title={t("mermaid.zoom_out")}
+            data-action="mermaid.zoom-out"
           >
             <StudioIcon name="zoomOut" />
           </button>
@@ -538,6 +539,7 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
             onClick={zoomIn}
             aria-label={t("mermaid.zoom_in")}
             title={t("mermaid.zoom_in")}
+            data-action="mermaid.zoom-in"
           >
             <StudioIcon name="zoomIn" />
           </button>
@@ -547,6 +549,7 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
             onClick={resetZoom}
             aria-label={t("mermaid.reset_zoom")}
             title={t("mermaid.reset_zoom")}
+            data-action="mermaid.zoom-reset"
           >
             <StudioIcon name="rewind" />
           </button>
@@ -557,6 +560,7 @@ const MermaidDiagram = memo(function MermaidDiagram({ definition }: MermaidDiagr
             onClick={toggleFullscreen}
             aria-label={fullscreen ? t("mermaid.exit_fullscreen") : t("mermaid.open_fullscreen")}
             title={fullscreen ? t("mermaid.exit_fullscreen") : t("mermaid.open_fullscreen")}
+            data-action="mermaid.fullscreen"
           >
             <StudioIcon name={fullscreen ? "collapseAll" : "expand"} />
           </button>
@@ -643,21 +647,16 @@ function SvgPreview({ refEl, svg }: { refEl: RefObject<HTMLDivElement | null>; s
     }
   }, []);
 
-  const preventMiddleButtonNavigation = useCallback((event: React.MouseEvent) => {
-    if (event.button !== 1) return;
-    const target = event.target;
-    if (target instanceof Element && target.closest("a")) event.preventDefault();
-  }, []);
-
   return (
     <div className="mermaid-diagram__preview-wrap">
       <div
         className="mermaid-diagram__preview"
         ref={refEl}
         dangerouslySetInnerHTML={{ __html: svg }}
+        data-action-click="mermaid.open-link"
+        data-action-auxclick="mermaid.open-link"
         onClick={followAnchor}
         onAuxClick={followAnchor}
-        onMouseDown={preventMiddleButtonNavigation}
       />
     </div>
   );

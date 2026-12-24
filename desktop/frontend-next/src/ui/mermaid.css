@@ -99,11 +99,7 @@
   border: 2px solid var(--border);
   border-top-color: var(--accent);
   border-radius: 50%;
-  animation: mermaid-spin 0.7s linear infinite;
-}
-
-@keyframes mermaid-spin {
-  to { transform: rotate(360deg); }
+  animation: m-spin 0.7s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
