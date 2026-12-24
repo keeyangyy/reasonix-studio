@@ -33,4 +33,5 @@ type Chunk struct {
 	ResponsesItem   json.RawMessage // ChunkResponsesItem: opaque validated Responses API output item
 	Usage           *Usage          // ChunkUsage
 	Err             error           // ChunkError
+	FinishReason    string          // ChunkDone: terminal finish reason when the stream carried no Usage
 }

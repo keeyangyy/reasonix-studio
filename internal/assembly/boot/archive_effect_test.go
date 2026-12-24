@@ -101,7 +101,7 @@ model = "x"
 	if err := ctrl.Run(context.Background(), "what is left to do"); err != nil {
 		t.Fatalf("Run after compact: %v", err)
 	}
-	pointer := rec.lastRequestMessageWith("archived, not summarized")
+	pointer := rec.lastRequestMessageWith("were moved out of this conversation to free context")
 	if pointer == "" {
 		t.Fatal("the request after the fold does not carry the archive pointer")
 	}

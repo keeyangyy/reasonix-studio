@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"reasonix/internal/contract/event"
 	"reasonix/internal/contract/provider"
 )
 
@@ -111,8 +112,9 @@ func (a *contextWindow) summaryInputFits(req provider.Request) bool {
 
 // summarizeFold sends exactly one summary request (no retries). Any error,
 // truncation, empty or overlong output is reported to the caller, which falls
-// back to the archive pointer alone.
-func (a *contextWindow) summarizeFold(ctx context.Context, fold []provider.Message, instructions string) (string, *provider.Usage, error) {
+// back to the archive pointer alone. Usage from the call (including a failed
+// one) is finalized and emitted once to the normal accounting sink.
+func (a *contextWindow) summarizeFold(ctx context.Context, fold []provider.Message, instructions string) (summary string, usage *provider.Usage, err error) {
 	if a.svc.prov == nil {
 		return "", nil, fmt.Errorf("summary unavailable")
 	}
@@ -127,35 +129,50 @@ func (a *contextWindow) summarizeFold(ctx context.Context, fold []provider.Messa
 	if req.MaxTokens < 256 {
 		return "", nil, fmt.Errorf("summary output budget too small (%d tokens)", req.MaxTokens)
 	}
+	ctx = provider.WithIndependentRequestAttemptCounter(ctx)
+	defer func() {
+		usage = provider.UsageWithRequestAttemptCount(ctx, usage)
+		if usage == nil || (usage.TotalTokens <= 0 && usage.RequestCount <= 0) {
+			return
+		}
+		a.svc.sink.Emit(event.Event{
+			Kind: event.Usage, ModelRef: a.modelRef, Usage: usage,
+			Pricing: a.svc.pricing, UsageSource: event.UsageSourceCompaction,
+		})
+	}()
 	ch, err := a.svc.prov.Stream(ctx, req)
 	if err != nil {
 		return "", nil, err
 	}
 	var b strings.Builder
-	var usage *provider.Usage
+	finishReason := ""
 	for {
 		select {
 		case <-ctx.Done():
 			return "", usage, ctx.Err()
 		case chunk, ok := <-ch:
 			if !ok {
-				if usage != nil && usage.FinishReason == "length" {
+				if finishReason == "length" || (usage != nil && usage.FinishReason == "length") {
 					return "", usage, fmt.Errorf("%w: provider reached the output token limit (%d tokens)", errSummaryOutputTruncated, req.MaxTokens)
 				}
-				summary := strings.TrimSpace(b.String())
-				if summary == "" {
+				text := strings.TrimSpace(b.String())
+				if text == "" {
 					return "", usage, fmt.Errorf("summarizer returned empty output")
 				}
-				if summaryOutputExceeds(a, summary, usage, budget) {
+				if summaryOutputExceeds(a, text, usage, budget) {
 					return "", usage, fmt.Errorf("%w (%d tokens)", errSummaryOutputTooLong, budget)
 				}
-				return summary, usage, nil
+				return text, usage, nil
 			}
 			switch chunk.Type {
 			case provider.ChunkText:
 				b.WriteString(chunk.Text)
 			case provider.ChunkUsage:
 				usage = chunk.Usage
+			case provider.ChunkDone:
+				if chunk.FinishReason != "" {
+					finishReason = chunk.FinishReason
+				}
 			case provider.ChunkError:
 				return "", usage, chunk.Err
 			}

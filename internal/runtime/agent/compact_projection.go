@@ -373,6 +373,9 @@ func compactionTelemetryFromSummary(trigger, cacheState string, sourceTokens int
 		tele.CacheWriteTokens = u.CacheWriteTokens
 		tele.RequestCount = max(1, u.RequestCount)
 	}
+	if res.Mode == CompactionModeSummarized && tele.RequestCount == 0 {
+		tele.RequestCount = 1
+	}
 	return tele
 }
 

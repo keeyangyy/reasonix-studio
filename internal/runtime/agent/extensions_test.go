@@ -1177,7 +1177,7 @@ func TestCompactionPrepareFailurePolicy(t *testing.T) {
 		if _, err := a.CompactNow(context.Background(), CompactRequest{}); err != nil {
 			t.Fatalf("CompactNow: %v", err)
 		}
-		if sc := joinContents(visibleContext(a)); !strings.Contains(sc, "archived, not summarized") {
+		if sc := joinContents(visibleContext(a)); !strings.Contains(sc, "SUMMARY TEXT") {
 			t.Fatalf("projection missing the summary:\n%.200q", sc)
 		}
 		if !warns.contains("skipping this optional extension") {
@@ -1193,7 +1193,7 @@ func TestCompactionCompleteReplace(t *testing.T) {
 			if err := json.Unmarshal(payload, &in); err != nil {
 				return protocol.InterceptResult{}, err
 			}
-			if !strings.Contains(in.Summary, "archived, not summarized") {
+			if !strings.Contains(in.Summary, "SUMMARY TEXT") {
 				t.Errorf("complete payload summary = %q, want the produced summary", in.Summary)
 			}
 			return replaceWith(t, dispatch.CompactionCompletePayload{Summary: "EXTENSION SUMMARY"}), nil

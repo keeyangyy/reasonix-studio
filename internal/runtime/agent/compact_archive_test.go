@@ -69,7 +69,7 @@ func TestAFoldIsSummarizedAndPointsAtItsFile(t *testing.T) {
 	if !strings.Contains(summary, "a summarizer was asked") {
 		t.Fatalf("the compaction text dropped the generated summary:\n%s", summary)
 	}
-	if !strings.Contains(summary, "archived, not summarized") || !strings.Contains(summary, "read_file") {
+	if !strings.Contains(summary, "archived verbatim: the record is complete.") || !strings.Contains(summary, "read_file") {
 		t.Fatalf("the pointer does not tell the model to read the archive:\n%s", summary)
 	}
 	if !strings.Contains(summary, "the API contract") {

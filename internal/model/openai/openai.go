@@ -420,7 +420,7 @@ func (c *client) Stream(ctx context.Context, req provider.Request) (<-chan provi
 	if err != nil {
 		return nil, err
 	}
-	if c.prefixChatURL == "" {
+	if c.prefixChatURL == "" || req.Summary {
 		return stream, nil
 	}
 
@@ -994,7 +994,7 @@ func (c *client) readStream(ctx context.Context, resp *http.Response, out chan<-
 			return emitted, ctx.Err()
 		}
 	}
-	if !sendChunk(ctx, out, provider.Chunk{Type: provider.ChunkDone}) {
+	if !sendChunk(ctx, out, provider.Chunk{Type: provider.ChunkDone, FinishReason: lastFinishReason}) {
 		return emitted, ctx.Err()
 	}
 	return emitted, nil

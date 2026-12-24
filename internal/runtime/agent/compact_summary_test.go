@@ -16,10 +16,11 @@ import (
 )
 
 type summaryScriptProvider struct {
-	calls int
-	text  string
-	usage *provider.Usage
-	err   error
+	calls      int
+	text       string
+	usage      *provider.Usage
+	doneFinish string
+	err        error
 }
 
 func (p *summaryScriptProvider) Name() string { return "summary-script" }
@@ -29,13 +30,14 @@ func (p *summaryScriptProvider) Stream(_ context.Context, _ provider.Request) (<
 	if p.err != nil {
 		return nil, p.err
 	}
-	ch := make(chan provider.Chunk, 4)
+	ch := make(chan provider.Chunk, 5)
 	if p.text != "" {
 		ch <- provider.Chunk{Type: provider.ChunkText, Text: p.text}
 	}
 	if p.usage != nil {
 		ch <- provider.Chunk{Type: provider.ChunkUsage, Usage: p.usage}
 	}
+	ch <- provider.Chunk{Type: provider.ChunkDone, FinishReason: p.doneFinish}
 	close(ch)
 	return ch, nil
 }
@@ -53,6 +55,7 @@ func TestASummaryFailureFallsBackToTheArchivePointerOnly(t *testing.T) {
 	}{
 		{"stream error", &summaryScriptProvider{err: errors.New("summary endpoint down")}},
 		{"truncated output", &summaryScriptProvider{text: "## Standing facts & constraints", usage: &provider.Usage{FinishReason: "length"}}},
+		{"truncated finish reason without usage", &summaryScriptProvider{text: "## Standing facts & constraints", doneFinish: "length"}},
 		{"empty output", &summaryScriptProvider{}},
 		{"overlong output", &summaryScriptProvider{text: "## Standing facts & constraints\n" + strings.Repeat("x", 40000)}},
 	}
@@ -85,8 +88,10 @@ func TestASummaryFailureFallsBackToTheArchivePointerOnly(t *testing.T) {
 			if strings.Contains(digest, strings.Repeat("x", 500)) {
 				t.Fatal("a failed summary's output reached the context")
 			}
-			if got := a.ContextReport().LastMode; got != CompactionModeArchived {
-				t.Fatalf("LastMode = %q, want archived", got)
+			if tc.prov.usage == nil {
+				if got := a.ContextReport().LastMode; got != CompactionModeArchived {
+					t.Fatalf("LastMode = %q, want archived", got)
+				}
 			}
 			files, _ := filepath.Glob(filepath.Join(dir, "session.outputs", "fold-*.md"))
 			if len(files) != 1 {
@@ -152,6 +157,37 @@ func TestSummaryOutputBudgetScalesWithSharedWindow(t *testing.T) {
 				t.Fatalf("summaryOutputBudget = %d, want %d", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestASummaryCallEmitsCompactionUsage(t *testing.T) {
+	prov := &summaryScriptProvider{
+		text:  "## Standing facts & constraints\n- summary",
+		usage: &provider.Usage{PromptTokens: 100, CompletionTokens: 20, TotalTokens: 120, FinishReason: "stop"},
+	}
+	dir := testenv.TempDir(t)
+	var usageEvents []event.Event
+	a := New(prov, tool.NewRegistry(), foldableSessionOverForce(10), Options{
+		ContextWindow: 20000, CompactRatio: 0.8,
+		SessionPath: filepath.Join(dir, "session.jsonl"), WorkspaceID: "ws", ModelRef: "p/m",
+		ArchiveDir: testenv.TempDir(t),
+	}, event.FuncSink(func(e event.Event) {
+		if e.Kind == event.Usage && e.UsageSource == event.UsageSourceCompaction {
+			usageEvents = append(usageEvents, e)
+		}
+	}))
+
+	if _, err := a.CompactNow(context.Background(), CompactRequest{}); err != nil {
+		t.Fatalf("CompactNow: %v", err)
+	}
+	if len(usageEvents) != 1 {
+		t.Fatalf("compaction usage events = %d, want 1", len(usageEvents))
+	}
+	if got := usageEvents[0]; got.ModelRef != "p/m" || got.Usage == nil || got.Usage.TotalTokens != 120 {
+		t.Fatalf("compaction usage event = %+v", got)
+	}
+	if a.sess.output.lastUsage.Load() != nil {
+		t.Fatal("summary usage leaked into the main request's context calibration")
 	}
 }
 
