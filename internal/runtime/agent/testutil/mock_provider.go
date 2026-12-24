@@ -48,11 +48,12 @@ type Turn struct {
 //	        len(req.Messages), len(req.Tools))
 //	}
 type MockProvider struct {
-	mu     sync.Mutex
-	name   string
-	script []Turn
-	seen   int
-	reqs   []provider.Request
+	mu        sync.Mutex
+	name      string
+	script    []Turn
+	seen      int
+	reqs      []provider.Request
+	summaries []provider.Request
 }
 
 // NewMock creates a MockProvider. The turns argument is the script; each
@@ -71,6 +72,19 @@ func (p *MockProvider) Name() string { return p.name }
 func (p *MockProvider) Stream(ctx context.Context, req provider.Request) (<-chan provider.Chunk, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
+	}
+	// A compaction summary request is host plumbing, not a scripted turn:
+	// answer it without consuming the next Turn, and keep it out of Requests()
+	// so turn-count assertions still count the conversation's own requests.
+	if req.Summary {
+		p.mu.Lock()
+		p.summaries = append(p.summaries, req)
+		p.mu.Unlock()
+		ch := make(chan provider.Chunk, 2)
+		ch <- provider.Chunk{Type: provider.ChunkText, Text: "## Standing facts & constraints\n- (mock summary)"}
+		ch <- provider.Chunk{Type: provider.ChunkDone}
+		close(ch)
+		return ch, nil
 	}
 
 	p.mu.Lock()
@@ -173,11 +187,21 @@ func (p *MockProvider) Append(turns ...Turn) {
 	p.script = append(p.script, turns...)
 }
 
+// SummaryRequests returns the compaction summary requests in call order.
+func (p *MockProvider) SummaryRequests() []provider.Request {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	out := make([]provider.Request, len(p.summaries))
+	copy(out, p.summaries)
+	return out
+}
+
 // Reset clears recorded requests and the call counter without changing the script.
 func (p *MockProvider) Reset() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.reqs = nil
+	p.summaries = nil
 	p.seen = 0
 }
 

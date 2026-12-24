@@ -26,10 +26,10 @@ func archiveAgent(t *testing.T, sess *sessionstore.Session, sink event.Sink) (*A
 	return a, prov, dir
 }
 
-// A fold is archived, not summarized: no summarizer request is made, the
-// folded span lands verbatim in a file beside the transcript, and what stays in
-// context is a pointer to it.
-func TestAnArchivedFoldMakesNoSummarizerCallAndPointsAtTheFile(t *testing.T) {
+// A fold is archived and summarized: one summarizer request carries the folded
+// prefix verbatim, the archive lands beside the transcript, and the model
+// sees the summary followed by the pointer.
+func TestAFoldIsSummarizedAndPointsAtItsFile(t *testing.T) {
 	sess := foldableSessionOverForce(60)
 	for i := range sess.Messages {
 		if sess.Messages[i].Role == provider.RoleAssistant {
@@ -50,24 +50,38 @@ func TestAnArchivedFoldMakesNoSummarizerCallAndPointsAtTheFile(t *testing.T) {
 	if !verdict.Compacted() {
 		t.Fatalf("verdict = %+v, want a fold", verdict)
 	}
-	if len(prov.got) != 0 {
-		t.Fatalf("an archived fold made %d summarizer request(s)", len(prov.got))
+	if len(prov.got) != 1 {
+		t.Fatalf("the fold made %d summarizer request(s), want exactly one", len(prov.got))
+	}
+	req := prov.got[0]
+	if !req.Summary {
+		t.Fatal("the summary request is not marked Summary")
+	}
+	if len(req.Messages) < 2 || req.Messages[0].Role != provider.RoleSystem {
+		t.Fatalf("the summary request does not start with the system prompt: %+v", req.Messages)
+	}
+	instruction := req.Messages[len(req.Messages)-1]
+	if instruction.Role != provider.RoleUser || !strings.Contains(instruction.Content, "Compact the preceding conversation prefix") || !strings.Contains(instruction.Content, "the API contract") {
+		t.Fatalf("the summary request does not end with the summary instruction and focus:\n%s", instruction.Content)
 	}
 
-	pointer := done.Summary
-	if !strings.Contains(pointer, "archived, not summarized") || !strings.Contains(pointer, "read_file") {
-		t.Fatalf("the pointer does not tell the model to read the archive:\n%s", pointer)
+	summary := done.Summary
+	if !strings.Contains(summary, "a summarizer was asked") {
+		t.Fatalf("the compaction text dropped the generated summary:\n%s", summary)
 	}
-	if !strings.Contains(pointer, "the API contract") {
-		t.Fatalf("the pointer dropped the requested focus:\n%s", pointer)
+	if !strings.Contains(summary, "archived verbatim: the record is complete.") || !strings.Contains(summary, "read_file") {
+		t.Fatalf("the pointer does not tell the model to read the archive:\n%s", summary)
+	}
+	if !strings.Contains(summary, "the API contract") {
+		t.Fatalf("the pointer dropped the requested focus:\n%s", summary)
 	}
 
 	files, err := filepath.Glob(filepath.Join(dir, "session.outputs", "fold-*.md"))
 	if err != nil || len(files) != 1 {
 		t.Fatalf("archive files = %v (%v), want exactly one beside the transcript", files, err)
 	}
-	if !strings.Contains(pointer, files[0]) {
-		t.Fatalf("the pointer does not name %s:\n%s", files[0], pointer)
+	if !strings.Contains(summary, files[0]) {
+		t.Fatalf("the pointer does not name %s:\n%s", files[0], summary)
 	}
 	body, err := os.ReadFile(files[0])
 	if err != nil || !strings.Contains(string(body), "decided: keep the public API stable") {
@@ -77,10 +91,14 @@ func TestAnArchivedFoldMakesNoSummarizerCallAndPointsAtTheFile(t *testing.T) {
 	if len(visible) >= len(sess.Messages) {
 		t.Fatalf("nothing left the context: %d visible of %d", len(visible), len(sess.Messages))
 	}
+	carried := false
 	for _, m := range visible {
-		if m.Role == provider.RoleSystem && strings.Contains(m.Content, "a summarizer was asked") {
-			t.Fatal("a summarizer digest reached the context")
+		if isCompactionSummary(m) && strings.Contains(m.Content, "a summarizer was asked") && strings.Contains(m.Content, files[0]) {
+			carried = true
 		}
+	}
+	if !carried {
+		t.Fatalf("the model-visible compaction summary does not carry both the summary and the pointer: %+v", visible)
 	}
 }
 

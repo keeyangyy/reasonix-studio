@@ -50,10 +50,10 @@ func (p *bulkReplyProvider) requestCount() int {
 	return len(p.reqs)
 }
 
-// TestEffectCompactArchivesInsteadOfSummarizing pins the fold at the boundary a
-// user reaches: through the real assembly, /compact asks the model for no
-// digest, and the folded work is a file the model can read back.
-func TestEffectCompactArchivesInsteadOfSummarizing(t *testing.T) {
+// TestEffectCompactSummarizesAndArchives pins the fold at the boundary a user
+// reaches: through the real assembly, /compact asks the model for one summary
+// digest, and the folded work is also a file the model can read back.
+func TestEffectCompactSummarizesAndArchives(t *testing.T) {
 	isolateConfigHome(t)
 	dir := robustTempDir(t)
 	t.Chdir(dir)
@@ -94,16 +94,19 @@ model = "x"
 	if !verdict.Compacted() {
 		t.Fatalf("verdict = %+v, want a fold", verdict)
 	}
-	if n := rec.requestCount() - before; n != 0 {
-		t.Fatalf("a manual compaction made %d model request(s)", n)
+	if n := rec.requestCount() - before; n != 1 {
+		t.Fatalf("a manual compaction made %d model request(s), want one summary request", n)
 	}
 
 	if err := ctrl.Run(context.Background(), "what is left to do"); err != nil {
 		t.Fatalf("Run after compact: %v", err)
 	}
-	pointer := rec.lastRequestMessageWith("archived, not summarized")
+	pointer := rec.lastRequestMessageWith("were moved out of this conversation to free context")
 	if pointer == "" {
 		t.Fatal("the request after the fold does not carry the archive pointer")
+	}
+	if !strings.Contains(pointer, "an assistant answer worth keeping out of context") {
+		t.Fatal("the request after the fold does not carry the generated summary")
 	}
 	var path string
 	for line := range strings.SplitSeq(pointer, "\n") {
@@ -172,11 +175,11 @@ model = "x"
 	if !again.Compacted() {
 		t.Fatalf("a request by hand after a little more was said was declined: %+v (%s)", again, agent.CompactDeclineText(again.Reason))
 	}
-	if n := rec.requestCount() - before; n != 0 {
-		t.Fatalf("folding made %d model request(s)", n)
+	if n := rec.requestCount() - before; n != 1 {
+		t.Fatalf("folding made %d model request(s), want one summary request", n)
 	}
-	if _, detail := ctrl.ContextReport(); !strings.Contains(detail, "archived") || strings.Contains(detail, "summarized") {
-		t.Fatalf("the report does not name the fold an archive:\n%s", detail)
+	if _, detail := ctrl.ContextReport(); !strings.Contains(detail, "summarized") {
+		t.Fatalf("the report does not name the fold a summary:\n%s", detail)
 	}
 	declined, err := ctrl.Compact(context.Background(), agent.CompactRequest{})
 	if err != nil {

@@ -61,6 +61,27 @@ func (a *contextWindow) commitSummaryProjection(commit summaryProjectionCommit) 
 	return state, nil
 }
 
+// compactionUsageOf converts one completed summary call's provider usage into
+// the receipt's SummaryUsage record. A summarized fold that reported no usage
+// still counts as one request attempt, so the report can say it summarized.
+func compactionUsageOf(res foldSummary) sessionstore.CompactionUsage {
+	var out sessionstore.CompactionUsage
+	if u := res.Usage; u != nil {
+		out.Calls = 1
+		out.RequestAttempts = max(1, u.RequestCount)
+		out.InputTokens = u.PromptTokens
+		out.OutputTokens = u.CompletionTokens
+		out.ReasoningTokens = u.ReasoningTokens
+		out.CacheHitTokens = u.CacheHitTokens
+		out.CacheMissTokens = u.CacheMissTokens
+		out.CacheWriteTokens = u.CacheWriteTokens
+	}
+	if res.Mode == CompactionModeSummarized && out.RequestAttempts == 0 {
+		out.RequestAttempts = 1
+	}
+	return out
+}
+
 func (a *contextWindow) summaryProjectionState(commit summaryProjectionCommit) sessionstore.CompactionState {
 	projectionVersion := commit.projectionVersion + 1
 	now := time.Now().UTC()
@@ -73,6 +94,7 @@ func (a *contextWindow) summaryProjectionState(commit summaryProjectionCommit) s
 		InputHash: commit.inputHash, OutputHash: commit.outputHash, InputTokens: commit.sourceTokens,
 		ResultTokens: commit.projectionTokens, SavedTokens: max(0, commit.sourceTokens-commit.projectionTokens),
 		SummaryHash: summaryHash, CacheBreak: true, CreatedAt: now,
+		SummaryUsage: compactionUsageOf(commit.result),
 	}
 	// LastReceipt is authoritative; do not mirror last_trigger/last_mode/token
 	// counters or top-level blocked_* fields (stripped again on save).

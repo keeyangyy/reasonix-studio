@@ -3,7 +3,7 @@ package tool
 import "context"
 
 // RecallRequest names folded transcript positions to bring back, by the #n
-// addresses a compaction digest's folded-work index carries.
+// addresses a folded-work search hit carries.
 type RecallRequest struct {
 	Positions []int
 	// Query searches the folded region instead of reading it, against the

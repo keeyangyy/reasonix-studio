@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -30,10 +31,11 @@ func (a *contextWindow) outputsDir() string {
 	return sessionstore.ScratchOutputsDir()
 }
 
-// foldToArchive writes the fold verbatim and returns the pointer that stands
-// in for it. The file is named by its content, so folding the same span twice
-// finds the same file.
-func (a *contextWindow) foldToArchive(fold []provider.Message, instructions string) (foldSummary, error) {
+// foldToArchive writes the fold verbatim, tries one summary request, and
+// returns the text that stands in for it: the summary followed by the pointer,
+// or the pointer alone with a note that no summary was produced. The file is
+// named by its content, so folding the same span twice finds the same file.
+func (a *contextWindow) foldToArchive(ctx context.Context, fold []provider.Message, instructions string) (foldSummary, error) {
 	res := foldSummary{Mode: CompactionModeArchived, Spans: 1, FoldTokens: a.summaryInputTokens(fold)}
 	body := renderTranscriptVerbatim(fold)
 	if strings.TrimSpace(body) == "" {
@@ -61,13 +63,30 @@ func (a *contextWindow) foldToArchive(fold []provider.Message, instructions stri
 		}
 		return res, fmt.Errorf("archive: %w", werr)
 	}
-	res.Text = archivePointer(path, len(fold), instructions)
+	summary, usage, err := a.summarizeFold(ctx, fold, instructions)
+	res.Usage = usage
+	if err != nil {
+		if ctx.Err() != nil {
+			res.Text = archivePointer(path, len(fold), instructions, false)
+			return res, ctx.Err()
+		}
+		// No retry: a failed or over-limit summary leaves the verbatim archive
+		// pointer as the whole interface, with a note that no summary exists.
+		res.Text = noSummaryNotice + "\n\n" + archivePointer(path, len(fold), instructions, false)
+		return res, nil
+	}
+	res.Mode = CompactionModeSummarized
+	res.Text = summary + "\n\n" + archivePointer(path, len(fold), instructions, true)
 	return res, nil
 }
 
-func archivePointer(path string, n int, instructions string) string {
+func archivePointer(path string, n int, instructions string, summarized bool) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%d earlier message(s) were moved out of this conversation to free context. They were archived, not summarized: the record is complete and verbatim.\n\n", n)
+	record := "They were archived, not summarized: the record is complete and verbatim."
+	if summarized {
+		record = "They were archived verbatim: the record is complete."
+	}
+	fmt.Fprintf(&b, "%d earlier message(s) were moved out of this conversation to free context. %s\n\n", n, record)
 	fmt.Fprintf(&b, "Archive: %s\n\n", path)
 	b.WriteString("Read it with read_file (a window at a time when it is long) or search it with grep for a name, path or keyword. Before you continue, recover from it the goal, the decisions made, the files touched and what remains, and say what you will do next. Do not guess what it contains.")
 	if focus := strings.TrimSpace(instructions); focus != "" {
