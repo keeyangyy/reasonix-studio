@@ -24,3 +24,17 @@ describe("a memory row stays inside its container", () => {
     expect(declarations(".memrow .act, .memrow .memchip")).toMatch(/white-space:\s*nowrap/);
   });
 });
+
+describe("the new memory view keeps a column for the detail", () => {
+  it("only uses two columns while no detail is open", () => {
+    const twoCols = declarations('.mem[data-view="new"] .memgrid:not(:has(> .memdetail))');
+    expect(twoCols, "no guarded two-column rule found").toMatch(/grid-template-columns:\s*190px minmax\(0, 1fr\)/);
+    expect(declarations('.mem[data-view="new"] .memgrid'), "the new view must not force two columns when a detail is open").toBe("");
+  });
+
+  it("keeps the narrow breakpoints guarded the same way", () => {
+    for (const width of ["900px", "620px"]) {
+      expect(CSS).toMatch(new RegExp(String.raw`@container \(max-width: ${width}\) \{\s*\.memgrid, \.mem\[data-view="new"\] \.memgrid:not\(:has\(> \.memdetail\)\)`));
+    }
+  });
+});
