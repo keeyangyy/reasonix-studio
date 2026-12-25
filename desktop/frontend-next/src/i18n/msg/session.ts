@@ -96,7 +96,6 @@ export const SESSION: Messages = {
   "session.move": { zh: "移动", en: "Move" },
   "session.move_name_to_another_project": { zh: "把「{name}」移到另一个项目", en: "Move \"{name}\" to another project" },
   "session.move_to_a_project": { zh: "移动到项目…", en: "Move to a project…" },
-  "session.my_feedback": { zh: "我的反馈", en: "My feedback" },
   "session.n_1_unread_session": { zh: "1 个会话未读", en: "1 unread session" },
   "session.n_older_conversations_use_search": { zh: "还有 {n} 个较早的会话 · 用搜索查找", en: "{n} older conversations · use search to find them" },
   "session.n_panes_are_still_running": { zh: "还有 {n} 个窗格正在运行，它们会在下次重建时采用这个改动。", en: "{n} panes are still running and will take this change at their next rebuild." },

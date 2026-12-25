@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it } from "vitest";
 
-// These tests describe the feedback channel while it exists; the shipped build has it retired.
-vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false, FEEDBACK_ISSUE_URL: "https://github.com/keeyangyy/reasonix-studio/issues/new/choose" }));
 import "./testkit";
 import { MockPort } from "../port/mock";
 import type { AgentPort } from "../port/port";
@@ -33,7 +31,7 @@ it("conversation display is process, files and previews, and notices", async () 
   const port = new MockPort() as unknown as AgentPort;
   frame(<ChatDisplaySettings port={port} />);
   expect(titles()).toEqual(["过程", "文件与预览", "提示"]);
-  for (const id of ["fold-work", "folding", "plan-progress", "changed-files", "present-files", "office-preview", "new-answer-marker", "feedback-level-notices"]) {
+  for (const id of ["fold-work", "folding", "plan-progress", "changed-files", "present-files", "office-preview", "new-answer-marker"]) {
     await waitFor(() => expect(has(id), id).toBe(true));
   }
 });

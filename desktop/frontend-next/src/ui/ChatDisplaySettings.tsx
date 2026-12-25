@@ -1,8 +1,6 @@
-import { FEEDBACK_RETIRED } from "../feedbackchannel";
 import { t } from "../i18n";
 import type { AgentPort } from "../port/port";
 import { ChangedFilesSetting } from "./ChangedFilesSetting";
-import { FeedbackLevelNoticeSetting } from "./FeedbackLevelNoticeSetting";
 import { Folding } from "./Folding";
 import { FoldWorkSetting } from "./FoldWorkSetting";
 import { Group } from "./Group";
@@ -29,7 +27,6 @@ export function ChatDisplaySettings({ port }: { port: AgentPort }) {
       </SectionCard>
       <SectionCard title={t("settings.notices_card")}>
         <NewAnswerSection />
-        {!FEEDBACK_RETIRED && <FeedbackLevelNoticeSetting port={port} />}
       </SectionCard>
     </>
   );

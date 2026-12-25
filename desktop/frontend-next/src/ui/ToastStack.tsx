@@ -1,10 +1,8 @@
-import { FEEDBACK_RETIRED } from "../feedbackchannel";
 import { useLayoutEffect, useState } from "react";
 import { t } from "../i18n";
 import type { AgentPort, Appearance } from "../port/port";
 import { dismissToast, useToasts } from "../state/toasts";
 import { useUpdateReady } from "../state/updatewatch";
-import { reportProblem } from "./reportproblem";
 import { useSizeAsk } from "./SizeAsk";
 import { ToastRow } from "./ToastRow";
 import { UpdateReady } from "./UpdateReady";
@@ -14,13 +12,11 @@ const MOST_SHOWN = 3;
 /** The window's corner for failures that do not block what the person is doing.
  *  They stay until dismissed, and each can be reported from where it appeared. */
 export function ToastStack({
-  onFeedback,
   port,
   idle = false,
   look = {},
   onLook = () => {},
 }: {
-  onFeedback: () => void;
   port?: Pick<AgentPort, "restartToVersion">;
   idle?: boolean;
   look?: Appearance;
@@ -85,19 +81,6 @@ export function ToastStack({
             key={toast.id}
             actions={
               <>
-                {!FEEDBACK_RETIRED && (
-                  <button
-                    className="act ghost"
-                    data-action="toast.report"
-                    onClick={() => {
-                      reportProblem(toast.text);
-                      onFeedback();
-                      dismissToast(toast.id);
-                    }}
-                  >
-                    {t("app.report_this_problem")}
-                  </button>
-                )}
                 <button
                   className="act ghost"
                   data-action="toast.dismiss"

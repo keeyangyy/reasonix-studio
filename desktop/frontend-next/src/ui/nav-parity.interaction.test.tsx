@@ -21,13 +21,13 @@ function sidebar(onSettings = vi.fn()) {
       reloadRemotes={async () => {}} reloadRemoteTrees={async () => {}} readRemoteTree={async () => {}} reloadTree={async () => {}}
       adder={{ busy: false, add: noop, addPath: noop } as never} onOpen={async () => {}} onOpenRemote={async () => {}} onFocusPane={noop} onClosePanes={async () => {}}
       onPause={noop} onArchive={async () => {}} onRename={noop} onCollapse={noop} wallet=""
-      onSettings={onSettings} onFeedback={noop} feedbackUnread={0} onFind={noop} onError={noop}
+      onSettings={onSettings} onFeedback={noop} onFind={noop} onError={noop}
     />,
   );
 }
 
 const railNames = () => {
-  const props = { at: null, onGo: vi.fn(), onFiles: vi.fn(), onHome: vi.fn(), onRail: vi.fn(), onFeedback: vi.fn(), onNew: vi.fn(), feedbackUnread: 0, shown: true };
+  const props = { at: null, onGo: vi.fn(), onFiles: vi.fn(), onHome: vi.fn(), onRail: vi.fn(), onFeedback: vi.fn(), onNew: vi.fn(), shown: true };
   const { container, unmount } = render(<Nav {...props} />);
   const names = [...container.querySelectorAll("button[aria-label]")].map((b) => b.getAttribute("aria-label")!);
   unmount();

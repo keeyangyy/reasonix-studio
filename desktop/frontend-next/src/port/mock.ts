@@ -3,7 +3,6 @@ import type { SurfaceActionRequest, SurfaceActionRecord } from "./surface";
 import type { JobOutput, PlanAction } from "./session";
 import { approvalKind } from "./mock_approval";
 import { HttpError } from "./port";
-import type { AccountState } from "./account";
 import type { AgentPort, Completion, CompletionItem, StudioLogs, VersionHub, VersionNotes, ApprovalMode, ApprovalVerdict, Checkpoint, RewindPlan, RewindResult, RewindUndo, RewindScope, HistoryMessage, HostTodo, BrowserTab, ModelEntry, Preset, ProviderSetup, RoleAssignments, RoleOverride, SessionEntry, SessionStatus, WalletReading, MemoryCatalog, MemoryEdit, UsageReport, UploadReport, MemoryEntry, WorkspaceInfo, Attachment, DroppedRef, Queue, QueueItem, Queued, ChipCall, NotifyPrefs, TrayPrefs, UsageQuery } from "./port";
 import type { ExecutionGraphRead, TrajectoryRead, WireEvent } from "./wire";
 import { MockWorkspace, mockWorkspaces, mockWorktreeSources, MockPreparations } from "./mock_workspace";
@@ -207,10 +206,6 @@ export class MockPort extends MockWorkspace implements AgentPort {
 
   onUpdateProgress(): () => void {
     return () => {};
-  }
-
-  async account(): Promise<AccountState> {
-    return localStorage.getItem("reasonix.mock.account") ? { signedIn: true, user: { handle: "demo", email: "demo@example.com", label: "demo" } } : { signedIn: false };
   }
 
   async workspaces(): Promise<WorkspaceInfo> {
@@ -565,7 +560,7 @@ export class MockPort extends MockWorkspace implements AgentPort {
 
   // The fixture has a window with an icon, because the state worth designing
   // is the one where both switches mean something.
-  private notifications: NotifyPrefs = { enabled: false, turnDone: true, approval: true, ask: true, feedbackReply: true, diskLow: true, sound: false };
+  private notifications: NotifyPrefs = { enabled: false, turnDone: true, approval: true, ask: true, diskLow: true, sound: false };
 
   async notifyPrefs(): Promise<NotifyPrefs | null> {
     return { ...this.notifications };

@@ -1,5 +1,4 @@
 import { SidebarTools } from "./SidebarTools";
-import { FeedbackBadge } from "./feedbackentry";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../i18n";
 import logoWordmark from "../assets/logo-wordmark.svg";
@@ -78,8 +77,6 @@ interface Props {
   onView: (to: PaneView) => void;
   onReferenceSession?: (id: string, title: string) => void;
   onFeedback: () => void;
-  // Reports with a new reply or a question waiting; the entry and the palette say so.
-  feedbackUnread: number;
   onFind: () => void;
   onError: (e: unknown) => void;
 }
@@ -130,7 +127,6 @@ export function Sidebar({
   onView,
   onReferenceSession,
   onFeedback,
-  feedbackUnread,
   onFind,
   onError,
 }: Props) {
@@ -221,7 +217,7 @@ export function Sidebar({
       { id: "settings", label: t("common.settings"), icon: "settings", keywords: "settings preferences 设置 偏好",
         run: () => onSettings() },
     ],
-    [newSessionRoot, onNew, onOpen, onOpenRemote, runtimes, active, onFiles, onView, onSettings, onFeedback, feedbackUnread, onFind, onError],
+    [newSessionRoot, onNew, onOpen, onOpenRemote, runtimes, active, onFiles, onView, onSettings, onFeedback, onFind, onError],
   );
 
   const onFold = (root: string, shut: boolean) => {
@@ -381,7 +377,6 @@ export function Sidebar({
         <button className="studio-feedback" data-action="feedback.open" onClick={onFeedback}>
           <span aria-hidden="true"><StudioIcon name="feedback" /></span>
           <b>{t("common.send_feedback")}</b>
-          <FeedbackBadge unread={feedbackUnread} />
         </button>
       </div>}
     </div>

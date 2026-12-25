@@ -23,7 +23,7 @@ function draw(onOpen: (req: { root?: string; sessionPath?: string }) => Promise<
     onOpen={onOpen as never} onOpenRemote={async () => {}} onFocusPane={noop} onClosePanes={async () => {}}
     onPause={noop} onArchive={async () => {}} onRename={noop} onCollapse={noop}
     wallet="" onSettings={noop} onFiles={noop} onView={noop}
-    onFeedback={noop} feedbackUnread={0} onFind={noop} onError={onError} />);
+    onFeedback={noop} onFind={noop} onError={onError} />);
   return { hub, onError };
 }
 
@@ -69,7 +69,7 @@ it("draws a remote project's new-session button as a plus too", () => {
     reloadRemotes={async () => {}} reloadRemoteTrees={async () => {}} readRemoteTree={async () => {}} reloadTree={async () => {}} paging={NO_PAGING}
     adder={{ busy: false, add: noop, addPath: noop } as never} onOpen={async () => {}} onOpenRemote={async () => {}} onFocusPane={noop}
     onClosePanes={async () => {}} onPause={noop} onArchive={async () => {}} onRename={noop} onCollapse={noop} wallet="" onSettings={noop}
-    onFiles={noop} onView={noop} onFeedback={noop} feedbackUnread={0} onFind={noop} onError={noop} />);
+    onFiles={noop} onView={noop} onFeedback={noop} onFind={noop} onError={noop} />);
   const icons = [...document.querySelectorAll(".wsadd svg")];
   expect(icons.length).toBeGreaterThan(0);
   expect(icons.every((icon) => icon.classList.contains("lucide-plus"))).toBe(true);

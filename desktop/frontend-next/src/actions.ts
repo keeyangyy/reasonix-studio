@@ -1,6 +1,5 @@
 import { SCHEDULE_ACTIONS } from "./actions_schedule";
 import { DOCUMENT_ACTIONS } from "./actions_document";
-import { FEEDBACK_ACTIONS } from "./actions_feedback";
 import { WORKBENCH_ACTIONS } from "./actions_workbench";
 import { MERMAID_ACTIONS } from "./actions_mermaid";
 
@@ -134,6 +133,7 @@ export const ACTIONS: UIAction[] = [
   { id: "session.batch-archive", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
   { id: "session.batch-delete", kind: "destructive", target: "none", proof: "authority-effect" },
   { id: "chrome.settings", kind: "navigation", target: "none", proof: "interaction" },
+  { id: "feedback.open", kind: "view", target: "none", proof: "interaction" },
   { id: "browser.open", kind: "view", target: "none", proof: "interaction" },
   { id: "browser.full", kind: "view", target: "none", proof: "interaction" },
   { id: "browser.back", kind: "navigation", target: "none", proof: "interaction" },
@@ -144,8 +144,6 @@ export const ACTIONS: UIAction[] = [
   // The way out of a window whose assets an update replaced underneath it.
   { id: "chrome.reload", kind: "navigation", target: "none", proof: "interaction" },
   { id: "chrome.changed-files", kind: "kernel-mutation", target: "none", proof: "interaction" },
-  { id: "chrome.feedback-level-notices", kind: "kernel-mutation", target: "none", proof: "interaction" },
-  { id: "level-up.notice-dismiss", kind: "kernel-mutation", target: "none", proof: "interaction" },
   { id: "chrome.fold-work", kind: "kernel-mutation", target: "none", proof: "interaction" },
   { id: "chrome.turn-narration", kind: "kernel-mutation", target: "none", proof: "interaction" },
   { id: "changes.open", kind: "navigation", target: "none", proof: "interaction" },
@@ -291,7 +289,6 @@ export const ACTIONS: UIAction[] = [
   //    return type says which.
   // Asking again for a read that was refused. Nothing changes on either side,
   // and the refusal that put the button on screen is what makes it worth one.
-  ...FEEDBACK_ACTIONS,
   ...WORKBENCH_ACTIONS,
   { id: "side.collapse", kind: "view", target: "none", proof: "interaction" },
   { id: "side.toggle", kind: "view", target: "none", proof: "interaction" },
@@ -301,7 +298,6 @@ export const ACTIONS: UIAction[] = [
   { id: "side.draft", kind: "view", target: "none", proof: "interaction" },
   { id: "side.send", kind: "kernel-mutation", target: "none", proof: "interaction" },
   { id: "side.close", kind: "kernel-mutation", target: "none", proof: "interaction" },
-  { id: "toast.report", kind: "view", target: "none", proof: "interaction" },
   { id: "errbar.report", kind: "view", target: "none", proof: "interaction" },
   { id: "toast.dismiss", kind: "view", target: "entity", proof: "interaction" },
   { id: "toast.act", kind: "kernel-mutation", target: "entity", proof: "interaction" },
@@ -559,7 +555,6 @@ export const ACTIONS: UIAction[] = [
   { id: "notify.turn-done", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
   { id: "notify.approval", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
   { id: "notify.ask", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
-  { id: "notify.feedback-reply", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
   { id: "notify.disk-low", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
   { id: "notify.sound", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
   { id: "workspace.editor", kind: "repeatable", target: "none", proof: "authority-effect" },

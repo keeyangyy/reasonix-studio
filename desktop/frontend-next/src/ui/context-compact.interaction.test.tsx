@@ -27,7 +27,7 @@ async function mount(running = false, side = false) {
   const settings = vi.fn();
   const host = document.createElement("aside");
   const view = render(<>
-    <ToastStack onFeedback={() => {}} />
+    <ToastStack />
     <Pane port={port} rt={{ id: "compact", root: "/workspace", name: "Workspace", base: "/rt/compact" }}
       title="Workspace" active visible sideHost={side ? host : null} side={side}
       onFocus={() => {}} onReport={() => {}} onSessionChanged={() => {}} pulse={0} findPulse={0}

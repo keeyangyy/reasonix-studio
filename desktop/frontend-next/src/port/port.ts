@@ -11,7 +11,6 @@ import type { Attachment, DroppedRef, KeptText } from "./attachment";
 export { DeliveryError, HttpError };
 export type { DeliveryFault };
 export type { Attachment, DroppedRef, KeptText };
-import type { AccountState } from "./account";
 import type { Adjudications } from "./adjudication";
 import type { BackupApplyResult, BackupCategory, BackupFileCatalog, BackupFileExport, BackupPlan } from "./backup";
 export type * from "./backup";
@@ -45,17 +44,15 @@ export type { ApprovalDefault, ApprovalMode, ApprovalVerdict, WorkspaceTrust, Ca
 import type { ExecutionGraphRead, TrajectoryRead, WireEvent } from "./wire";
 import type { PluginExport, PluginInstallRequest, PluginPackage, PluginPlan } from "./plugin";
 import type { Appearance, SceneFolder, ThemeImport, ThemePack } from "./look";
-import type { AskTimeoutSettings, ModStatus, ModsSettings, ModsSettingsEdit, SessionRefSettings, AutoArchiveSettings, ChangedFilesSettings, FeedbackLevelNotices, FoldWorkSettings, TurnNarrationSettings, ObservabilityPatch, ObservabilitySettings, WebAccessPatch, WebAccessSettings, SearxngProbe, BrowserToolsSettings, SubagentClaimsSettings, WriteLeaseSettings, PlanApprovalSettings, DefaultModeSettings, ToolSettings, PeerReceipt, PeersState, PeersSettings, PeersSettingsEdit, PeerRemember, ConfigProblem, ConfigRepair, DisplayCurrencyMode, DisplayCurrencySettings, PermissionLists, PermissionRules, ProgressWatchSettings, SandboxSettings, WorkspaceRoots, ChangedSettings } from "./boundary";
+import type { AskTimeoutSettings, ModStatus, ModsSettings, ModsSettingsEdit, SessionRefSettings, AutoArchiveSettings, ChangedFilesSettings, FoldWorkSettings, TurnNarrationSettings, ObservabilityPatch, ObservabilitySettings, WebAccessPatch, WebAccessSettings, SearxngProbe, BrowserToolsSettings, SubagentClaimsSettings, WriteLeaseSettings, PlanApprovalSettings, DefaultModeSettings, ToolSettings, PeerReceipt, PeersState, PeersSettings, PeersSettingsEdit, PeerRemember, ConfigProblem, ConfigRepair, DisplayCurrencyMode, DisplayCurrencySettings, PermissionLists, PermissionRules, ProgressWatchSettings, SandboxSettings, WorkspaceRoots, ChangedSettings } from "./boundary";
 import type { ScheduleBoard, ScheduleDraft, SchedulePreview, ScheduleResultView, ScheduleView } from "./schedule";
 import type { Protocol, ProviderHealth, ProviderCheck, ProviderCheckDraft, ProviderDraft, ProviderEdit, ProviderEntry, ProviderModelCheck, ProviderModelCheckRequest, ProviderProbe, ProviderSetup, ProviderRemoval, ProviderPreset, ProviderPresetInstall } from "./provider";
 export type { ModelEffort, ModelLimit, ModelRate, Protocol, ProviderHealth, ProviderCheck, ProviderCheckDraft, ProviderDraft, ProviderEdit, ProviderEntry, ProviderModelCheck, ProviderModelCheckRequest, ProviderProbe, ProviderSetup, ProviderRemoval, ProviderPreset, ProviderPresetInstall } from "./provider";
 import type { TerminalPort } from "./terminal";
 import type { StoragePlan, StorageQuery, StorageState } from "./storage";
-import type { FeedbackBoard, FeedbackBoardMe, FeedbackEnv, FeedbackImage, FeedbackLinkedInstall, FeedbackMine, FeedbackReceipt, FeedbackReplyReceipt, FeedbackRequest } from "./feedback";
 import type { PersonaDraft, PersonaSettings, PresentFilesSettings } from "./boundary";
 export type * from "./plugin";
 export type * from "./schedule";
-export type * from "./feedback";
 
 // GET /mcp. One external tool provider. state is ready | connecting | failed |
 // disabled | idle: disabled is switched off and stays off across restarts, idle
@@ -154,7 +151,6 @@ export interface NotifyPrefs {
   turnDone: boolean;
   approval: boolean;
   ask: boolean;
-  feedbackReply: boolean;
   diskLow: boolean;
   sound: boolean;
 }
@@ -298,8 +294,6 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   saveDisplayCurrency(mode: DisplayCurrencyMode): Promise<DisplayCurrencySettings>;
   changedFilesSettings(): Promise<ChangedFilesSettings>;
   saveChangedFilesSettings(show: boolean): Promise<ChangedFilesSettings>;
-  feedbackLevelNotices(): Promise<FeedbackLevelNotices>;
-  saveFeedbackLevelNotices(enabled: boolean): Promise<FeedbackLevelNotices>;
   foldWorkSettings(): Promise<FoldWorkSettings>;
   changedSettings(): Promise<ChangedSettings>;
   saveFoldWorkSettings(fold: boolean): Promise<FoldWorkSettings>;
@@ -438,9 +432,6 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   // material is kept until the application that came up says so. A launch that
   // booted from no update has nothing to retire and succeeds anyway.
   acknowledgeLaunchHealth(): Promise<void>;
-  // Read-only, kept for the retired feedback panels until they are removed;
-  // the sign-in calls are gone with the account service.
-  account(): Promise<AccountState>;
   // A read-only question beside the session: its own conversation, never the
   // main transcript, billed to the session and gone when closed.
   openSide(): Promise<string>;
@@ -452,35 +443,6 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   exportBackupFile(categories: BackupCategory[], passphrase: string): Promise<BackupFileExport>;
   previewBackupFile(file: string, passphrase: string): Promise<BackupPlan>;
   applyBackupFile(planId: string, items: string[], consented: string[]): Promise<BackupApplyResult>;
-  // A report becomes public only if the maintainers file it as an issue.
-  // Refusals carry feedback.* codes; only feedback.offline is safe to retry
-  // with the same idempotencyKey. A reply has no key and is never retried by
-  // the kernel.
-  feedbackEnv(locale?: string): Promise<FeedbackEnv>;
-  sendFeedback(req: FeedbackRequest): Promise<FeedbackReceipt>;
-  myFeedback(): Promise<FeedbackMine>;
-  replyFeedback(receipt: string, body: string, images?: FeedbackImage[]): Promise<FeedbackReplyReceipt>;
-  // Records that the thread was shown up to reply upTo, so those replies stop counting as new.
-  feedbackSeen(receipt: string, upTo: number): Promise<void>;
-  // Records that the person was told about this level; only a dismissal calls it.
-  ackFeedbackPromotion(level: number): Promise<void>;
-  // Takes one of this install's reports back; refused with feedback.not_withdrawable once it has an outcome.
-  withdrawFeedback(receipt: string): Promise<void>;
-  // Tying this install to the signed-in account is always the person's own
-  // request. Linking changes no quota; unlinking only removes the join.
-  feedbackLinks(): Promise<FeedbackLinkedInstall[]>;
-  linkFeedbackAccount(): Promise<void>;
-  unlinkFeedbackAccount(): Promise<void>;
-  unlinkFeedbackInstall(id: string): Promise<void>;
-  // The public contribution board, all releases or one; a person is on it only by
-  // their own choice, under a name they pick, and can leave at any time.
-  feedbackBoard(release?: string): Promise<FeedbackBoard>;
-  feedbackBoardMe(): Promise<FeedbackBoardMe>;
-  joinFeedbackBoard(displayName: string): Promise<FeedbackBoardMe>;
-  leaveFeedbackBoard(): Promise<FeedbackBoardMe>;
-  // Asks the window to raise the neutral "new reply" notification; the kernel
-  // answers for the switches. Rejects where there is no window to raise it.
-  announceFeedbackReply(): Promise<void>;
   workspaces(): Promise<WorkspaceInfo>;
   // Rebuilds the whole runtime against another folder. The conversation does
   // not come along, so the caller has to reload the transcript afterwards.

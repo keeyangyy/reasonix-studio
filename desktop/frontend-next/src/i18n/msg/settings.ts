@@ -103,7 +103,6 @@ export const SETTINGS: Messages = {
   "settings.off_by_default_while_studio": { zh: "默认关闭。仅在 Studio 运行时生效；窗口聚焦时隐藏，否则显示并聚焦。不会启动已退出的应用，也不更改窗口内快捷键。", en: "Off by default. While Studio is running, hide its focused window or show and focus it otherwise. Does not launch a stopped app or change in-app shortcuts." },
   "settings.on_after_15_minutes": { zh: "开启（15 分钟后）", en: "On (after 15 minutes)" },
   "settings.on_all_on": { zh: "{on}/{all} 已启用", en: "{on}/{all} on" },
-  "settings.one_alert_when_a_report": { zh: "你提交的反馈收到回复、或需要你补充信息时提醒一次，不带回复内容", en: "One alert when a report you sent gets a reply or needs more from you, without its text" },
   "settings.one_package_can_bring_skills": { zh: "一个包可以同时提供技能、命令、自动化钩子和外部服务。安装与导入是同一个操作：提供一个仓库地址，或本机的一个文件夹。", en: "One package can bring skills, commands, automation hooks and external services at once. Installing and importing are the same action: give it a repository address or a folder on this machine." },
   "settings.only_when_the_sidebar_is": { zh: "仅侧栏收起时显示", en: "Only when the sidebar is collapsed" },
   "settings.other_sections_and_your_session": { zh: "其他分区与当前会话不受影响；关闭设置后重新打开可重试。", en: "Other sections and your session are unaffected; close Settings and reopen to try again." },
@@ -174,7 +173,6 @@ export const SETTINGS: Messages = {
   "settings.what_it_can_touch_approval": { zh: "它能碰什么：批准、规则、沙箱、联网", en: "What it can touch: approval, rules, sandbox, network" },
   "settings.what_the_conversation_shows_and": { zh: "对话里显示什么、怎么折叠", en: "What the conversation shows and how it folds" },
   "settings.when_disk_space_is_low": { zh: "磁盘空间不足时", en: "When disk space is low" },
-  "settings.when_feedback_gets_a_reply": { zh: "反馈有新回复时", en: "When feedback gets a reply" },
   "settings.when_the_turn_ends": { zh: "这一轮结束时", en: "When the turn ends" },
   "settings.which_service_to_use_which": { zh: "接哪个服务、每种用途用哪个模型、上下文怎么维护", en: "Which service to use, which model for each purpose, how context is kept" },
   "settings.while_a_session_is_running": { zh: "有会话正在运行时，电脑不会自动进入睡眠（电池供电时也一样）；屏幕仍按系统设置熄灭，全部空闲后恢复。合上笔记本盖子不受此项控制", en: "While a session is running the computer will not go to sleep on its own, on battery power too; the screen still turns off as the system says, and normal sleep resumes once everything is idle. Closing a laptop lid is not controlled by this" },
@@ -254,5 +252,4 @@ export const SETTINGS: Messages = {
   "settings.performance_card": { zh: "性能", en: "Performance" },
   "settings.tool_calls_and_thinking_fold": { zh: "回复里工具调用和思考默认收起，只留最后的结论", en: "Tool calls and thinking fold by default, leaving the final answer" },
   "settings.show_n_files_changed_above_input": { zh: "输入框顶部显示「n 个文件已更改」", en: "Show “n files changed” at the top of the composer" },
-  "settings.notice_when_feedback_adopted": { zh: "反馈被采纳、等级提升时提示你", en: "Tell you when feedback is adopted or your level rises" },
 };

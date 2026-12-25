@@ -1,5 +1,5 @@
 import type { Adjudications, BrowserToolsSettings, SubagentClaimsSettings, WriteLeaseSettings, PlanApprovalSettings, DefaultModeSettings, ToolSettings, PeerReceipt, PeersState, PeersSettings, PeersSettingsEdit, PeerRemember, ConfigProblem, ConfigRepair, PermissionLists, PermissionRules, SandboxSettings, UpdateMode } from "./port";
-import type { AskTimeoutSettings, ModStatus, ModsSettings, ModsSettingsEdit, SessionRefSettings, AutoArchiveSettings, ChangedFilesSettings, FeedbackLevelNotices, FoldWorkSettings, ChangedSettings, TurnNarrationSettings, ObservabilityPatch, ObservabilitySettings, WebAccessPatch, WebAccessSettings, SearxngProbe, DisplayCurrencyMode, DisplayCurrencySettings, ProgressWatchSettings, WorkspaceRoots } from "./boundary";
+import type { AskTimeoutSettings, ModStatus, ModsSettings, ModsSettingsEdit, SessionRefSettings, AutoArchiveSettings, ChangedFilesSettings, FoldWorkSettings, ChangedSettings, TurnNarrationSettings, ObservabilityPatch, ObservabilitySettings, WebAccessPatch, WebAccessSettings, SearxngProbe, DisplayCurrencyMode, DisplayCurrencySettings, ProgressWatchSettings, WorkspaceRoots } from "./boundary";
 import { mockMods } from "./mock_mods";
 import type { ScheduleBoard, ScheduleDraft, SchedulePreview, ScheduleResultView, ScheduleView } from "./schedule";
 import { HttpError } from "./http_error";
@@ -19,9 +19,6 @@ function effectiveBash(s: SandboxSettings): string {
   if (s.platform === "windows") return "off";
   return s.bash.trim() === "off" ? "off" : "enforce";
 }
-
-// One file per machine, so every port of the demo reads the same answer.
-let levelNotices: FeedbackLevelNotices = { enabled: false, path: "/Users/you/.reasonix/config.toml" };
 
 export class MockBoundary extends MockShell {
   protected compositions = new MockCompositions();
@@ -403,15 +400,6 @@ export class MockBoundary extends MockShell {
   async saveChangedFilesSettings(show: boolean): Promise<ChangedFilesSettings> {
     this.changedFiles = { ...this.changedFiles, show };
     return { ...this.changedFiles };
-  }
-
-  async feedbackLevelNotices(): Promise<FeedbackLevelNotices> {
-    return { ...levelNotices };
-  }
-
-  async saveFeedbackLevelNotices(enabled: boolean): Promise<FeedbackLevelNotices> {
-    levelNotices = { ...levelNotices, enabled };
-    return { ...levelNotices };
   }
 
   private foldWork: FoldWorkSettings = { fold: false, path: "/Users/you/.reasonix/config.toml" };

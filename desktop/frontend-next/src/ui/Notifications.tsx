@@ -70,13 +70,6 @@ export function Notifications({ port }: { port: AgentPort }) {
       </div>
       <div className="lrow subrow" data-off={active ? undefined : ""}>
         <span className="tx">
-          <span className="lb">{t("settings.when_feedback_gets_a_reply")}</span>
-          <span className="ds">{t("settings.one_alert_when_a_report")}</span>
-        </span>
-        <Switch data-action="notify.feedback-reply" on={prefs.feedbackReply} busy={!active} label={t("settings.when_feedback_gets_a_reply")} onClick={() => flip({ feedbackReply: !prefs.feedbackReply })} />
-      </div>
-      <div className="lrow subrow" data-off={active ? undefined : ""}>
-        <span className="tx">
           <span className="lb">{t("settings.when_disk_space_is_low")}</span>
           <span className="ds">{t("settings.warns_when_the_drive_holding")}</span>
         </span>

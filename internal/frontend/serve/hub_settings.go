@@ -8,7 +8,6 @@ func (s *Server) registerMachineSettingsRoutes(mux *http.ServeMux) {
 	s.registerThemeRoutes(mux)
 	s.registerAppearanceRoutes(mux)
 	s.registerStorageRoutes(mux)
-	s.registerFeedbackRoutes(mux)
 	s.registerDisplayCurrencyRoutes(mux)
 	s.registerFoldWorkRoutes(mux)
 	s.registerChangedSettingsRoutes(mux)

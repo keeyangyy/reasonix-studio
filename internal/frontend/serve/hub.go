@@ -34,10 +34,6 @@ import (
 // runtime it opens is labelled with it, so the answer lives in one place.
 func (h *Hub) surface() surface.Surface { return h.opts.Surface.Or(surface.Serve) }
 
-// accountsBaseURL is the identity-service base URL handed to the feedback link
-// setup. Empty means the default baked into the account client.
-func accountsBaseURL() string { return strings.TrimSpace(os.Getenv("REASONIX_ACCOUNTS_URL")) }
-
 // decorateSink applies the host's sink wrapper, if it asked for one.
 func (h *Hub) decorateSink(sink event.Sink) event.Sink {
 	if h.opts.DecorateSink == nil {
@@ -368,8 +364,6 @@ func (h *Hub) openBound(ctx context.Context, req OpenRequest, inherited *agentco
 			Stderr:                   os.Stderr,
 			DiagnosticSink:           h.skillNotices.once(paneSink),
 			StatsSource:              h.surface(),
-			FeedbackSurface:          feedbackSurface(h.surface()),
-			AccountsURL:              accountsBaseURL(),
 			BalanceStore:             h.wallets,
 			OpenOnFallbackModel:      fallback,
 			ProviderResolver:         h.opts.ProviderResolver,

@@ -30,7 +30,7 @@ async function waiting(version = "2.21.0") {
   return stop;
 }
 
-const view = (port: unknown, idle = true) => render(<ToastStack onFeedback={() => {}} port={port as never} idle={idle} />);
+const view = (port: unknown, idle = true) => render(<ToastStack port={port as never} idle={idle} />);
 
 describe("the release waiting for a restart", () => {
   it("draws nothing until the watch says a release is downloaded", () => {

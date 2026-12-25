@@ -18,7 +18,7 @@ import { useFirstRunRead, useLaunchHealth } from "./launchhealth";
 import { Nav } from "./Nav";
 import { useTreeWindow, type TreePaging } from "./treewindow";
 import { useNavRail } from "./navrail";
-import { FEEDBACK_ISSUE_URL, FEEDBACK_RETIRED } from "../feedbackchannel";
+import { FEEDBACK_ISSUE_URL } from "../issueLink";
 import { noteFault } from "./fault";
 import { ToastStack } from "./ToastStack";
 import { useLinkRouting } from "./links";
@@ -35,8 +35,6 @@ import { useFoldAway } from "./foldaway";
 import { useDrawerCloses } from "./drawer";
 import { RenameSession } from "./RenameSession";
 import { RemoteAsk } from "./RemoteAsk";
-import { useFeedbackUnread } from "./useFeedbackUnread";
-import { Feedback, type FeedbackTab } from "./Feedback";
 import { usePaneForSheets } from "./usePaneForSheets";
 import { BrowserLogin } from "./BrowserLogin";
 import type { RemoteAsk as RemoteAskT, RemoteHost } from "../port/remote";
@@ -137,8 +135,6 @@ export function App({ hub }: { hub: HubPort }) {
   // false = closed, true = open at its last section, a string = open there.
   const [settings, setSettings] = useState<string | boolean>(false);
   const find = useFindAsk(settings, setSettings);
-  const [feedback, setFeedback] = useState<FeedbackTab | null>(null);
-  const [feedbackUnread, setFeedbackUnread] = useState(0);
   const [browser, setBrowser] = useState(false);
   const [setup, setSetup] = useState<ProviderSetup | null | undefined>(undefined);
   // undefined until asked; false means the opening sequence is still owed.
@@ -291,7 +287,6 @@ export function App({ hub }: { hub: HubPort }) {
   // Asked on open, on focus (at most every 30 s) and every 10 min while a report
   // is unsettled, never otherwise; a failed refresh stays silent and backs off.
   useEffect(() => startUpdateWatch(machinePort), [machinePort]);
-  useFeedbackUnread(!FEEDBACK_RETIRED && machineRt ? machinePort : null, machineRt?.id ?? "", feedbackUnread, setFeedbackUnread, feedback !== null);
 
   useFirstRunRead(activePort, setSetup, setWelcomed);
 
@@ -309,7 +304,7 @@ export function App({ hub }: { hub: HubPort }) {
   // Transition made a simple sidebar click pay for a full-page texture before
   // the active id changed. Selection feedback should be immediate.
   const reloadBooks = useCallback(() => Promise.all([reloadTree(), reloadRemoteTrees()]), [reloadTree, reloadRemoteTrees]);
-  const viewed = useViewed({ runtimes, ports: panePorts, active: settings || feedback ? "" : active, tree, remote: remoteTrees, reload: reloadBooks });
+  const viewed = useViewed({ runtimes, ports: panePorts, active: settings ? "" : active, tree, remote: remoteTrees, reload: reloadBooks });
   useUnreadBadge(viewed.tree, viewed.remote);
   const focusPane = useCallback(
     (id: string) => {
@@ -376,7 +371,7 @@ export function App({ hub }: { hub: HubPort }) {
   // 于是「从哪加项目」这句问题永远问不出口；只有内核说的 remembered 分得开。
   const [claimed, setClaimed] = useState(() => localStorage.getItem("rx-claim") === "off");
   const { focusFor, openProject, keepHere, openSettings, openSessionFor } = usePaneCallbacks({
-    focusPane, setRail, addFolder: () => adder.add(), setClaimed, showPrefs, setFeedback, runtimes, openPane, fail,
+    focusPane, setRail, addFolder: () => adder.add(), setClaimed, showPrefs, runtimes, openPane, fail,
   });
   const needsProject = treeRead && !claimed && tree.every((ws) => !ws.remembered);
 
@@ -462,22 +457,19 @@ export function App({ hub }: { hub: HubPort }) {
   // A failed request floats above the composer of the pane in front, where the
   // eye already is; with no pane on screen it takes the main area's corner.
   const activePaneShown = !!activeRuntime && panePorts.has(activeRuntime.id);
-  const reportError = useMemo(() => (FEEDBACK_RETIRED ? undefined : () => setFeedback("send")), []);
-  const { errorBar, note, bar } = useWindowNotices({ error, setError, onReport: reportError, tree, port: machineRt ? machinePort : null, feedbackOpen: feedback !== null });
+  const { errorBar, note, bar } = useWindowNotices({ error, setError, tree });
   const activeWorkspace = tree.find((ws) => !activeRuntime?.host && workspaceContains(ws, activeRuntime?.root)) ?? tree[0];
   const newSessionRoot = activeWorkspace?.root;
   const startConversation = useNewConversation(active, runtimes, newSessionRoot, openPane, openRemotePane);
 
   usePaneForSheets({
     settings: !!settings,
-    feedback: feedback !== null,
     panesRead,
     panes: runtimes.length,
     root: newSessionRoot,
     openPane,
     fail: (e) => {
       setSettings(false);
-      setFeedback(null);
       fail(e);
     },
   });
@@ -578,7 +570,6 @@ export function App({ hub }: { hub: HubPort }) {
               hidePrefs();
               void startConversation().catch(fail);
             }}
-            feedbackUnread={feedbackUnread}
             shown={navRail.shown}
           />
         )}
@@ -624,7 +615,6 @@ export function App({ hub }: { hub: HubPort }) {
           onView={showView}
           onReferenceSession={panePorts.has(active) ? referenceSession : undefined}
           onFeedback={openIssues}
-          feedbackUnread={feedbackUnread}
           onFind={find.open}
           onError={fail}
         />
@@ -730,11 +720,8 @@ export function App({ hub }: { hub: HubPort }) {
           onSaved={() => { setRenaming(null); void reloadTree().catch(fail); }} />
       )}
 
-      <ToastStack onFeedback={openIssues} port={machinePort} idle={!running} look={look} onLook={onLook} />
+      <ToastStack port={machinePort} idle={!running} look={look} onLook={onLook} />
 
-      {!FEEDBACK_RETIRED && feedback && activePort && (
-        <Feedback port={machinePort} tab={feedback} onClose={() => setFeedback(null)} onError={setError} onUnread={setFeedbackUnread} unread={feedbackUnread} />
-      )}
 
       {settings && activePort && (
         <Boundary fallback={<SettingsUnavailable onClose={hidePrefs} />}>
