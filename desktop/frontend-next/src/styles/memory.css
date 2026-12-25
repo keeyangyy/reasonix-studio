@@ -6,7 +6,7 @@
 
 .memgrid { display: grid; grid-template-columns: 190px minmax(240px, 340px) minmax(0, 1fr);
   border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); overflow: hidden }
-.mem[data-view="new"] .memgrid { grid-template-columns: 190px minmax(0, 1fr) }
+.mem[data-view="new"] .memgrid:not(:has(> .memdetail)) { grid-template-columns: 190px minmax(0, 1fr) }
 
 .memrail { display: flex; flex-direction: column; gap: 0; padding: 12px 8px; border-right: 1px solid var(--hair); min-width: 0 }
 .memrail .sec { padding: 10px 10px 2px; font: var(--w-med) var(--fs-micro) var(--ui); color: var(--faint) }
@@ -73,12 +73,12 @@
 .memedit .pair :is(input, select) { width: 100%; min-width: 0; box-sizing: border-box }
 
 @container (max-width: 900px) {
-  .memgrid { grid-template-columns: 170px minmax(0, 1fr) }
+  .memgrid, .mem[data-view="new"] .memgrid:not(:has(> .memdetail)) { grid-template-columns: 170px minmax(0, 1fr) }
   .memgrid > .memdetail { grid-column: 1 / -1; border-top: 1px solid var(--hair) }
   .memlist { border-right: 0 }
 }
 @container (max-width: 620px) {
-  .memgrid, .mem[data-view="new"] .memgrid { grid-template-columns: minmax(0, 1fr) }
+  .memgrid, .mem[data-view="new"] .memgrid:not(:has(> .memdetail)) { grid-template-columns: minmax(0, 1fr) }
   .memrail { flex-direction: row; flex-wrap: wrap; gap: 4px; border-right: 0; border-bottom: 1px solid var(--hair) }
   .memrail .sec { display: none }
   .memnav { width: auto }
