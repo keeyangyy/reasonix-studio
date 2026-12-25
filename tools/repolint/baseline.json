@@ -5,24 +5,24 @@
     "claude-dialect": 1,
     "codeowners": 0,
     "commented-code": 0,
-    "complexity": 662,
+    "complexity": 660,
     "css-important": 127,
     "css-size": 8848,
     "doc-language": 0,
-    "doc-owner": 37,
-    "doc-prose": 1423,
+    "doc-owner": 36,
+    "doc-prose": 1419,
     "error-text": 9,
     "essay": 2533,
-    "file-size": 18065,
+    "file-size": 17141,
     "flat-view": 0,
     "frontend-parity": 13,
-    "function-size": 2372,
+    "function-size": 2344,
     "layer-order": 0,
     "layering": 0,
     "marker": 0,
     "narrative": 0,
     "orphan": 61,
-    "process-input": 96,
+    "process-input": 93,
     "refusal-path": 0,
     "release-note": 661,
     "stray-file": 0,
@@ -133,14 +133,6 @@
     "docs/EXTENSIONS.md": {
       "doc-prose": 16
     },
-    "docs/guide/GUIDE.md": {
-      "doc-owner": 1,
-      "doc-prose": 360
-    },
-    "docs/guide/GUIDE.zh-CN.md": {
-      "doc-owner": 1,
-      "doc-prose": 172
-    },
     "docs/HISTORY_SEARCH_CATALOG.md": {
       "doc-owner": 1,
       "doc-prose": 6
@@ -184,6 +176,14 @@
     },
     "docs/archive/studio-mine/changes.md": {
       "doc-owner": 1
+    },
+    "docs/guide/GUIDE.md": {
+      "doc-owner": 1,
+      "doc-prose": 360
+    },
+    "docs/guide/GUIDE.zh-CN.md": {
+      "doc-owner": 1,
+      "doc-prose": 172
     },
     "docs/index.md": {
       "doc-owner": 1
@@ -296,7 +296,7 @@
     },
     "internal/contract/config/config.go": {
       "essay": 25,
-      "file-size": 785,
+      "file-size": 729,
       "process-input": 3
     },
     "internal/contract/config/credentials.go": {
@@ -319,7 +319,7 @@
     },
     "internal/contract/config/edit.go": {
       "essay": 9,
-      "file-size": 1207,
+      "file-size": 1180,
       "process-input": 2
     },
     "internal/contract/config/effort.go": {
@@ -372,10 +372,10 @@
       "file-size": 28
     },
     "internal/contract/config/render.go": {
-      "complexity": 82,
+      "complexity": 81,
       "essay": 1,
-      "file-size": 251,
-      "function-size": 353
+      "file-size": 246,
+      "function-size": 348
     },
     "internal/contract/config/vision.go": {
       "essay": 1,
@@ -719,10 +719,10 @@
       "essay": 7
     },
     "internal/frontend/cli/cli.go": {
-      "complexity": 23,
+      "complexity": 22,
       "essay": 32,
-      "file-size": 970,
-      "function-size": 124
+      "file-size": 820,
+      "function-size": 117
     },
     "internal/frontend/cli/cli_test.go": {
       "essay": 9
@@ -757,7 +757,7 @@
       "function-size": 153
     },
     "internal/frontend/cli/serve_frontend.go": {
-      "function-size": 64
+      "function-size": 55
     },
     "internal/frontend/cli/session_lease.go": {
       "essay": 4
@@ -767,7 +767,7 @@
       "file-size": 35
     },
     "internal/frontend/cli/shell_completion.go": {
-      "function-size": 71
+      "function-size": 64
     },
     "internal/frontend/cli/upgrade.go": {
       "essay": 2
@@ -981,9 +981,6 @@
     },
     "internal/platform/repair/update_test.go": {
       "essay": 2
-    },
-    "internal/platform/telemetry/policy.go": {
-      "process-input": 3
     },
     "internal/platform/update/apply_darwin.go": {
       "complexity": 42,
@@ -1631,13 +1628,6 @@
     "tools/workgroupassay/README.md": {
       "doc-owner": 1,
       "doc-prose": 1
-    },
-    "workers/accounts/README.md": {
-      "doc-owner": 1,
-      "doc-prose": 4
-    },
-    "workers/crash-report/src/index.ts": {
-      "file-size": 686
     }
   }
 }

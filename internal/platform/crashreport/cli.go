@@ -5,14 +5,11 @@ package crashreport
 
 import (
 	"bytes"
-	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -26,8 +23,6 @@ import (
 	"unicode/utf8"
 
 	"reasonix/internal/base/fileutil"
-	"reasonix/internal/base/netclient"
-	"reasonix/internal/contract/provider"
 )
 
 const (
@@ -38,11 +33,6 @@ const (
 	maxStackBytes        = 8 << 10
 	maxFieldBytes        = 4 << 10
 )
-
-var reportEndpoint = "https://crash.reasonix.io/v1/report"
-
-// reportsRetired is the end of service; tests of the sender lift it.
-var reportsRetired = true
 
 var queueMu sync.Mutex
 
@@ -199,50 +189,6 @@ func Preview(report Report) ([]byte, error) {
 		return nil, err
 	}
 	return bytes.TrimSuffix(out.Bytes(), []byte("\n")), nil
-}
-
-// ErrRetired is Send's answer once the project no longer receives reports.
-var ErrRetired = errors.New("crash reports are no longer accepted: the project is not maintained")
-
-// Send uploads a single user-reviewed report. It does not remove local state;
-// callers remove the report only after a successful response.
-func Send(ctx context.Context, report Report, proxy netclient.ProxySpec) error {
-	if reportsRetired {
-		return ErrRetired
-	}
-	client, err := netclient.NewHTTPClient(proxy, netclient.TransportOptions{
-		DialTimeout:           3 * time.Second,
-		TLSHandshakeTimeout:   3 * time.Second,
-		ResponseHeaderTimeout: 5 * time.Second,
-	})
-	if err != nil {
-		return err
-	}
-	client.Timeout = 10 * time.Second
-	return sendWithClient(ctx, client, reportEndpoint, report)
-}
-
-func sendWithClient(ctx context.Context, client *http.Client, endpoint string, report Report) error {
-	body, err := json.Marshal(sanitizeReport(report))
-	if err != nil {
-		return err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	provider.ApplyClientIdentity(req)
-	resp, err := client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1024))
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("crash endpoint returned %s", resp.Status)
-	}
-	return nil
 }
 
 // Remove deletes one report previously returned by List or Load.

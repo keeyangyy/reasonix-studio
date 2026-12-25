@@ -313,25 +313,14 @@ opened afterwards.
 An unhandled Go panic that reaches the CLI entrypoint is saved locally as a sanitized report under
 `<Reasonix home>/cli-crash-reports`. Reasonix keeps at most 10 files with owner-only
 permissions. The panic value is never serialized. Absolute source paths become
-`<path>/<file>.go:<line>`, function arguments are removed, and the same secret,
-token, email, and long-identifier scrubbers run both when saving and immediately
-before sending.
+`<path>/<file>.go:<line>`, function arguments are removed, and the secret, token,
+email, and long-identifier scrubbers run when saving.
 
-Crash reports are never uploaded automatically. Review and manage them with:
-
-```bash
-reasonix report                 # preview newest; prompt before sending on a TTY
-reasonix report list            # list local reports
-reasonix report show [ID]       # preview without sending
-reasonix report send [ID]       # explicit send; delete locally only after success
-reasonix report delete [ID]     # delete without sending
-```
-
-Piped or redirected `reasonix report` calls only preview and never prompt or
-send. The CLI telemetry setting does not auto-send or auto-delete
-these separately reviewed reports. Runtime fatal throws, operating-system kills,
-and panics in unwrapped background goroutines cannot be recovered by Go and do
-not produce this local report.
+Crash reports are never uploaded automatically. The upstream reporting service,
+the `reasonix report` command, and CLI telemetry were removed; the local files
+stay under `<Reasonix home>/cli-crash-reports` for inspection or manual removal.
+Runtime fatal throws, operating-system kills, and panics in unwrapped background
+goroutines cannot be recovered by Go and do not produce this local report.
 
 ## Web frontend
 

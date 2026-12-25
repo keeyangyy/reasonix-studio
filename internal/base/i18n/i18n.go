@@ -734,27 +734,6 @@ type Messages struct {
 	UpgradeSuccessFmt          string // "Updated %s → %s"
 	UpgradeManagedFmt          string // package-manager-owned install: %s is the command to run
 
-	// `reasonix report` — local CLI crash review and explicit upload
-	ReportNoPending           string
-	ReportHeaderFmt           string
-	ReportCapturedFmt         string
-	ReportPreviewOnlyFmt      string
-	ReportSendPrompt          string
-	ReportKept                string
-	ReportDeletedFmt          string
-	ReportSentFmt             string
-	ReportConfigFailedFmt     string
-	ReportUploadFailedFmt     string
-	ReportSentDeleteFailedFmt string
-	ReportUsageBody           string
-
-	// First eligible interactive CLI telemetry consent.
-	CLITelemetryConsentNotice           string
-	CLITelemetryConsentPrompt           string
-	CLITelemetryConsentInvalid          string
-	CLITelemetryConsentSaveFailedFmt    string
-	CLITelemetryConsentCleanupFailedFmt string
-
 	// usage / help
 	UsageBody             string // full multi-line help text
 	StandaloneConsoleHint string
