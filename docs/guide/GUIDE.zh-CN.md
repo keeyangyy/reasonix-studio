@@ -259,21 +259,11 @@ session ID、精确 token/费用、Provider/model 名称、base URL 或环境变
 当未处理的 Go panic 到达 CLI 入口调用栈时，Reasonix 会把脱敏报告保存在
 `<Reasonix home>/cli-crash-reports`。最多保留 10 份，文件权限仅限当前用户读取。
 panic 原文绝不会被序列化；绝对源码路径会变成 `<path>/<file>.go:<line>`，函数参数会被
-移除，并且在本地保存和实际发送前都会再次清理密钥、token、邮箱及长标识符。
+移除，并在本地保存时清理密钥、token、邮箱及长标识符。
 
-崩溃报告绝不会自动上传。使用以下命令审阅和管理：
-
-```bash
-reasonix report                 # 预览最新报告；TTY 中询问后才发送
-reasonix report list            # 列出本地报告
-reasonix report show [ID]       # 仅预览，不发送
-reasonix report send [ID]       # 明确发送；成功后才删除本地副本
-reasonix report delete [ID]     # 不发送，直接删除
-```
-
-通过 pipe 或重定向运行 `reasonix report` 时只会预览，不会询问或发送。CLI telemetry
-设置不会自动发送或自动删除这些
-需要单独审阅的报告。Go 无法恢复 runtime fatal throw、操作系统强制终止，以及未包装
+崩溃报告绝不会自动上传。上游报告服务、`reasonix report` 命令与 CLI 统计均已移除；
+本地文件保留在 `<Reasonix home>/cli-crash-reports`，可自行查看或删除。
+Go 无法恢复 runtime fatal throw、操作系统强制终止，以及未包装
 后台 goroutine 中的 panic，因此这些情况不会生成本地报告。
 
 ## Web 前端

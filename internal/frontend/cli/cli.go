@@ -38,9 +38,8 @@ import (
 )
 
 var (
-	cliIsInteractive = isInteractive
-	runWebCommand    = runWeb
-	openBrowserURL   = openInBrowser
+	runWebCommand  = runWeb
+	openBrowserURL = openInBrowser
 )
 
 // Run is the CLI entry point; it returns a process exit code.
