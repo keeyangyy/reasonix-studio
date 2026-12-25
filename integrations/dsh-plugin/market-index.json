@@ -42,11 +42,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1792315829,
+          "publishTimestamp": 1798232567,
           "source": {
             "type": "git",
             "url": "https://github.com/esengine/DeepSeek-Reasonix",
-            "commit": "79430cf8cf978505a2a8f433e4dc29a6def5e3cf",
+            "commit": "269e6cda028e70e60ff400a7bcc1685d949a245e",
             "path": "integrations/dsh-plugin"
           },
           "engines": {
