@@ -160,6 +160,7 @@ func TestGenManifest(t *testing.T) {
 
 func TestGenManifestCanReuseStableNotesForStandaloneRC(t *testing.T) {
 	dir := testenv.TempDir(t)
+	t.Setenv("GITHUB_REPOSITORY", "esengine/DeepSeek-Reasonix")
 	if err := os.WriteFile(filepath.Join(dir, "Reasonix-linux-amd64.tar.gz"), []byte("rc"), 0o644); err != nil {
 		t.Fatal(err)
 	}
