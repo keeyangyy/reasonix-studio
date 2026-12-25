@@ -113,8 +113,6 @@ var mirroredWireTypesTail = []wireMirror{
 	{"internal/frontend/serve/balance.go", "walletLine", tsSessionFile, "WalletLine"},
 	{"internal/frontend/serve/balance.go", "walletBody", tsSessionFile, "WalletReading"},
 	// share
-	{"internal/frontend/serve/cloud_presence.go", "CloudControllerView", tsShareFile, "CloudDevice"},
-	{"internal/frontend/serve/device_share.go", "CloudShareOffer", tsShareFile, "CloudShareOffer"},
 	// shell
 	{"internal/session/control/shell.go", "ShellOption", tsShellFile, "ShellOption"},
 	{"internal/session/control/shell.go", "ShellSettings", tsShellFile, "ShellSettings"},

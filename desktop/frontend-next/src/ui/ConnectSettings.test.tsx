@@ -13,7 +13,7 @@ function draw(remote: boolean) {
   const port = new MockPort() as unknown as AgentPort;
   render(
     <>
-      <ConnectSettings port={port} networkPort={port} host="" hub={new MockHub()} onError={() => {}} remote={remote} />
+      <ConnectSettings networkPort={port} host="" hub={new MockHub()} onError={() => {}} remote={remote} />
     </>,
   );
 }

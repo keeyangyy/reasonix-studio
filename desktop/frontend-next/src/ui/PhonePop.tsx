@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { reason } from "../i18n/kernel";
 import type { HubPort } from "../port/hub";
-import type { CloudDevice, CloudRemoteStatus, PairedDevice } from "../port/share";
+import type { PairedDevice } from "../port/share";
 import { copyText } from "./CopyButton";
 import { useDismiss } from "./dismiss";
 import { clock, deviceLabel, type Share, useShare } from "./PhoneAccess";
@@ -23,12 +23,10 @@ export function PhonePop({ hub }: { hub: HubPort }) {
   // A failure in the card is said in the card, next to what failed.
   const [failure, setFailure] = useState("");
   const share = useShare(hub, useCallback((e: unknown) => setFailure(reason(e)), []));
-  const { refresh, newCode, newCloudCode } = share;
+  const { refresh, newCode } = share;
   const shareOpen = share.st?.open ?? false;
   const offerHeld = useRef(false);
   offerHeld.current = share.offer !== null;
-  const cloudOfferHeld = useRef(false);
-  cloudOfferHeld.current = share.cloudOffer !== null;
 
   // Opening the card is asking for a code, once per opening: after a phone
   // spends it, the next one is asked for by hand. Another surface may have shut
@@ -45,9 +43,7 @@ export function PhonePop({ hub }: { hub: HubPort }) {
       .then((now) => {
         if (!live || minted.current) return;
         minted.current = true;
-        if (now?.cloudRemote?.online && !cloudOfferHeld.current) {
-          void newCloudCode();
-        } else if (now?.open && !(offerHeld.current && now.offerExpires)) {
+        if (now?.open && !(offerHeld.current && now.offerExpires)) {
           void newCode();
         }
       })
@@ -55,13 +51,12 @@ export function PhonePop({ hub }: { hub: HubPort }) {
     return () => {
       live = false;
     };
-  }, [open, refresh, newCode, newCloudCode]);
+  }, [open, refresh, newCode]);
 
   const localNote = usePresenceNote(share.st?.devices, open);
-  const cloudNote = useCloudPresenceNote(share.st?.cloudDevices, open);
 
   if (!share.st) return null;
-  const online = share.st.devices.filter((d) => d.online).length + share.st.cloudDevices.length;
+  const online = share.st.devices.filter((d) => d.online).length;
   return (
     <div className="phonepop" ref={box}>
       <TooltipButton
@@ -78,7 +73,7 @@ export function PhonePop({ hub }: { hub: HubPort }) {
         {online > 0 && <b className="pc-count">{online}</b>}
       </TooltipButton>
       {open && <PhoneCard share={share} failure={failure} />}
-      {(cloudNote || localNote) && <div className="pc-note-pop" role="status">{cloudNote || localNote}</div>}
+      {localNote && <div className="pc-note-pop" role="status">{localNote}</div>}
     </div>
   );
 }
@@ -97,27 +92,6 @@ export function presenceNote(prev: PairedDevice[], next: PairedDevice[]): string
     if (!next.some((d) => d.id === p.id)) said = t("remote.device_n_disconnected", { n: i + 1 });
   });
   return said;
-}
-
-export function cloudPresenceNote(prev: CloudDevice[], next: CloudDevice[]): string {
-  const connected = next.find((device) => !prev.some((was) => was.id === device.id));
-  if (connected) return t("remote.web_studio_connected");
-  const disconnected = prev.find((device) => !next.some((now) => now.id === device.id));
-  return disconnected ? t("remote.web_studio_disconnected") : "";
-}
-
-function cloudRemoteNote(status: CloudRemoteStatus | undefined): string {
-  if (status?.online) {
-    return t("remote.internet_access_requires_the_same");
-  }
-  switch (status?.reason) {
-    case "relay_unreachable":
-      return t("remote.the_relay_cannot_be_reached");
-    case "relay_refused":
-      return t("remote.the_relay_refused_this_devices");
-    default:
-      return t("remote.sign_in_to_reasonix_to");
-  }
 }
 
 /** A line under the button when a phone comes or goes, for as long as it takes
@@ -141,29 +115,10 @@ function usePresenceNote(devices: PairedDevice[] | undefined, open: boolean): st
   return open ? "" : note;
 }
 
-function useCloudPresenceNote(devices: CloudDevice[] | undefined, open: boolean): string {
-  const [note, setNote] = useState("");
-  const before = useRef<CloudDevice[] | null>(null);
-  const timer = useRef<number | null>(null);
-  useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
-  useEffect(() => {
-    if (!devices) return;
-    const prev = before.current;
-    before.current = devices;
-    if (!prev || open) return;
-    const said = cloudPresenceNote(prev, devices);
-    if (!said) return;
-    setNote(said);
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setNote(""), 3200);
-  }, [devices, open]);
-  return open ? "" : note;
-}
-
 /** The phones already connected, then the two ways a phone gets here: the
  *  same network, which has to be switched on, and the account-gated relay. */
 function PhoneCard({ share, failure }: { share: Share; failure: string }) {
-  const { st, ip, pick, offer, cloudOffer, busy, newCode, newCloudCode, toggle, revoke } = share;
+  const { st, ip, pick, offer, busy, newCode, toggle, revoke } = share;
   const [copied, setCopied] = useState(false);
   const [arming, setArming] = useState("");
   const arm = useRef<number | null>(null);
@@ -193,7 +148,7 @@ function PhoneCard({ share, failure }: { share: Share; failure: string }) {
     void revoke(id);
   };
 
-  const phones = st.cloudDevices.length + (st.open ? st.devices.filter((d) => d.online).length : 0);
+  const phones = st.open ? st.devices.filter((d) => d.online).length : 0;
   return (
     <div className="phonecard" role="dialog" aria-label={t("remote.device_access")}>
       <header>
@@ -205,27 +160,12 @@ function PhoneCard({ share, failure }: { share: Share; failure: string }) {
 
       {failure && <p className="pc-err" role="alert">{failure}</p>}
 
-      {(st.cloudDevices.length > 0 || (st.open && st.devices.length > 0)) && (
+      {st.open && st.devices.length > 0 && (
         <section className="pc-phones">
           <div className="pc-hd">
             <b>{t("remote.n_phones_connected", { n: phones })}</b>
           </div>
-          {st.cloudDevices.map((device) => (
-            <div className="pc-dev" key={device.id} data-online="">
-              <i aria-hidden="true" />
-              <span>{t("remote.device_n", { n: device.ordinal })}</span>
-              <small>{device.name} · {t("remote.from_anywhere")}</small>
-              <button
-                data-action={arming === device.id ? "share.revoke" : "share.ask-revoke"}
-                data-target={device.id}
-                data-armed={arming === device.id ? "" : undefined}
-                onClick={() => disconnect(device.id)}
-              >
-                {arming === device.id ? t("remote.disconnect_2") : t("remote.disconnect")}
-              </button>
-            </div>
-          ))}
-          {st.open && st.devices.map((d, i) => (
+          {st.devices.map((d, i) => (
             <div className="pc-dev" key={d.id} data-online={d.online ? "" : undefined}>
               <i aria-hidden="true" />
               <span title={d.name}>{deviceLabel(i)}</span>
@@ -291,37 +231,6 @@ function PhoneCard({ share, failure }: { share: Share; failure: string }) {
         {st.open && st.devices.length === 0 && <p className="pc-none">{t("remote.no_phone_connected_yet")}</p>}
       </section>
 
-      <section className="pc-route" data-on={st.cloudRemote?.online ? "" : undefined}>
-        <div className="pc-hd">
-          <span>
-            <b>{t("remote.from_anywhere")}</b>
-            <small>{t("remote.needs_signing_in")}</small>
-          </span>
-        </div>
-        {st.cloudRemote?.online ? (
-          <div className="pc-code" data-cloud="">
-            {cloudOffer ? (
-              <>
-                <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(cloudOffer.qr)}`} alt={t("remote.internet_connection_qr_code")} width={148} height={148} />
-                <span className="pc-side">
-                  <span className="pc-when">{t("remote.scan_with_your_phone_works")}</span>
-                  <span className="pc-acts">
-                    <button data-action="share.cloud-copy" onClick={() => void copy(cloudOffer.url)}>{copied ? t("common.copied") : t("remote.copy_link")}</button>
-                    <i aria-hidden="true" />
-                    <button data-action="share.cloud-offer" disabled={busy} onClick={() => void newCloudCode()}>{t("remote.refresh_qr_code")}</button>
-                  </span>
-                </span>
-              </>
-            ) : (
-              <button className="pc-mint" data-action="share.cloud-offer" disabled={busy} onClick={() => void newCloudCode()}>
-                {busy ? t("remote.creating_qr_code") : t("remote.show_internet_connection_qr_code")}
-              </button>
-            )}
-          </div>
-        ) : (
-          <p className="pc-note">{cloudRemoteNote(st.cloudRemote)}</p>
-        )}
-      </section>
     </div>
   );
 }

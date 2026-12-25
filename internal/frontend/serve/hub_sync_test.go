@@ -20,7 +20,6 @@ import (
 	"time"
 
 	"reasonix/internal/base/testenv"
-	"reasonix/internal/platform/remotecloud"
 )
 
 type treeReplay struct {
@@ -44,12 +43,15 @@ func TestTreeChangesReachBothClientsAndReplayAfterDisconnect(t *testing.T) {
 	cursor := hubGet[treeReplay](t, srv, "/tree/events/replay?lastEventId=0").Watermark
 	readPhone := func() []treeWorkspace {
 		t.Helper()
-		response, err := h.CloudDesktop(t.Context(), remotecloud.DesktopRequest{Method: http.MethodGet, Path: "/tree"}, "phone")
-		if err != nil || response.Status != http.StatusOK {
-			t.Fatalf("phone tree: %v, status %d", err, response.Status)
+		req := httptest.NewRequest(http.MethodGet, "http://localhost/tree", nil)
+		req = req.WithContext(withDeviceReach(req.Context(), "phone", 1))
+		w := httptest.NewRecorder()
+		h.Handler().ServeHTTP(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("phone tree: status %d: %s", w.Code, w.Body.String())
 		}
 		var tree []treeWorkspace
-		if err := json.Unmarshal(response.Body, &tree); err != nil {
+		if err := json.Unmarshal(w.Body.Bytes(), &tree); err != nil {
 			t.Fatal(err)
 		}
 		return tree
@@ -97,12 +99,15 @@ func TestTreeChangesReachBothClientsAndReplayAfterDisconnect(t *testing.T) {
 			t.Fatalf("%s tree: %+v", step.route, rows)
 		}
 	}
-	response, err := h.CloudDesktop(t.Context(), remotecloud.DesktopRequest{Method: http.MethodGet, Path: "/tree/events/replay?lastEventId=0"}, "phone")
-	if err != nil || response.Status != http.StatusOK {
-		t.Fatalf("phone reconnect replay: %v, %d", err, response.Status)
+	replayReq := httptest.NewRequest(http.MethodGet, "http://localhost/tree/events/replay?lastEventId=0", nil)
+	replayReq = replayReq.WithContext(withDeviceReach(replayReq.Context(), "phone", 1))
+	replayW := httptest.NewRecorder()
+	h.Handler().ServeHTTP(replayW, replayReq)
+	if replayW.Code != http.StatusOK {
+		t.Fatalf("phone reconnect replay: status %d", replayW.Code)
 	}
 	var replay treeReplay
-	if err := json.Unmarshal(response.Body, &replay); err != nil {
+	if err := json.Unmarshal(replayW.Body.Bytes(), &replay); err != nil {
 		t.Fatal(err)
 	}
 	if replay.Watermark != cursor || len(replay.Frames) < 5 {
