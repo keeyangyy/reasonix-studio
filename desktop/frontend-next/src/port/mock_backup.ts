@@ -1,7 +1,7 @@
 import { MockTheme } from "./mock_theme";
-import type { BackupApplyResult, BackupCatalog, BackupCategory, BackupCreated, BackupCreateRequest, BackupEntry, BackupFileCatalog, BackupFileExport, BackupPlan } from "./backup";
+import type { BackupApplyResult, BackupCategory, BackupFileCatalog, BackupFileExport, BackupPlan } from "./backup";
 
-const CATEGORIES: BackupCatalog["categories"] = [
+const CATEGORIES: BackupFileCatalog["categories"] = [
   { id: "settings", defaultOn: true, consent: false },
   { id: "extensions", defaultOn: true, consent: false },
   { id: "memory", defaultOn: true, consent: false },
@@ -12,26 +12,15 @@ const CATEGORIES: BackupCatalog["categories"] = [
 // The fixture keeps what it was handed in memory, so the settings section can
 // be driven end to end with no account service behind it.
 export class MockBackup extends MockTheme {
-  private backupList: BackupEntry[] = [];
-
-  async backups(): Promise<BackupCatalog> {
-    return { categories: CATEGORIES, backups: this.backupList, limits: { maxCount: 10, maxBytes: 4 << 20 }, minPassphrase: 10 };
+  async backupFileCatalog(): Promise<BackupFileCatalog> {
+    return { categories: CATEGORIES, minPassphrase: 10 };
   }
 
-  async createBackup(req: BackupCreateRequest): Promise<BackupCreated> {
-    const backup: BackupEntry = {
-      id: "b" + (this.backupList.length + 1), label: req.label, format: 1, appVersion: "demo",
-      platform: "darwin/arm64", categories: req.categories, ciphertextBytes: 18432, createdAt: new Date().toISOString(),
-    };
-    this.backupList = [backup, ...this.backupList];
-    return { backup };
+  async exportBackupFile(_categories: BackupCategory[], _passphrase: string): Promise<BackupFileExport> {
+    return { name: "reasonix-config-demo.rxcb", file: "UlhDQgAAAA==" };
   }
 
-  async deleteBackup(id: string): Promise<void> {
-    this.backupList = this.backupList.filter((b) => b.id !== id);
-  }
-
-  async previewBackup(): Promise<BackupPlan> {
+  private previewPlan(): BackupPlan {
     return {
       planId: "demo", createdAt: new Date().toISOString(), platform: "darwin/arm64", samePlatform: true,
       categories: ["settings", "automation"],
@@ -43,20 +32,8 @@ export class MockBackup extends MockTheme {
     };
   }
 
-  async applyBackup(_planId: string, items: string[]): Promise<BackupApplyResult> {
-    return { applied: items };
-  }
-
-  async backupFileCatalog(): Promise<BackupFileCatalog> {
-    return { categories: CATEGORIES, minPassphrase: 10 };
-  }
-
-  async exportBackupFile(_categories: BackupCategory[], _passphrase: string): Promise<BackupFileExport> {
-    return { name: "reasonix-config-demo.rxcb", file: "UlhDQgAAAA==" };
-  }
-
   async previewBackupFile(_file: string, _passphrase: string): Promise<BackupPlan> {
-    return this.previewBackup();
+    return this.previewPlan();
   }
 
   async applyBackupFile(_planId: string, items: string[], _consented: string[]): Promise<BackupApplyResult> {

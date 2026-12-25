@@ -2779,7 +2779,7 @@ button, input, textarea { font-size: var(--fs-ui); }
   background: color-mix(in srgb, var(--page) 82%, var(--float)) !important;
   scrollbar-color: color-mix(in srgb, var(--muted) 34%, transparent) transparent;
 }
-.grp:not(.ext-md-list .grp, [data-setting="market"]),
+.grp:not(.ext-md-list .grp),
 .advset,
 .setting {
   background: color-mix(in srgb, var(--float) 90%, var(--surface)) !important;
@@ -2788,9 +2788,9 @@ button, input, textarea { font-size: var(--fs-ui); }
 }
 .grp { border: 1px solid var(--hair); }
 @media (hover: hover) {
-  .grp:hover:not(.ext-md-list .grp, [data-setting="market"]) { background: color-mix(in srgb, var(--float) 84%, var(--surface)) !important; }
+  .grp:hover:not(.ext-md-list .grp) { background: color-mix(in srgb, var(--float) 84%, var(--surface)) !important; }
 }
-.grp:focus-within:not(.ext-md-list .grp, [data-setting="market"]) {
+.grp:focus-within:not(.ext-md-list .grp) {
   background: color-mix(in srgb, var(--float) 94%, var(--accent-wash)) !important;
 }
 .advset:not(.appearance-advanced) > .grp { background: transparent !important; box-shadow: none; }
@@ -2965,7 +2965,7 @@ button, input, textarea { font-size: var(--fs-ui); }
   .run-analysis { --ra-columns: 26px minmax(100px, 1fr); }
   .run-round-copy { display: none; }
 }
-:root[data-theme="light"] .grp:not(.ext-md-list .grp, [data-setting="market"]),
+:root[data-theme="light"] .grp:not(.ext-md-list .grp),
 :root[data-theme="light"] .advset,
 :root[data-theme="light"] .setting {
   background: color-mix(in srgb, var(--float) 96%, var(--surface)) !important;
@@ -2985,13 +2985,13 @@ button, input, textarea { font-size: var(--fs-ui); }
 :root[data-theme="dark"] .prefs-nav {
   background: color-mix(in srgb, var(--page) 84%, var(--surface)) !important;
 }
-:root[data-theme="dark"] .grp:not(.ext-md-list .grp, [data-setting="market"]),
+:root[data-theme="dark"] .grp:not(.ext-md-list .grp),
 :root[data-theme="dark"] .setting,
 :root[data-theme="dark"] .addp {
   background: color-mix(in srgb, var(--raised) 90%, var(--surface)) !important;
   border-color: var(--hair) !important;
 }
-:root[data-theme="dark"] .grp:focus-within:not(.ext-md-list .grp, [data-setting="market"]) {
+:root[data-theme="dark"] .grp:focus-within:not(.ext-md-list .grp) {
   background: color-mix(in srgb, var(--raised) 94%, var(--accent-wash)) !important;
 }
 

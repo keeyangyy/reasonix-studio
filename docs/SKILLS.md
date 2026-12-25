@@ -13,7 +13,7 @@ is the playbook. Skills written for other agents work unchanged.
 
 To write and verify a skill from an empty directory, follow the
 [community author guide](MARKET_AUTHOR_GUIDE.md). It also shows how to package
-a skill and submit a fixed version for review.
+a skill for local installation.
 
 ## Where skills are found
 

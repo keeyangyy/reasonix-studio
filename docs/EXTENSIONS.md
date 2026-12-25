@@ -12,7 +12,7 @@ rewrite input, intercept tool calls, replace the system prompt, contribute
 streaming model providers, publish structured UI, and ship prompts and
 themes — using a stable, versioned contract.
 
-For local validation and the Studio publication workflow, see the
+For local validation, see the
 [community author guide](MARKET_AUTHOR_GUIDE.md).
 
 Two kinds of plugin capabilities exist:

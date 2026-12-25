@@ -7,6 +7,8 @@ reviewed: 2026-09-29
 
 # Publish a community capability
 
+> **Removed (2026-12):** Studio's community market (publish, review, vote and install) has been removed. The local packaging and validation commands below remain valid; the market submission and publishing steps no longer apply.
+
 ## Purpose
 
 This guide takes an author from a local skill or plugin to a tested submission in Studio's community market. A submitted package is a request for review, not an endorsement. Reviewers must pin the content of a version before the public market can install it.

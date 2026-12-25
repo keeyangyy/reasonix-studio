@@ -4,7 +4,6 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import "./testkit";
 import { AddPlugin, Candidate } from "./AddPlugin";
-import { PlanConfirm } from "./MarketConfirm";
 import { MockPort } from "../port/mock";
 import { boot, STORAGE } from "../i18n";
 import type { AgentPort, PluginAction, PluginPlan } from "../port/port";
@@ -38,7 +37,6 @@ it.each([
   const port = new MockPort() as unknown as AgentPort;
   const preview = vi.spyOn(port, "planPlugin").mockResolvedValue(plan);
   const install = vi.spyOn(port, "installPlugin").mockResolvedValue({ ...plan, applied: true, status: "done" });
-  const publish = vi.spyOn(port, "publishMarket");
   const onInstalled = vi.fn();
   render(<AddPlugin port={port} source={source} updating={updating ? { name: "review-kit", source, version: "1.0.0", root: "/plugins/review-kit", enabled: true } : undefined} onClose={() => {}} onInstalled={onInstalled} />);
   if (!updating) await user.click(screen.getByRole("button", { name: lang === "zh" ? "查看内容" : "See what it is" }));
@@ -48,33 +46,11 @@ it.each([
   await waitFor(() => expect(write).toHaveBeenCalledExactlyOnceWith(commit));
   expect(screen.getByText(lang === "zh" ? "已复制" : "Copied")).toBeTruthy();
   expect(install).not.toHaveBeenCalled();
-  expect(publish).not.toHaveBeenCalled();
   expect(preview).toHaveBeenCalledExactlyOnceWith({ source, name: updating ? "review-kit" : undefined, replace: updating, planId: undefined });
   await user.click(screen.getByRole("button", { name: lang === "zh" ? (updating ? "更新" : "安装") : (updating ? "Update" : "Install") }));
   await screen.findByRole("button", { name: lang === "zh" ? "完成" : "Done" });
   expect(install).toHaveBeenCalledExactlyOnceWith({ source, name: updating ? "review-kit" : undefined, replace: updating, planId: plan.planId });
   expect(onInstalled).toHaveBeenCalledTimes(1);
-});
-
-it.each([
-  ["zh", false], ["en", false], ["zh", true], ["en", true],
-])("copies the same producer value in the %s market confirmation (own=%s)", async (lang, own) => {
-  localStorage.setItem(STORAGE, lang);
-  boot();
-  const user = userEvent.setup();
-  const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
-  const onInstall = vi.fn();
-  const onCancel = vi.fn();
-  render(<PlanConfirm slug="demo/review-kit" plan={{ ...plan, slug: "demo/review-kit", version: "2.0.0", unreviewed: own, contentDigest: "preview-digest" }} own={own} busy={false} error="" onInstall={onInstall} onCancel={onCancel} />);
-  expect(screen.getByText(lang === "zh" ? "已解析提交" : "Resolved commit")).toBeTruthy();
-  expect(screen.getByText(commit).textContent).toBe(commit);
-  await user.click(screen.getByRole("button", { name: lang === "zh" ? "复制提交号" : "Copy commit" }));
-  await waitFor(() => expect(write).toHaveBeenCalledExactlyOnceWith(commit));
-  expect(onInstall).not.toHaveBeenCalled();
-  expect(onCancel).not.toHaveBeenCalled();
-  if (own) expect(screen.getByText(lang === "zh" ? "未审核 · 仅你可见" : "Unreviewed · visible only to you")).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: lang === "zh" ? "安装" : "Install" }));
-  expect(onInstall).toHaveBeenCalledTimes(1);
 });
 
 it.each([undefined, ""])("does not invent a resolved commit for a local or older response (%s)", (value) => {

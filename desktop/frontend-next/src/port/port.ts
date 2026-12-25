@@ -13,7 +13,7 @@ export type { DeliveryFault };
 export type { Attachment, DroppedRef, KeptText };
 import type { AccountState, AccountUser, DeviceGrant } from "./account";
 import type { Adjudications } from "./adjudication";
-import type { BackupApplyResult, BackupCatalog, BackupCategory, BackupCreated, BackupCreateRequest, BackupFileCatalog, BackupFileExport, BackupPlan } from "./backup";
+import type { BackupApplyResult, BackupCategory, BackupFileCatalog, BackupFileExport, BackupPlan } from "./backup";
 export type * from "./backup";
 export type { AdjudicationEntry, AdjudicationState, Adjudications } from "./adjudication";
 import type { HookCatalog, HookDryRun, HookEntry, HookEventInfo, HookSource } from "./hook";
@@ -44,7 +44,6 @@ export type { AccountState, AccountUser, ApprovalDefault, ApprovalMode, Approval
 
 import type { ExecutionGraphRead, TrajectoryRead, WireEvent } from "./wire";
 import type { PluginExport, PluginInstallRequest, PluginPackage, PluginPlan } from "./plugin";
-import type { MarketDetail, MarketList, MarketOwnRequest, MarketPackage, MarketPlan, MarketPublished, MarketQuery, MarketRequest, MarketSubmission, MarketVote } from "./market";
 import type { Appearance, SceneFolder, ThemeImport, ThemePack } from "./look";
 import type { AskTimeoutSettings, ModStatus, ModsSettings, ModsSettingsEdit, SessionRefSettings, AutoArchiveSettings, ChangedFilesSettings, FeedbackLevelNotices, FoldWorkSettings, TurnNarrationSettings, ObservabilityPatch, ObservabilitySettings, WebAccessPatch, WebAccessSettings, SearxngProbe, BrowserToolsSettings, SubagentClaimsSettings, WriteLeaseSettings, PlanApprovalSettings, DefaultModeSettings, ToolSettings, PeerReceipt, PeersState, PeersSettings, PeersSettingsEdit, PeerRemember, ConfigProblem, ConfigRepair, DisplayCurrencyMode, DisplayCurrencySettings, PermissionLists, PermissionRules, ProgressWatchSettings, SandboxSettings, WorkspaceRoots, ChangedSettings } from "./boundary";
 import type { ScheduleBoard, ScheduleDraft, SchedulePreview, ScheduleResultView, ScheduleView } from "./schedule";
@@ -56,7 +55,6 @@ import type { FeedbackBoard, FeedbackBoardMe, FeedbackEnv, FeedbackImage, Feedba
 import type { PersonaDraft, PersonaSettings, PresentFilesSettings } from "./boundary";
 export type * from "./plugin";
 export type * from "./schedule";
-export type * from "./market";
 export type * from "./feedback";
 
 // GET /mcp. One external tool provider. state is ready | connecting | failed |
@@ -222,24 +220,6 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   // it on the way. Installing is the same door: a folder, a link, or this
   // archive unpacked — there is no separate import.
   exportPlugin(name: string): Promise<PluginExport>;
-  // The community market: a source like a pasted address, not a trust root.
-  // Install is the same plan-then-apply pair, pinned to the reviewed digest.
-  marketList(q: MarketQuery): Promise<MarketList>;
-  marketDetail(slug: string, opts?: { refresh?: boolean }): Promise<MarketDetail>;
-  planMarket(req: MarketRequest): Promise<MarketPlan>;
-  installMarket(req: MarketRequest): Promise<MarketPlan>;
-  // Publishing spends the account session; both refuse when signed out.
-  publishMarket(sub: MarketSubmission): Promise<MarketPublished>;
-  myMarket(): Promise<MarketPackage[]>;
-  // The account's own package in any state, installed against the digest its
-  // own preview showed; the kernel reads the package from the registry as the
-  // account, never from what the window sends.
-  planOwnMarket(req: MarketOwnRequest): Promise<MarketPlan>;
-  installOwnMarket(req: MarketOwnRequest): Promise<MarketPlan>;
-  submitMarket(slug: string): Promise<MarketPackage>;
-  marketMyVote(slug: string): Promise<MarketVote>;
-  // value 0 withdraws. The kernel sends the account token to the registry.
-  voteMarket(slug: string, value: -1 | 0 | 1): Promise<MarketVote>;
   // Text the window assembled, put on disk. Returns where it went, or null when
   // the host handled it without a path to report (a browser download).
   saveText(name: string, content: string): Promise<string | null>;
@@ -475,12 +455,6 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   accountLogin(): Promise<DeviceGrant>;
   accountPoll(deviceCode: string): Promise<{ status: "pending" | "complete"; slowDown?: boolean }>;
   accountLogout(): Promise<void>;
-  // Backups exist only for a signed-in account; every call refuses otherwise.
-  backups(): Promise<BackupCatalog>;
-  createBackup(req: BackupCreateRequest): Promise<BackupCreated>;
-  deleteBackup(id: string): Promise<void>;
-  previewBackup(id: string, passphrase: string): Promise<BackupPlan>;
-  applyBackup(planId: string, items: string[], consented: string[]): Promise<BackupApplyResult>;
   // A read-only question beside the session: its own conversation, never the
   // main transcript, billed to the session and gone when closed.
   openSide(): Promise<string>;
