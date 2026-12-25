@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { boot as bootLang, t } from "./i18n";
 import { reason } from "./i18n/kernel";
@@ -13,66 +13,12 @@ import { install as installFileDrop } from "./ui/filedrop";
 import { host } from "./port/host";
 import { play } from "./boot/intro";
 import { settled } from "./boot/gate";
-import { failureView, type FailureView } from "./port/cloud_failure";
-import { RemoteLinkError } from "./port/cloud_link";
-import { RemoteNotice } from "./ui/RemoteNotice";
-import { useStalePage } from "./ui/stale_page";
-import { onRemoteConnectionEnded, remoteConnectionEnded, openRemoteHome, remoteHub, signInAgain, type RemoteEnd } from "./port/cloud_remote";
-
-const failureAction = (view: FailureView) => (view.action === "home" ? openRemoteHome : () => location.reload());
-const failureLabel = (view: FailureView) => (view.action === "home" ? t("app.open_reasonix_io") : t("app.reconnect"));
-
-function RemoteAwareApp({ hub, remote }: { hub: HubPort; remote: string | null }) {
-  const [ended, setEnded] = useState<RemoteEnd | null>(() => (remote ? remoteConnectionEnded() : null));
-  useEffect(() => {
-    if (!remote) return;
-    return onRemoteConnectionEnded(setEnded);
-  }, [remote]);
-  const stale = useStalePage(!!remote);
-  const reauth = ended?.kind === "reauth";
-  const specific = !reauth && ended?.failure ? failureView(ended.failure) : null;
-  return (
-    <>
-      <App hub={hub} />
-      {stale && !ended && (
-        <RemoteNotice
-          title={t("app.this_page_is_not_the")}
-          body={t("app.it_is_an_older_build")}
-          action={t("app.refresh_page")}
-          info
-          onAction={() => location.reload()}
-        />
-      )}
-      {ended && remote && (
-        <RemoteNotice
-          title={reauth ? t("app.sign_in_again") : specific?.title ?? t("app.remote_connection_ended")}
-          body={reauth
-            ? t("app.for_security_remote_control_asks")
-            : specific?.body ?? t("app.this_computer_has_stopped_web")}
-          action={reauth ? t("app.sign_in") : specific ? failureLabel(specific) : t("app.reconnect")}
-          waitS={specific?.waitS}
-          retryWhenOnline={specific?.retryWhenOnline}
-          onAction={reauth ? () => void signInAgain(remote) : specific ? failureAction(specific) : () => location.reload()}
-        />
-      )}
-    </>
-  );
-}
 
 // The dev proxy only exists when REASONIX_SERVE was set at vite start; probing
 // /runtimes decides which port to boot on, so neither mode needs a build flag.
 // Without the proxy vite answers it with the SPA shell at 200, so the content
 // type — not res.ok — is what says a kernel is really there.
 async function pick(): Promise<HubPort> {
-  const remoteDevice = new URLSearchParams(location.search).get("device")?.trim();
-  if (remoteDevice) return remoteHub(remoteDevice);
-  // The hosted web build has no kernel behind its origin; without a device it
-  // can only send the visitor to pick one.
-  const remoteHome = import.meta.env.VITE_REMOTE_HOME;
-  if (remoteHome) {
-    location.replace(remoteHome);
-    return new Promise<never>(() => {});
-  }
   try {
     // The hub's own list rather than a pane's /status: it answers with every
     // pane closed, which is when a reload has to find the kernel again.
@@ -161,7 +107,7 @@ pick().then(
     try { localStorage.removeItem("rx-flow-w"); } catch { /* storage is a convenience */ }
     root.render(
       <StrictMode>
-        <RemoteAwareApp hub={hub} remote={new URLSearchParams(location.search).get("device")?.trim() || null} />
+        <App hub={hub} />
       </StrictMode>,
     );
     intro.progress(2);
@@ -169,21 +115,13 @@ pick().then(
     arrive(settled);
   },
   (e: unknown) => {
-    const failure = e instanceof RemoteLinkError && e.failure ? failureView(e.failure) : null;
-    root.render(failure ? (
-      <div className="app" data-run="idle">
-        <RemoteNotice
-          title={failure.title} body={failure.body} action={failureLabel(failure)} waitS={failure.waitS}
-          retryWhenOnline={failure.retryWhenOnline} onAction={failureAction(failure)}
-        />
-      </div>
-    ) : (
+    root.render(
       <div className="app" data-run="idle">
         <div className="errbar" role="alert">
           <span>{reason(e)}</span>
         </div>
-      </div>
-    ));
+      </div>,
+    );
     // The failure is the one thing that must not stay behind the boot screen.
     arrive(Promise.resolve());
   },

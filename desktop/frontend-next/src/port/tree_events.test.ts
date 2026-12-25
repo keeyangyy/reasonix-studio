@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { watchTree } from "./tree_events";
-import { RemoteEventSource } from "./cloud_remote";
 
 class Source {
  static all: Source[]=[];
@@ -43,24 +42,4 @@ it("resumes a silent connection from the last invalidation cursor",()=>{
  Source.all[1].send({kind:"stream_watermark",seq:12});
  expect(refresh).toHaveBeenCalledTimes(1);
  stop();
-});
-
-it("uses the existing remote replay transport without reading the tree on unchanged watermarks", async () => {
-  vi.useFakeTimers();
-  vi.stubGlobal("EventSource", RemoteEventSource);
-  const fetch = vi.spyOn(globalThis, "fetch")
-    .mockImplementation(async () => new Response(JSON.stringify({ frames: [], complete: true, watermark: 5 })))
-    .mockResolvedValueOnce(new Response(JSON.stringify({ frames: [], complete: true, watermark: 4 })))
-    .mockResolvedValueOnce(new Response(JSON.stringify({ frames: [{ kind: "notice", code: "session_tree_changed", seq: 5 }], complete: true, watermark: 5 })));
-  const refresh = vi.fn();
-  const stop = watchTree(refresh);
-  await vi.advanceTimersByTimeAsync(0);
-  expect(fetch.mock.calls[0][0]).toBe(`/tree/events/replay?lastEventId=${Number.MAX_SAFE_INTEGER}`);
-  expect(refresh).toHaveBeenCalledTimes(1);
-  await vi.advanceTimersByTimeAsync(1500);
-  expect(fetch.mock.calls[1][0]).toBe("/tree/events/replay?lastEventId=4");
-  expect(refresh).toHaveBeenCalledTimes(2);
-  await vi.advanceTimersByTimeAsync(1500);
-  expect(refresh).toHaveBeenCalledTimes(2);
-  stop();
 });

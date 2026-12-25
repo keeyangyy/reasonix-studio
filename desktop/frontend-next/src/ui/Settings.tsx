@@ -551,7 +551,7 @@ export function Settings({ hub, onError, port, networkPort, localWorkspacePort, 
             </>
           )}
           {at === "network" && (
-            <ConnectSettings port={port} networkPort={networkPort ?? port} host={networkHost ?? ""} hub={hub} onError={onError} remote={shown("remote")} />
+            <ConnectSettings networkPort={networkPort ?? port} host={networkHost ?? ""} hub={hub} onError={onError} remote={shown("remote")} />
           )}
 
           {at === "about" && <AboutSettings port={port} homePort={homePort} />}

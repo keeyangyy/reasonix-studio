@@ -162,31 +162,3 @@ func putPrefs(t *testing.T, srv *httptest.Server, body string) NotifyPrefs {
 	}
 	return got
 }
-
-func TestPhoneNotificationsAreOffUntilEachSwitchIsTurnedOnAndSurviveAnOlderPage(t *testing.T) {
-	srv, h := notifyServer(t, &sentLog{})
-	if got := h.NotifyPrefs().Phone; got != (PhoneNotifyPrefs{}) {
-		t.Fatalf("phone switches on by default: %+v", got)
-	}
-	got := putPrefs(t, srv, `{"enabled":false,"phone":{"enabled":true,"approval":true,"input":false,"error":true}}`)
-	if want := (PhoneNotifyPrefs{Enabled: true, Approval: true, Error: true}); got.Phone != want {
-		t.Fatalf("phone = %+v, want %+v", got.Phone, want)
-	}
-	cfg := config.LoadForEdit(config.UserConfigPath()).Notifications.Phone
-	if !cfg.Enabled || !cfg.Approval || cfg.Input || !cfg.Error {
-		t.Fatalf("the durable setting = %+v", cfg)
-	}
-	// A page from before the switches existed sends none of them: they stay.
-	got = putPrefs(t, srv, `{"enabled":true,"turnDone":true}`)
-	if want := (PhoneNotifyPrefs{Enabled: true, Approval: true, Error: true}); got.Phone != want || !got.Enabled {
-		t.Fatalf("after an older page wrote: phone = %+v enabled = %v", got.Phone, got.Enabled)
-	}
-	// Turning the master switch off is a write like any other.
-	got = putPrefs(t, srv, `{"phone":{"enabled":false,"approval":true,"input":false,"error":true}}`)
-	if got.Phone.Enabled {
-		t.Fatalf("the master switch did not turn off: %+v", got.Phone)
-	}
-	if live := h.opts.Notifications.Load().Phone; live != (config.PhoneNotificationsConfig{Approval: true, Error: true}) {
-		t.Fatalf("the running sinks were given %+v, want the setting just written", live)
-	}
-}

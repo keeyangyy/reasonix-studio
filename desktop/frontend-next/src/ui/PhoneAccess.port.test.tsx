@@ -10,7 +10,7 @@ import type { ShareStatus } from "../port/share";
 afterEach(cleanup);
 
 const base: ShareStatus = {
-  open: false, addresses: [{ ip: "10.0.0.2", interface: "en0", kind: "lan" }], devices: [], cloudDevices: [],
+  open: false, addresses: [{ ip: "10.0.0.2", interface: "en0", kind: "lan" }], devices: [],
 };
 
 function rig(initial: ShareStatus) {
