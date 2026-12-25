@@ -92,8 +92,8 @@ jq -e \
 	(.html_url == ("https://github.com/" + $repository + "/releases/tag/" + $tag)) and
 	(if $legacy
 		then (.release_notes_url == null or
-			.release_notes_url == ("https://reasonix.io/changelog/" + $notes_tag + "/"))
-		else (.release_notes_url == ("https://reasonix.io/changelog/" + $notes_tag + "/"))
+			.release_notes_url == ("https://github.com/" + $repository + "/releases/tag/" + $notes_tag))
+		else (.release_notes_url == ("https://github.com/" + $repository + "/releases/tag/" + $notes_tag))
 	end) and
 	(.assets | type == "array") and
 	(.assets | length == ($required | length)) and

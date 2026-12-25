@@ -218,41 +218,7 @@ bash allowlist 或信任提示。Plan 与常规模式使用相同的 Permissions
 
 ### CLI 上报统计
 
-> 项目已停止维护。最后一个版本不再发送任何 ping、计数或报告，
-> `reasonix report send` 会被拒绝；以下内容描述的是此前的行为。
-
-CLI 可以向 `https://crash.reasonix.io` 发送每日最多一次的匿名活跃安装 ping，
-以及有界、完全不含内容的事件计数。使用以下用户全局命令配置：
-
-```bash
-reasonix config telemetry          # 查看当前生效模式
-reasonix config telemetry auto     # 默认：仅本机交互式 TTY
-reasonix config telemetry on       # 也允许本机 headless `reasonix run`
-reasonix config telemetry off      # 关闭并删除待发送计数文件
-```
-
-正式版 CLI 第一次在符合条件的交互式终端启动时，会先明确说明数据边界，并在任何
-telemetry 请求之前只询问一次。提示为 `[Y/n]`：直接回车、输入 `y` 或 `yes` 会保存为
-`auto`；输入 `n` 或 `no` 会保存为 `off` 并删除待发送计数。选择保存后不再提示，允许的
-后续上报保持静默。如果偏好设置保存失败，则不会上传任何内容。
-
-在 CI、开发构建中始终关闭；设置 `DO_NOT_TRACK` 或
-`REASONIX_TELEMETRY=0` 也会关闭。`auto` 模式下，重定向、pipe 或其他非交互会话
-不会上报。尚未保存选择时，这些不符合条件的会话既不会提示，也不会上报。授权后的
-网络失败完全静默，不会改变 stdout、stderr 或进程退出码；未发送计数只会保存在有
-数量和时效上限的本地队列中，等待后续启动重试。
-
-ping 包含一个 CLI 专用的随机 128-bit 安装 ID、CLI 版本、OS、架构和 `cli` surface
-标记。这个 ID 与桌面端安装 ID 分离，不是账号、硬件、仓库或 session 标识。
-
-计数批次使用同一个 ID 做每日活跃安装去重，只包含固定 bucket，例如 CLI 模式、
-运行配置档、权限/会话模式、turn 延迟、finish reason、cache hit 区间、通用
-Provider/工具错误分类、compaction、恢复计数、每轮 token 量级区间、工作区写锁争用区间和归一化界面语言。
-
-不回答就关闭提示（输入结束、Ctrl+D）不会保存任何选择，也不会上传；下次启动会再问。
-
-Reasonix 绝不会上传 prompt、回答、reasoning、工具名/参数/输出、路径、仓库/分支、
-session ID、精确 token/费用、Provider/model 名称、base URL 或环境变量。
+CLI 上报统计已移除。CLI 不再发送 ping、计数或报告，`reasonix config telemetry` 命令也已不存在。
 
 ### CLI 崩溃报告
 
@@ -830,7 +796,6 @@ Studio 会在同一浏览器或桌面配置中记住侧边栏本机和远程项�
 | 普通文件的二进制流上传 | 每次请求默认 1 GiB 安全上限，可在用户配置中调整；仍受磁盘空间及上游传输限制。 |
 | 图片上传 | 每张 10 MiB，前端上传前和内核都会检查。 |
 | 兼容旧客户端的 JSON/Base64 附件接口 | 普通文件上限 25 MiB。 |
-| 加密云中继 | 每个请求体上限 16 MiB，超出时停止读取。这是中继限制，与原生路径引用、直连上传分开计算。 |
 
 在用户 `config.toml` 的 `[attachments]` 节中设置 `max_stream_bytes = 1073741824`，
 可指定普通文件上传的字节上限。
@@ -838,7 +803,7 @@ Studio 会在同一浏览器或桌面配置中记住侧边栏本机和远程项�
 - `0` 表示不限制，负值使用默认值。项目 `reasonix.toml` 无权修改该设置。
 - 超过上限一个字节也会被拒绝，并清理部分文件。
 - 类型化 `attachment.too_large` 响应包含 `limit_bytes` 和 `limit_source`（`default` 或 `user`）。
-- 用户配置语法损坏时，需先修复配置再上传。图片和中继限制独立生效。
+- 用户配置语法损坏时，需先修复配置再上传。图片限制独立生效。
 
 这些限制针对附件传输。引用的文件按需读取，完整文件字节不会自动全部放入模型输入。
 

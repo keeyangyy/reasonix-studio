@@ -53,11 +53,7 @@ fi
 
 expected_tag="desktop-${version}"
 github_base="https://github.com/esengine/DeepSeek-Reasonix/releases/download/${expected_tag}/"
-r2_base="https://dl.reasonix.io/${expected_tag}/"
-legacy_preview_base="https://dl.reasonix.io/desktop-preview/"
-if [ "$channel" = "legacy-preview" ] && [ "$asset_base" = "$legacy_preview_base" ]; then
-	:
-elif [ "$asset_base" != "$github_base" ] && [ "$asset_base" != "$r2_base" ]; then
+if [ "$asset_base" != "$github_base" ]; then
 	echo "invalid official Desktop asset base: $asset_base" >&2
 	exit 1
 fi
@@ -70,6 +66,7 @@ jq -e \
 	--arg version "$version" \
 	--arg notes_version "$notes_version" \
 	--arg base "$asset_base" \
+	--arg tag "$expected_tag" \
 	--argjson legacy "$legacy" '
 	def exact_keys($expected):
 		(type == "object") and ((keys | sort) == ($expected | sort));
@@ -82,10 +79,10 @@ jq -e \
 
 	(type == "object") and
 	(.version == $version) and
-	(.download_page == "https://reasonix.io/?download=desktop#start") and
+	(.download_page == ("https://github.com/esengine/DeepSeek-Reasonix/releases/tag/" + $tag)) and
 	(if $legacy
-		then (.release_notes_url == null or .release_notes_url == ("https://reasonix.io/changelog/" + $notes_version + "/"))
-		else (.release_notes_url == ("https://reasonix.io/changelog/" + $notes_version + "/"))
+		then (.release_notes_url == null or .release_notes_url == ("https://github.com/esengine/DeepSeek-Reasonix/releases/tag/desktop-" + $notes_version))
+		else (.release_notes_url == ("https://github.com/esengine/DeepSeek-Reasonix/releases/tag/desktop-" + $notes_version))
 	end) and
 	(.platforms | exact_keys([
 		"darwin-arm64",
