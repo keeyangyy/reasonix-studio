@@ -72,9 +72,9 @@ reasonix plugin install /absolute/path/to/my-palette --replace --dry-run
 reasonix plugin install /absolute/path/to/my-palette --replace --yes
 ```
 
-Use your package's manifest name in management commands. Share an immutable
-repository commit using the [community author guide](MARKET_AUTHOR_GUIDE.md)
-after checking the package and its licence; local installation does not publish it.
+Use your package's manifest name in management commands. For packaging
+conventions see the [community author guide](MARKET_AUTHOR_GUIDE.md) after
+checking the package and its licence; local installation does not publish it.
 
 ## Current token vocabulary
 

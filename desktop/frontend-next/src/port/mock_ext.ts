@@ -1,14 +1,14 @@
 import { download } from "./download";
 import { mockModPlan } from "./mock_mods";
 import { HttpError, type PluginExport, type PluginInstallRequest, type PluginPackage, type PluginPlan, type ScopeLayer, type SkillCatalog, type SkillEntry, type SkillUpdatePlan } from "./port";
-import { MockMarket } from "./mock_market";
+import { MockLook } from "./mock_look";
 import type { SideProgress } from "./side";
 
 // The extension half of the fixture: skills, and the packages that bring them.
 // MockPort extends this rather than holding one, so the class still satisfies
 // AgentPort in a single declaration and the settings pane's whole extension
 // tab can be developed with no Go process at all.
-export class MockExtensions extends MockMarket {
+export class MockExtensions extends MockLook {
   private skillList: SkillEntry[] = [
     {
       name: "review", slashName: "review", description: "复核这一轮改动，给出严重度分级",

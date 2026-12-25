@@ -3,16 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./testkit";
-import { accountBackupSource, BackupRestore } from "./BackupRestore";
+import { BackupRestore } from "./BackupRestore";
 import { MockPort } from "../port/mock";
-import type { AgentPort, BackupEntry, PluginPlan } from "../port/port";
+import type { AgentPort, PluginPlan } from "../port/port";
 
 afterEach(cleanup);
 
-const backup: BackupEntry = {
-  id: "plugins", label: "laptop", format: 1, appVersion: "2.20.5", platform: "darwin/arm64",
-  categories: ["extensions"], ciphertextBytes: 2048, createdAt: "2026-09-27T00:00:00Z",
-};
 const sources = { alpha: "/packages/alpha", beta: "/packages/beta" };
 
 function plan(name: keyof typeof sources): PluginPlan {
@@ -32,12 +28,17 @@ function deferred<T>() {
 
 async function setup() {
   const port = new MockPort() as unknown as AgentPort;
-  vi.spyOn(port, "applyBackup").mockResolvedValue({
+  vi.spyOn(port, "applyBackupFile").mockResolvedValue({
     applied: ["plugins"], plugins: Object.entries(sources).map(([name, source]) => ({ name, source })),
   });
   const preview = vi.spyOn(port, "planPlugin").mockImplementation(async ({ source }) => plan(source === sources.alpha ? "alpha" : "beta"));
   const install = vi.spyOn(port, "installPlugin").mockResolvedValue({ ...plan("alpha"), status: "done", applied: true, actions: [] });
-  render(<BackupRestore port={port} source={accountBackupSource(port, backup)} onClose={() => {}} />);
+  const source = {
+    name: "laptop",
+    preview: (passphrase: string) => port.previewBackupFile("sealed-envelope", passphrase),
+    apply: (planId: string, items: string[], consented: string[]) => port.applyBackupFile(planId, items, consented),
+  };
+  render(<BackupRestore port={port} source={source} onClose={() => {}} />);
   await userEvent.type(screen.getByLabelText("加密口令"), "local passphrase");
   await userEvent.click(screen.getByRole("button", { name: "预览差异" }));
   await userEvent.click(await screen.findByRole("button", { name: /恢复所选/ }));

@@ -378,11 +378,10 @@
 .usage .ucharts { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 @container prefsmain (max-width: 900px) { .usage .ucharts, .usage .utiles { grid-template-columns: minmax(0, 1fr); } }
 .prefs-sheet[data-solo="usage"] #set-usage > :is(.grp-hd, .hint, .apply) { display: none; }
-.grp[data-setting="market"], .grp[data-setting="market"]:hover { margin: 0; padding: 4px 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .mkt .mkt-list[data-rows] { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .mkt .mkt-list[data-rows] > .mkt-row { padding: 12px 2px; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; }
 .mkt .mkt-list[data-rows] .mkt-meta { overflow: visible; white-space: normal; }
-.ext-md-list .grp:focus-within, .grp[data-setting="market"]:focus-within { box-shadow: none; }
+.ext-md-list .grp:focus-within { box-shadow: none; }
 .rmtcands .rmtcand[data-all] { font-family: var(--ui); }
 .prefs-icon { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted); cursor: pointer; }
 .prefs-icon:hover:not(:disabled) { background: var(--overlay); color: var(--text); }

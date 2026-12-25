@@ -225,7 +225,6 @@ export const SETTINGS: Messages = {
   "settings.storage_hint": { zh: "会话、索引、缓存占了多少空间", en: "How much space sessions, indexes and caches take" },
 
   "settings.config_in_one_file": { zh: "把模型、扩展、记忆等配置加密导出成一个文件", en: "Export models, extensions and memory to one encrypted file" },
-  "settings.back_up_to_the_cloud": { zh: "登录后把配置备份到云端", en: "Back up your configuration to the cloud once signed in" },
   "settings.size_of_requests_sent": { zh: "发给模型服务商的请求有多大", en: "How large the requests sent to model providers are" },
   "settings.other_machines": { zh: "其他机器", en: "Other machines" },
   "settings.network_hint": { zh: "代理和网络诊断", en: "Proxy and network diagnostics" },

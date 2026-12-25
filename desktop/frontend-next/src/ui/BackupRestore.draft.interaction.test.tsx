@@ -4,18 +4,14 @@ import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./testkit";
-import { accountBackupSource, BackupRestore } from "./BackupRestore";
+import { BackupRestore } from "./BackupRestore";
 import { SsePort } from "../port/sse";
 import { boot, STORAGE } from "../i18n";
-import type { BackupEntry, BackupPlan } from "../port/port";
+import type { BackupPlan } from "../port/port";
 
-const entry: BackupEntry = {
-  id: "saved/backup", label: "laptop", format: 1, appVersion: "2.29.0", platform: "darwin/arm64",
-  categories: ["settings", "automation", "memory"], ciphertextBytes: 2048, createdAt: "2026-10-01T00:00:00Z",
-};
 const plan: BackupPlan = {
-  planId: "restore-ticket", createdAt: entry.createdAt, platform: entry.platform, samePlatform: true,
-  categories: entry.categories, items: [
+  planId: "restore-ticket", createdAt: "2026-10-01T00:00:00Z", platform: "darwin/arm64", samePlatform: true,
+  categories: ["settings", "automation", "memory"], items: [
     { id: "interface", category: "settings", kind: "interface", name: "Interface", status: "changed", recommended: true },
     { id: "hook:PreToolUse#1", category: "automation", kind: "hook", name: "PreToolUse#1", status: "new", consent: "executes", summary: "npx prettier --check .", recommended: false },
     { id: "memory:docs/REASONIX.md", category: "memory", kind: "memory", name: "REASONIX.md", status: "new", recommended: true },
@@ -36,22 +32,28 @@ function draw(strict: boolean, held: "preview" | "apply" = "preview") {
   localStorage.setItem(STORAGE, "zh");
   boot();
   const pending = deferred<Response>();
-  const previews: { passphrase: string }[] = [];
+  const previews: { file: string; passphrase: string }[] = [];
   const applies: { planId: string; items: string[]; consented: string[] }[] = [];
   vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(String(input)).pathname;
-    if (init?.method === "POST" && path === "/backups/saved%2Fbackup/preview") {
-      previews.push(JSON.parse(String(init.body)) as { passphrase: string });
+    if (init?.method === "POST" && path === "/backups/file/preview") {
+      previews.push(JSON.parse(String(init.body)) as { file: string; passphrase: string });
       return held === "preview" ? pending.promise : Promise.resolve(reply(plan));
     }
-    if (init?.method === "POST" && path === "/backups/apply") {
+    if (init?.method === "POST" && path === "/backups/file/apply") {
       applies.push(JSON.parse(String(init.body)) as typeof applies[number]);
       return pending.promise;
     }
     throw new Error(`Unexpected ${init?.method} ${path}`);
   }));
   const onClose = vi.fn();
-  const host = <BackupRestore port={new SsePort("http://kernel.example")} source={accountBackupSource(new SsePort("http://kernel.example"), entry)} onClose={onClose} />;
+  const port = new SsePort("http://kernel.example");
+  const source = {
+    name: "laptop",
+    preview: (passphrase: string) => port.previewBackupFile("sealed-envelope", passphrase),
+    apply: (planId: string, items: string[], consented: string[]) => port.applyBackupFile(planId, items, consented),
+  };
+  const host = <BackupRestore port={port} source={source} onClose={onClose} />;
   return { ...render(strict ? <StrictMode>{host}</StrictMode> : host), pending, previews, applies, onClose };
 }
 
@@ -91,7 +93,7 @@ afterEach(() => {
 it.each([false, true])("holds the passphrase until preview succeeds (StrictMode=%s)", async (strict) => {
   const { pending, previews } = draw(strict);
   await preview();
-  expect(previews).toEqual([{ passphrase: "a long passphrase" }]);
+  expect(previews).toEqual([{ file: "sealed-envelope", passphrase: "a long passphrase" }]);
   await userEvent.type(screen.getByLabelText("加密口令"), " not captured");
   const during = screen.getByLabelText<HTMLInputElement>("加密口令").value;
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "取消" }).disabled).toBe(false);
@@ -107,7 +109,7 @@ it.each([false, true])("holds the passphrase until preview succeeds (StrictMode=
 it.each([false, true])("preserves and unlocks the passphrase after preview refusal (StrictMode=%s)", async (strict) => {
   const { pending, previews } = draw(strict);
   await preview();
-  expect(previews).toEqual([{ passphrase: "a long passphrase" }]);
+  expect(previews).toEqual([{ file: "sealed-envelope", passphrase: "a long passphrase" }]);
   await userEvent.type(screen.getByLabelText("加密口令"), " not captured");
   await act(async () => pending.resolve(reply({ code: "backup.cloud_unavailable", error: "controlled cloud failure", params: { detail: "controlled cloud failure" } }, 502)));
   await screen.findByText("暂时连不上备份服务，稍后再试：controlled cloud failure");

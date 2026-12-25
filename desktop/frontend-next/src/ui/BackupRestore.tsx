@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { t } from "../i18n";
 import { reason } from "../i18n/kernel";
-import type { AgentPort, BackupApplyResult, BackupCategory, BackupEntry, BackupPlan, BackupPlanItem, BackupPluginRef } from "../port/port";
+import type { AgentPort, BackupApplyResult, BackupCategory, BackupPlan, BackupPlanItem, BackupPluginRef } from "../port/port";
 import { AddPlugin } from "./AddPlugin";
 import { StudioIcon } from "./StudioIcon";
 
@@ -12,6 +12,14 @@ export const CATEGORY_LABEL: Record<BackupCategory, string> = {
   memory: "data.long_term_memory",
   automation: "data.hooks_and_status_line_command",
   secrets: "data.api_keys",
+};
+
+export const CATEGORY_NOTE: Record<BackupCategory, string> = {
+  settings: "data.providers_default_model_presets_and",
+  extensions: "data.plugins_are_recorded_by_source",
+  memory: "data.user_level_instruction_files_and",
+  automation: "data.commands_that_run_on_this",
+  secrets: "data.off_by_default_when_ticked",
 };
 
 const STATUS_LABEL: Record<BackupPlanItem["status"], string> = {
@@ -50,7 +58,7 @@ function RestoreDialog({ title, onClose, footer, wide, children }: { title: stri
 // The preview is the kernel's: which rows need consent, and why, is decided
 // there and rechecked on apply. This panel only collects two separate answers
 // per row — take it, and (where asked) allow what it does.
-// Where a restore reads from: an account's backup or a file the person opened.
+// Where a restore reads from: a file the person opened.
 // The passphrase is asked for here either way, and apply goes to the route that
 // holds the plan the preview made.
 export interface RestoreSource {
@@ -59,14 +67,6 @@ export interface RestoreSource {
   apply: (planId: string, items: string[], consented: string[]) => Promise<BackupApplyResult>;
   // Which rows start ticked; the kernel's recommendation when absent.
   preselect?: (item: BackupPlanItem) => boolean;
-}
-
-export function accountBackupSource(port: AgentPort, backup: BackupEntry): RestoreSource {
-  return {
-    name: backup.label || t("data.untitled_backup"),
-    preview: (passphrase) => port.previewBackup(backup.id, passphrase),
-    apply: (planId, items, consented) => port.applyBackup(planId, items, consented),
-  };
 }
 
 export function BackupRestore({ port, source, onClose }: { port: AgentPort; source: RestoreSource; onClose: () => void }) {
