@@ -161,7 +161,6 @@ export const ACTIONS: UIAction[] = [
   { id: "transcript.fold-preset", kind: "view", target: "none", proof: "interaction" },
   { id: "transcript.fold-preview", kind: "view", target: "none", proof: "interaction" },
   { id: "transcript.thinking-preview", kind: "view", target: "none", proof: "interaction" },
-  { id: "chrome.account", kind: "navigation", target: "none", proof: "interaction" },
   { id: "metrics.details", kind: "view", target: "optional", proof: "interaction" },
   { id: "metrics.hide-amounts", kind: "view", target: "none", proof: "interaction" },
   { id: "session.menu", kind: "view", target: "entity", proof: "interaction" },
@@ -296,9 +295,6 @@ export const ACTIONS: UIAction[] = [
   //    return type says which.
   // Asking again for a read that was refused. Nothing changes on either side,
   // and the refusal that put the button on screen is what makes it worth one.
-  { id: "account.reload", kind: "repeatable", target: "none", proof: "interaction" },
-  { id: "account.sign-in", kind: "kernel-mutation", target: "none", proof: "interaction" },
-  { id: "account.sign-out", kind: "kernel-mutation", target: "none", proof: "interaction" },
   ...FEEDBACK_ACTIONS,
   ...WORKBENCH_ACTIONS,
   { id: "side.collapse", kind: "view", target: "none", proof: "interaction" },

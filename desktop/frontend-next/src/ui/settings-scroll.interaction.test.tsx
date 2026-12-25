@@ -15,12 +15,12 @@ function draw(at: string, port = new MockPort()) {
     theme="light" onTheme={() => {}} contrast="" onContrast={() => {}}
     weight="" onWeight={() => {}} look={{}} onLook={() => {}}
     reloadThemes={() => {}} onClose={() => {}} onChanged={() => {}}
-    onError={() => {}} at={at} account={null} accountUnread="" reloadAccount={() => {}}
+    onError={() => {}} at={at}
   />);
 }
 
 it.each([
-  ["appearance", "账号与关于"],
+  ["appearance", "版本与诊断"],
   ["tools", "Agent 行为"],
 ])("starts the next category at the top after scrolling %s", async (from, to) => {
   draw(from);
@@ -101,7 +101,7 @@ it("waits for a delayed setting before starting the landing feedback lifetime", 
   vi.spyOn(port, "observabilitySettings").mockReturnValue(new Promise((resolve) => { finish = resolve; }));
   vi.useFakeTimers();
   const scroll = anchorScrolling();
-  draw("account:trace-export", port);
+  draw("about:trace-export", port);
   await act(async () => { await vi.advanceTimersByTimeAsync(1200); });
   expect(document.querySelector('[data-setting="trace-export"]')).toBeNull();
   await act(async () => { finish(saved); });
@@ -134,10 +134,10 @@ it("cancels a pending landing when the user chooses another category", async () 
   const saved = await port.observabilitySettings();
   let finish!: (value: typeof saved) => void;
   vi.spyOn(port, "observabilitySettings").mockReturnValue(new Promise((resolve) => { finish = resolve; }));
-  draw("account:trace-export", port);
+  draw("about:trace-export", port);
   await userEvent.click(screen.getByRole("tab", { name: /^数据/ }));
   await act(async () => { finish(saved); });
-  await userEvent.click(screen.getByRole("tab", { name: /^账号/ }));
+  await userEvent.click(screen.getByRole("tab", { name: /^版本与诊断/ }));
   const target = await waitFor(() => {
     const found = document.querySelector<HTMLElement>('[data-setting="trace-export"]');
     expect(found).toBeTruthy();

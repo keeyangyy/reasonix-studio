@@ -13,7 +13,7 @@ const settings = (port: MockPort) => (
   <Settings hub={new MockHub()} onError={() => {}} port={port} networkPort={port}
     status={null} theme="" reloadThemes={() => {}} onTheme={() => {}} contrast="" onContrast={() => {}}
     weight="" onWeight={() => {}} look={{}} onLook={() => {}} onClose={() => {}} onChanged={() => {}}
-    at="versions" account={null} accountUnread="" reloadAccount={() => {}} />
+    at="versions" />
 );
 
 const watch = async (newer: boolean) => {
@@ -26,10 +26,10 @@ const watch = async (newer: boolean) => {
 };
 
 describe("the update mark in the settings list", () => {
-  it("sits on the account row, which versions folds into, where the window's gear points", async () => {
+  it("sits on the about row, which versions folds into, where the window's gear points", async () => {
     const stop = await watch(true);
     render(settings(new MockPort()));
-    const row = (await screen.findAllByRole("tab")).find((el) => el.getAttribute("data-value") === "account");
+    const row = (await screen.findAllByRole("tab")).find((el) => el.getAttribute("data-value") === "about");
     expect(row?.querySelector(".upd-dot")).not.toBeNull();
     expect(row?.textContent).toContain("有新版本 2.21.0");
     for (const other of screen.getAllByRole("tab").filter((el) => el !== row)) expect(other.querySelector(".upd-dot")).toBeNull();

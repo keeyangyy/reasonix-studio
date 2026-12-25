@@ -583,11 +583,10 @@ func (t *studioTray) ApplyTrayPrefs(serve.TrayPrefs) {}
 func paneKey(sink any) string { return fmt.Sprintf("%p", sink) }
 
 // grantHostCapabilities opens what only a local window may do. The single
-// client is the person in front of it, so provider keys and the account token
-// are local decisions rather than capabilities reachable from a network.
+// client is the person in front of it, so provider keys are local
+// decisions rather than capabilities reachable from a network.
 func grantHostCapabilities(srv *serve.Server) {
 	srv.AllowWorkspaceSwitch()
-	srv.AllowAccountAuth()
 	srv.AllowProviderEdit()
 	srv.AllowLocalDesktop()
 }

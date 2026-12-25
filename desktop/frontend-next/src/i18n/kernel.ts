@@ -18,8 +18,6 @@ import { t } from "./index";
 export const PROVIDER_EDIT_DISABLED = "provider.editing_disabled";
 // The file a read asked for is not there, as opposed to being there and unreadable.
 export const WORKSPACE_FILE_MISSING = "workspace.file_missing";
-// A paired device answers this for every account route, votes included.
-export const ACCOUNT_SIGNIN_DISABLED = "account.signin_disabled";
 // The write landed and only applying it to the open conversation did not.
 export const SAVED_NOT_APPLIED: readonly string[] = ["provider.saved_while_running", "provider.saved_model_unlisted", "runtime.rebuild_failed", "runtime.saved_while_running", "context.window_after_this_turn"];
 
@@ -208,7 +206,6 @@ const SAID: Record<string, string> = {
   "roles.search_model_unsupported": "kernel.search_model_model_has_no",
   "roles.search_model_no_credentials": "kernel.search_model_model_s_connection",
   "shell.editing_disabled": "kernel.this_server_does_not_open_8",
-  "account.signin_disabled": "kernel.this_server_does_not_open_7",
   "backup.signed_out": "kernel.sign_in_to_use_cloud",
   "backup.cloud_unavailable": "kernel.the_backup_service_could_not",
   "backup.label_too_long": "kernel.a_label_can_be_at",

@@ -502,7 +502,6 @@ export const EN_KERNEL: Record<string, string> = {
   "「{model}」是对话模型，不是决策来源；决策只能选择「模型服务」里添加的决策来源": "“{model}” is a conversation model, not a decision source; decisions can only use a decision source added under Model services",
   "「{key}」不在用户配置里，可能已被清除，或来自项目配置": "“{key}” is not in the user config; it may already be cleared, or come from the project config",
   "这台服务器未开放 shell 设置": "This server does not open shell settings",
-  "这台服务器未开放账号登录": "This server does not open account sign-in",
   "登录账号后才能使用云备份": "Sign in to use cloud backups",
   "暂时连不上备份服务，稍后再试：{detail}": "The backup service could not be reached; try again later: {detail}",
   "备注最多 {max} 个字": "A label can be at most {max} characters",

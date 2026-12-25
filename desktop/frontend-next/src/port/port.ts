@@ -11,7 +11,7 @@ import type { Attachment, DroppedRef, KeptText } from "./attachment";
 export { DeliveryError, HttpError };
 export type { DeliveryFault };
 export type { Attachment, DroppedRef, KeptText };
-import type { AccountState, AccountUser, DeviceGrant } from "./account";
+import type { AccountState } from "./account";
 import type { Adjudications } from "./adjudication";
 import type { BackupApplyResult, BackupCategory, BackupFileCatalog, BackupFileExport, BackupPlan } from "./backup";
 export type * from "./backup";
@@ -33,8 +33,8 @@ import type { StudioCrash, StudioLogs, UpdateMode, UpdateProgress, VersionEntry,
 import type { ChangeDiff, CommitFile, CommitProposal, CommitRequest, CommitResult, DiscardRequest, GitCommitFiles, GitRepos, PushRequest, PushResult, PushPlan, StageRequest, WorkspaceBranch, WorkspaceBranches, WorkspaceChange, WorkspaceChanges, WorkspaceEntry, WorkspaceFile, WorkspaceFiles, WorkspaceGit, WorkspaceInfo, WorkspacePreviewPort } from "./workspace";
 import type { SessionTailPort } from "./session_tail";
 
-export type { AccountState, AccountUser, ApprovalDefault, ApprovalMode, ApprovalVerdict, WorkspaceTrust, CapabilityScope,
-  Checkpoint, CompactionSettings, Completion, CompletionItem, ContextBreakdown, DeviceGrant, HistoryMessage, HostTodo, BrowserTab,
+export type { ApprovalDefault, ApprovalMode, ApprovalVerdict, WorkspaceTrust, CapabilityScope,
+  Checkpoint, CompactionSettings, Completion, CompletionItem, ContextBreakdown, HistoryMessage, HostTodo, BrowserTab,
   HookCatalog, HookDryRun, HookEntry, HookEventInfo, HookSource, JobEntry, JobOutput, McpCatalog, McpDraft,
   McpDraftServer, McpEntry, McpInstallResult, McpInstallScope, McpLoad, McpRisk, McpTool, MemoryCatalog,
   MemoryEntry, UnreadableMemory, ModelEntry, ModelMode, ModelPrice, NetworkProbe, NetworkSettings, Preset, RewindPlan,
@@ -379,8 +379,6 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   parseMcp(input: string): Promise<McpDraft>;
   installMcp(server: McpDraftServer, scope: McpInstallScope): Promise<McpInstallResult>;
   removeMcp(name: string): Promise<{ disconnected: boolean; stillConfigured: boolean }>;
-  // An account is only for the networked surfaces (forum, crash follow-ups);
-  // nothing in the agent loop calls these.
   // Updating the app is the shell's job, not the kernel's: only the shell knows
   // its install layout. A browser tab has no shell and gets an empty hub.
   // Empty means the job rides the main model — the default for every role, and
@@ -451,10 +449,9 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   // material is kept until the application that came up says so. A launch that
   // booted from no update has nothing to retire and succeeds anyway.
   acknowledgeLaunchHealth(): Promise<void>;
+  // Read-only, kept for the retired feedback panels until they are removed;
+  // the sign-in calls are gone with the account service.
   account(): Promise<AccountState>;
-  accountLogin(): Promise<DeviceGrant>;
-  accountPoll(deviceCode: string): Promise<{ status: "pending" | "complete"; slowDown?: boolean }>;
-  accountLogout(): Promise<void>;
   // A read-only question beside the session: its own conversation, never the
   // main transcript, billed to the session and gone when closed.
   openSide(): Promise<string>;

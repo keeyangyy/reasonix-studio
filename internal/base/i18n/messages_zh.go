@@ -737,7 +737,6 @@ var Chinese = Messages{
   reasonix config reasoning-language [auto|zh|en]        配置可见思考语言
   reasonix config compact-ratio [--local] [PERCENT]       配置自动压缩阈值
   reasonix mcp <add|remove|list|import>                 管理 reasonix.toml 里的 MCP 服务器
-  reasonix login | whoami | logout                      登录 reasonix.io（仅用于社区和崩溃跟进）
   reasonix subagent <list|create|edit|delete|try|run>   管理和运行隔离子智能体 profile
   reasonix init                                         查看如何生成项目记忆（AGENTS.md）
   reasonix doctor [--json]                              输出脱敏的本地诊断信息

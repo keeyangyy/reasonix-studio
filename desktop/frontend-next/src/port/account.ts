@@ -1,5 +1,5 @@
-// The account, which Reasonix needs only for the networked surfaces. Signing in
-// is a device grant: the machine polls while the browser does the talking.
+// What the retired feedback panels still read: whether anyone is signed in.
+// The sign-in flow itself is gone with the account service.
 export interface AccountUser {
   handle: string;
   email: string;
@@ -13,13 +13,4 @@ export interface AccountState {
   user?: AccountUser;
   expired?: boolean;
   error?: string;
-}
-
-export interface DeviceGrant {
-  deviceCode: string;
-  userCode: string;
-  verificationUri: string;
-  verificationUriComplete: string;
-  interval: number;
-  expiresIn: number;
 }
