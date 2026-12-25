@@ -421,7 +421,6 @@ var English = Messages{
 	CmdMcp:               "MCP servers",
 	CmdRemote:            "remote SSH hosts",
 	CmdHooks:             "manage hooks",
-	CmdFeedback:          "send feedback to the maintainers, or list yours",
 	CmdPlugins:           "manage plugin packages",
 	CmdPasteImage:        "paste clipboard image",
 	CmdOutputStyle:       "list output styles",
@@ -767,6 +766,4 @@ Configuration:
   Secrets come from the environment via api_key_env (e.g. DEEPSEEK_API_KEY).
   Run 'reasonix setup' to scaffold a config; see docs/SPEC.md.
 `,
-
-	Feedback: feedbackEnglish,
 }

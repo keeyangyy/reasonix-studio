@@ -46,14 +46,11 @@ var mirroredWireTypesTail = []wireMirror{
 	{"internal/session/control/turn_narration_settings.go", "TurnNarrationSettings", tsBoundaryFile, "TurnNarrationSettings"},
 	{"internal/session/control/web_access_settings.go", "WebAccessSettings", tsBoundaryFile, "WebAccessSettings"},
 	{"internal/tools/websearch/searxng_probe.go", "SearxngProbe", tsBoundaryFile, "SearxngProbe"},
-	{"internal/session/control/feedback_level_notice.go", "FeedbackLevelNoticeSettings", tsBoundaryFile, "FeedbackLevelNotices"},
 	// composition
 	{"internal/contract/agentcomposition/composition.go", "Definition", tsCompositionFile, "AgentComposition"},
 	{"internal/state/agentpreset/catalog.go", "Catalog", tsCompositionFile, "AgentPresetCatalog"},
 	// context_composition
 	{"internal/contract/event/notice_payload.go", "ContextComposition", tsContextCompositionFile, "ContextComposition"},
-	// feedback
-	{"internal/platform/feedback/link.go", "LinkedInstall", tsFeedbackFile, "FeedbackLinkedInstall"},
 	// hook
 	{"internal/frontend/serve/hooks.go", "hookEntry", tsHookFile, "HookEntry"},
 	{"internal/frontend/serve/hooks.go", "hookSource", tsHookFile, "HookSource"},

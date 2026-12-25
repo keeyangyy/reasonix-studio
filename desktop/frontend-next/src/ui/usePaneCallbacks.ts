@@ -7,7 +7,6 @@ interface Deps {
   addFolder: () => void;
   setClaimed: (claimed: boolean) => void;
   showPrefs: (section?: string) => void;
-  setFeedback: (mode: "send") => void;
   runtimes: RuntimeView[];
   openPane: (req: { root?: string; sessionPath?: string }) => Promise<unknown>;
   fail: (e: unknown) => void;
@@ -27,10 +26,9 @@ export function usePaneCallbacks(d: Deps) {
     d.setClaimed(true);
   });
   const openSettings = useStable((section?: string) => (section ? d.showPrefs(section) : d.showPrefs()));
-  const openFeedback = useStable(() => d.setFeedback("send"));
   const openSessionFor = useStableFor(async (id: string, path: string) => {
     const root = d.runtimes.find((r) => r.id === id)?.root;
     await d.openPane({ root, sessionPath: path }).catch(d.fail);
   });
-  return { focusFor, openProject, keepHere, openSettings, openFeedback, openSessionFor };
+  return { focusFor, openProject, keepHere, openSettings, openSessionFor };
 }

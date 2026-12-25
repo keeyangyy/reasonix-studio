@@ -24,7 +24,6 @@
 @import "./narrow.css" layer(legacy);
 @import "./workfold.css" layer(legacy);
 @import "./workbench-launcher.css" layer(legacy);
-@import "./feedback.css" layer(legacy);
 @import "./themes.css" layer(legacy);
 @import "./chart.css" layer(legacy);
 @import "./versions.css" layer(legacy);

@@ -1,6 +1,6 @@
 import { HttpError } from "./http_error";
 import type { ChangeDiff, DiscardRequest, GitCommitFiles, GitRepoRow, GitRepos, PushPlan, PushRequest, PushResult, WorkspaceChange } from "./workspace";
-import { MockFeedback } from "./mock_feedback";
+import { MockCommit } from "./mock_commit";
 
 const refuse = (status: number, code: string, error: string) => new HttpError(status, error, { code, error });
 
@@ -8,7 +8,7 @@ const refuse = (status: number, code: string, error: string) => new HttpError(st
 // repositories there are, what a commit holds, a discard and a push. Scripted,
 // because there is no repository behind the fixture, but held in fields so a
 // write is seen by the next read the way the kernel's would be.
-export class MockGit extends MockFeedback {
+export class MockGit extends MockCommit {
   // One entry is the workspace being a repository; several are a folder of projects.
   repoRows: GitRepoRow[] = [{ dir: "", name: "reasonix", branch: "main", detached: false }];
 

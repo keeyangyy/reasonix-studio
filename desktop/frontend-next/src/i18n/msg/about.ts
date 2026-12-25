@@ -47,7 +47,6 @@ export const ABOUT: Messages = {
   "about.pinned_to_pinned_what_is": { zh: "固定版本为 {pinned}，当前运行的是 {current}", en: "Pinned to {pinned}; what is running is {current}" },
   "about.pinned_to_v_newer_versions": { zh: "已固定在 {v}，不再提示新版本", en: "Pinned to {v}; newer versions are not offered" },
   "about.preparing_to_install": { zh: "准备安装…", en: "Preparing to install…" },
-  "about.r_more_shipped_to_reach": { zh: "再落地 {r} 条升到「{next}」。", en: "{r} more shipped to reach {next}." },
   "about.reason_reason": { zh: "撤回原因：{reason}。", en: "Reason: {reason}. " },
   "about.restart_and_update": { zh: "重启并更新", en: "Restart and update" },
   "about.restart_anyway": { zh: "仍然重启", en: "Restart anyway" },
@@ -60,7 +59,6 @@ export const ABOUT: Messages = {
   "about.show_n_earlier_versions": { zh: "显示更早的 {n} 个版本", en: "Show {n} earlier versions" },
   "about.starting": { zh: "准备中…", en: "Starting…" },
   "about.switching_to_v_failed": { zh: "切换到 {v} 失败", en: "Switching to {v} failed" },
-  "about.that_could_not_be_remembered": { zh: "没能记住这条已读，稍后会再提示。", en: "That could not be remembered; it will be shown again later." },
   "about.the_changed_parts_could_not": { zh: "增量数据下载失败，本次改为下载完整安装包。", en: "The changed parts could not be downloaded, so this update downloads the full package." },
   "about.the_changed_parts_could_not_2": { zh: "无法写入增量更新文件，本次改为下载完整安装包。", en: "The changed parts could not be written to disk, so this update downloads the full package." },
   "about.the_changed_parts_failed_verification": { zh: "增量数据未通过校验，本次改为下载完整安装包。", en: "The changed parts failed verification, so this update downloads the full package." },
@@ -101,5 +99,4 @@ export const ABOUT: Messages = {
   "about.whats_new_could_not_be": { zh: "更新内容读取失败", en: "What's new could not be read" },
   "about.whats_new_in_v": { zh: "{v} 的更新内容", en: "What's new in {v}" },
   "about.whether_to_check_for_and": { zh: "要不要在后台检查、下载新版本；重启始终由你决定", en: "Whether to check for and download new versions in the background; restarting is always your call" },
-  "about.your_feedback_level_went_up": { zh: "你的反馈等级升到了 L{n}「{name}」。", en: "Your feedback level went up to L{n} · {name}." },
 };

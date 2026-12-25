@@ -60,7 +60,7 @@ export interface PaneProps {
   viewRequest?: { to: PaneView; n: number };
   sessionRef?: { n: number; id: string; title: string };
   onSettings: (section?: string) => void;
-  // Opens the feedback form; a notice in this pane can be reported from where it appeared.
+  // Opens the repository issue form; a notice in this pane can be reported from where it appeared.
   onFeedback?: () => void;
   // Open a session this pane made, beside it: a branch is its own conversation.
   onOpenSession?: (path: string) => void;

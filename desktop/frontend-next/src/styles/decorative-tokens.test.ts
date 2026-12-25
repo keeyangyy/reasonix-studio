@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-const SHEETS = import.meta.glob("./{app,studio,feedback}.css", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const SHEETS = import.meta.glob("./{app,studio}.css", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const sheet = (name: string) => SHEETS[`./${name}.css`];
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -17,7 +17,6 @@ const DECORATIVE: [string, string, string[]][] = [
   ["app", ".hit-row .u", ["--link"]],
   ["app", ".lk", ["--link"]],
   ["app", ".md a", ["--link"]],
-  ["feedback", ".fbk a", ["--link"]],
   ["app", ".hl .who", ["--label-agent", "--label-agent-wash"]],
   ["app", ".nest-hd .who", ["--label-agent"]],
   ["studio", ".agent-tx-hd .who", ["--label-agent"]],
@@ -25,10 +24,6 @@ const DECORATIVE: [string, string, string[]][] = [
   ["studio", ".chipmirror .skillchip", ["--brand", "--brand-wash"]],
   ["studio", ".flow .opt[data-on]", ["--brand-wash"]],
   ["studio", ':root[data-theme="light"] .flow .opt[data-on]', ["--brand-wash"]],
-  ["feedback", '.fbk-note[data-tone="info"] > .studio-icon', ["--brand"]],
-  ["feedback", '.fbk-chip:is([data-status="in_progress"], [data-status="answered"])', ["--brand", "--brand-wash"]],
-  ["feedback", '.fbk-tl li[data-state="current"] i', ["--brand"]],
-  ["feedback", ".fbs-form[data-over] .fbs-shots", ["--halo", "--brand-wash"]],
   ["app", ".ws[aria-selected=\"true\"]", ["--brand"]],
   ["app", ".tshot:hover", ["--halo"]],
   ["app", '.pane[data-intake="ref"] .compose', ["--halo"]],

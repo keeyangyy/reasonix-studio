@@ -43,7 +43,7 @@ function draw(collapsed = false) {
         readRemoteTree={async () => {}} reloadTree={reload} adder={adder} onOpen={open} onOpenRemote={remote}
         onFocusPane={() => {}} onClosePanes={async () => {}} onPause={() => {}} onArchive={async () => {}}
         onRename={() => {}} onCollapse={() => {}} wallet=""
-        onSettings={() => {}} onFeedback={() => {}} feedbackUnread={0} onFind={() => {}}
+        onSettings={() => {}} onFeedback={() => {}} onFind={() => {}}
         onError={(e) => setError(String(e))}
       />
     </>;

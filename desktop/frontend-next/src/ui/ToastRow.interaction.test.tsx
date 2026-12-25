@@ -12,7 +12,7 @@ afterEach(() => {
 
 describe("a corner notice carries one shape", () => {
   it("leads with an icon and draws its actions as the shared small ghost buttons", () => {
-    render(<ToastStack onFeedback={vi.fn()} />);
+    render(<ToastStack />);
     act(() => {
       pushToast("模型切换失败");
       pushNote("已另存为新会话");
@@ -29,7 +29,7 @@ describe("a corner notice carries one shape", () => {
   });
 
   it("tells a failure from a note by its icon, not only its colour", () => {
-    render(<ToastStack onFeedback={vi.fn()} />);
+    render(<ToastStack />);
     act(() => {
       pushToast("失败了");
       pushNote("只是说明");
@@ -42,7 +42,7 @@ describe("a corner notice carries one shape", () => {
   });
 
   it("keeps the dismiss button on every notice", () => {
-    render(<ToastStack onFeedback={vi.fn()} />);
+    render(<ToastStack />);
     act(() => {
       pushToast("一");
       pushNote("二");
@@ -51,7 +51,7 @@ describe("a corner notice carries one shape", () => {
   });
 
   it("shows at most the three newest, oldest first", () => {
-    render(<ToastStack onFeedback={vi.fn()} />);
+    render(<ToastStack />);
     act(() => {
       for (const n of ["一", "二", "三", "四", "五"]) pushNote(n);
     });

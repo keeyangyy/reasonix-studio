@@ -5,13 +5,6 @@ package i18n
 type SlashHintMessages struct {
 	ArgAskTimeoutOff      string
 	ArgAskTimeout300      string
-	ArgFeedbackBug        string
-	ArgFeedbackIdea       string
-	ArgFeedbackQuestion   string
-	ArgFeedbackOther      string
-	ArgFeedbackList       string
-	ArgFeedbackShow       string
-	ArgFeedbackReply      string
 	CmdBtw                string
 	McpEmptyHelp          string
 	McpEmptyHint          string
@@ -38,12 +31,6 @@ type SlashHintMessages struct {
 	BtwLimit              string
 	BtwBusy               string
 	BtwFailedFmt          string
-	ArgFeedbackWithdraw   string
-	ArgFeedbackLink       string
-	ArgFeedbackUnlink     string
-	ArgFeedbackLinks      string
-	ArgFeedbackBoard      string
-	ArgFeedbackName       string
 	ArgMemoryRecall       string
 	ArgMemoryRevisions    string
 	ArgMemoryRestore      string

@@ -24,14 +24,9 @@ for (const [w, h] of [[1600, 1000], [1280, 760], [390, 800]]) {
   const prefs = await box(page, ".prefs-screen");
   await page.keyboard.press("Escape");
   await page.waitForSelector(".prefs-sheet", { state: "detached" });
-  await page.evaluate(() => document.querySelector('[data-action="feedback.open"]')?.click());
-  await page.waitForSelector(".fbk");
-  await page.waitForTimeout(300);
-  const fbk = await box(page, ".fbk");
   const tag = `${w}x${h}`;
   if (w > 760) {
     check(`${tag}: settings fills the window`, prefs.top === 0 && prefs.bottom === 0, JSON.stringify(prefs));
-    check(`${tag}: feedback sits in the window's vertical middle`, Math.abs(fbk.top - fbk.bottom) <= 2, JSON.stringify(fbk));
   } else {
     check(`${tag}: settings still reaches the bottom of a phone-width window`, prefs.bottom === 0, JSON.stringify(prefs));
   }

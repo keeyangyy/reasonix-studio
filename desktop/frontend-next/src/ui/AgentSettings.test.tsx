@@ -24,7 +24,7 @@ it("is four cards of single rows, plan mode and the display switches living else
   for (const id of ["persona", "agent-presets", "plan-approval", "ask-timeout", "turn-narration", "progress-watch", "session-ref", "subagent-claims", "peers", "hooks", "scheduled-runs"]) {
     await waitFor(() => expect(document.querySelector(`[data-setting="${id}"]`), id).toBeTruthy());
   }
-  for (const id of ["plan-mode", "changed-files", "fold-work", "feedback-level-notices"]) expect(document.querySelector(`[data-setting="${id}"]`), id).toBeNull();
+  for (const id of ["plan-mode", "changed-files", "fold-work"]) expect(document.querySelector(`[data-setting="${id}"]`), id).toBeNull();
 });
 
 it("opens the persona editor while keeping presets inline", async () => {

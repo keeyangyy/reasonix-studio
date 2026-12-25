@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// These tests describe the feedback channel while it exists; the shipped build has it retired.
-vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false, FEEDBACK_ISSUE_URL: "https://github.com/keeyangyy/reasonix-studio/issues/new/choose" }));
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { clearToasts, pushNote, pushOffer, pushToast } from "../state/toasts";
 import { ToastStack } from "./ToastStack";
@@ -13,8 +11,7 @@ afterEach(() => { cleanup(); clearToasts(); });
 
 describe("a note in the window's corner", () => {
   it("is not drawn as a failure: no alert role, no report button, and it can be dismissed", () => {
-    const onFeedback = vi.fn();
-    render(<ToastStack onFeedback={onFeedback} />);
+    render(<ToastStack />);
     act(() => pushNote("已把「X」从标签栏收起，对话仍在列表里。"));
     const note = screen.getByText("已把「X」从标签栏收起，对话仍在列表里。").closest(".toast")!;
     expect(note.getAttribute("role")).toBe("status");
@@ -25,23 +22,23 @@ describe("a note in the window's corner", () => {
   });
 
   it("does not take focus when it appears", () => {
-    render(<><button data-testid="mine">mine</button><ToastStack onFeedback={() => {}} /></>);
+    render(<><button data-testid="mine">mine</button><ToastStack /></>);
     screen.getByTestId("mine").focus();
     act(() => pushNote("note"));
     expect(document.activeElement).toBe(screen.getByTestId("mine"));
   });
 
   it("leaves a failure beside it exactly as it was", () => {
-    render(<ToastStack onFeedback={() => {}} />);
+    render(<ToastStack />);
     act(() => { pushToast("it broke"); pushNote("fyi"); });
     const failure = screen.getByText("it broke").closest(".toast")!;
     expect(failure.getAttribute("role")).toBe("alert");
-    expect(failure.querySelector('[data-action="toast.report"]')).not.toBeNull();
+    expect(failure.querySelector('[data-action="toast.report"]')).toBeNull();
   });
 
   it("runs what a note offers when its button is pressed, and then goes away", () => {
     const run = vi.fn();
-    render(<ToastStack onFeedback={() => {}} />);
+    render(<ToastStack />);
     act(() => pushOffer("太大了", { label: "取最近的内容", run }));
     const note = screen.getByText("太大了").closest(".toast")!;
     expect(note.getAttribute("role")).toBe("status");
@@ -51,7 +48,7 @@ describe("a note in the window's corner", () => {
   });
 
   it("offers no button when the note has nothing to offer", () => {
-    render(<ToastStack onFeedback={() => {}} />);
+    render(<ToastStack />);
     act(() => pushNote("fyi"));
     expect(document.querySelector('[data-action="toast.act"]')).toBeNull();
   });

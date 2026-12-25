@@ -9,7 +9,7 @@ import (
 func TestSlashArgHintsFollowTheCatalog(t *testing.T) {
 	lines := []string{
 		"/goal ", "/memory ", "/mcp ", "/mcp add x ", "/skills ", "/plugins ", "/theme ",
-		"/currency ", "/reasoning-language ", "/ask-timeout ", "/feedback ",
+		"/currency ", "/reasoning-language ", "/ask-timeout ",
 	}
 	prev := i18n.M
 	t.Cleanup(func() { i18n.M = prev })

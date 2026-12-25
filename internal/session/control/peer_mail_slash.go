@@ -104,11 +104,7 @@ func peerErrorText(err error) string {
 	return err.Error()
 }
 
-func (c *Controller) argumentCommand(verb, args string) {
-	if verb == "/feedback" {
-		c.feedbackCommand(args)
-		return
-	}
+func (c *Controller) argumentCommand(_ string, args string) {
 	c.peerCommand(args)
 }
 

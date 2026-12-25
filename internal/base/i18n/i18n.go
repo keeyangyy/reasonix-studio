@@ -383,7 +383,6 @@ type Messages struct {
 	CmdMcp               string // /mcp
 	CmdRemote            string // /remote
 	CmdHooks             string // /hooks
-	CmdFeedback          string // /feedback
 	CmdPlugins           string // /plugins
 	CmdPasteImage        string // /paste-image
 	CmdOutputStyle       string // /output-style
@@ -741,7 +740,4 @@ type Messages struct {
 	MinttyConsoleHint string
 	// OpenedNestedWithoutAskingFmt is the notice after open_projects added folders inside the workspace on the user's standing setting; the arguments are a count and the paths.
 	OpenedNestedWithoutAskingFmt string
-
-	// Feedback is the /feedback list standing and refusal wording.
-	Feedback FeedbackText
 }

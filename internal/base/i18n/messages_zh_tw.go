@@ -413,7 +413,6 @@ var ChineseTraditional = Messages{
 	CmdMcp:               "MCP 伺服器",
 	CmdRemote:            "遠端 SSH 主機",
 	CmdHooks:             "管理 hooks",
-	CmdFeedback:          "向維護者提交回饋，或檢視我的回饋",
 	CmdPlugins:           "管理插件包",
 	CmdPasteImage:        "貼上剪貼簿圖片",
 	CmdOutputStyle:       "列出輸出風格",
@@ -767,6 +766,4 @@ var ChineseTraditional = Messages{
 	UpgradeApplyFailed:         "應用更新失敗：%v",
 	UpgradeSuccessFmt:          "已更新 %s → %s",
 	UpgradeManagedFmt:          "由套件管理器安裝，需用它升級才能保持其記錄一致：%s",
-
-	Feedback: feedbackTraditional,
 }

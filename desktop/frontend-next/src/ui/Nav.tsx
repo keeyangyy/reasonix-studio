@@ -1,5 +1,4 @@
 import { t } from "../i18n";
-import { FeedbackBadge } from "./feedbackentry";
 import { useDestinations, type Mark } from "./navdest";
 import { ICON } from "./prefsnav";
 import { StudioIcon } from "./StudioIcon";
@@ -24,12 +23,11 @@ interface Props {
   onFeedback: () => void;
   /** A new session in the window's folder, the same action as the sidebar's. */
   onNew: () => void;
-  feedbackUnread: number;
   /** False keeps the column mounted but out of the way and out of reach. */
   shown: boolean;
 }
 
-export function Nav({ at, onGo, onFiles, onHome, onRail, onFeedback, onNew, feedbackUnread, shown }: Props) {
+export function Nav({ at, onGo, onFiles, onHome, onRail, onFeedback, onNew, shown }: Props) {
   const destinations = useDestinations();
   const btn = ([key, label, sec, action]: [Mark, string, string | null, string?]) => {
     return (
@@ -60,7 +58,6 @@ export function Nav({ at, onGo, onFiles, onHome, onRail, onFeedback, onNew, feed
         <button className="navbtn" data-action="feedback.open" onClick={onFeedback}>
           <StudioIcon name="feedback" aria-hidden="true" />
           <span className="navhint" role="tooltip">{t("common.send_feedback")}</span>
-          <FeedbackBadge unread={feedbackUnread} />
         </button>
         {FOOT.map(btn)}
       </div>

@@ -226,7 +226,6 @@ type NotificationsConfig struct {
 	TurnDone        bool `toml:"turn_done"`
 	ApprovalRequest bool `toml:"approval_request"`
 	AskRequest      bool `toml:"ask_request"`
-	FeedbackReply   bool `toml:"feedback_reply"`
 	DiskLow         bool `toml:"disk_low"`
 	// Sound plays a short system chime for the events switched on above, whether
 	// or not system notifications are; off unless asked for.
@@ -1255,7 +1254,6 @@ func Default() *Config {
 			TurnDone:        true,
 			ApprovalRequest: true,
 			AskRequest:      true,
-			FeedbackReply:   true,
 			DiskLow:         true,
 		},
 		Agent: AgentConfig{

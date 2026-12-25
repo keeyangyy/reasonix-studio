@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-// These tests describe the feedback channel while it exists; the shipped build has it retired.
-vi.mock("../feedbackchannel", () => ({ FEEDBACK_RETIRED: false, FEEDBACK_ISSUE_URL: "https://github.com/keeyangyy/reasonix-studio/issues/new/choose" }));
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./testkit";
@@ -204,7 +202,7 @@ it("never draws the rail under the scene fold, in any state, and restores it aft
   }
 });
 
-it("opens feedback from the rail like the sidebar entry does, badge included", async () => {
+it("opens feedback from the rail like the sidebar entry does", async () => {
   const hub = new MockHub();
   const build = hub.portFor.bind(hub);
   const prepared = new WeakSet();
@@ -219,8 +217,7 @@ it("opens feedback from the rail like the sidebar entry does, badge included", a
   };
   render(<App hub={hub} />);
   await screen.findByRole("combobox", { name: "任务输入" });
-  const entry = await within(navEl()!).findByRole("button", { name: /发送反馈.*3 项待查看/ });
-  expect(entry.querySelector(".fbk-badge")?.textContent).toBe("3");
+  const entry = await within(navEl()!).findByRole("button", { name: "发送反馈" });
   const open = vi.spyOn(window, "open").mockImplementation(() => null);
   await userEvent.click(entry);
   expect(open).toHaveBeenCalledWith("https://github.com/keeyangyy/reasonix-studio/issues/new/choose", "_blank", "noopener,noreferrer");

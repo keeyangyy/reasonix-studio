@@ -29,7 +29,6 @@ const (
 	tsShellFile     = "desktop/frontend-next/src/port/shell.ts"
 	tsShareFile     = "desktop/frontend-next/src/port/share.ts"
 	tsProviderFile  = "desktop/frontend-next/src/port/provider.ts"
-	tsFeedbackFile  = "desktop/frontend-next/src/port/feedback.ts"
 	tsWorkspaceFile = "desktop/frontend-next/src/port/workspace.ts"
 	tsTerminalFile  = "desktop/frontend-next/src/port/terminal.ts"
 	tsLookFile      = "desktop/frontend-next/src/port/look.ts"
@@ -281,26 +280,6 @@ var mirroredWireTypesHead = []wireMirror{
 	// A per-profile entry that outranks a role's global model. A scope the page
 	// cannot read offers a clear the kernel will refuse.
 	{"internal/frontend/serve/roles.go", "roleOverride", tsModelFile, "RoleOverride"},
-	// The report form draws what the kernel will send and reads back what
-	// became of it; a field the page cannot read is a status it cannot show.
-	{"internal/platform/feedback/types.go", "Env", tsFeedbackFile, "FeedbackEnvInfo"},
-	{"internal/platform/feedback/env_memory.go", "ProcessMemory", tsFeedbackFile, "FeedbackProcessMemory"},
-	{"internal/platform/feedback/types.go", "Limits", tsFeedbackFile, "FeedbackLimits"},
-	{"internal/platform/feedback/types.go", "Receipt", tsFeedbackFile, "FeedbackReceipt"},
-	{"internal/platform/feedback/types.go", "Item", tsFeedbackFile, "FeedbackItem"},
-	{"internal/platform/feedback/types.go", "Reply", tsFeedbackFile, "FeedbackReply"},
-	{"internal/platform/feedback/types.go", "ReplyReceipt", tsFeedbackFile, "FeedbackReplyReceipt"},
-	{"internal/platform/feedback/types.go", "Mine", tsFeedbackFile, "FeedbackMine"},
-	{"internal/platform/feedback/types.go", "Promotion", tsFeedbackFile, "FeedbackPromotion"},
-	{"internal/platform/feedback/board.go", "Board", tsFeedbackFile, "FeedbackBoard"},
-	{"internal/platform/feedback/board.go", "BoardEntry", tsFeedbackFile, "FeedbackBoardEntry"},
-	{"internal/platform/feedback/board.go", "BoardRelease", tsFeedbackFile, "FeedbackBoardRelease"},
-	{"internal/platform/feedback/board.go", "BoardMe", tsFeedbackFile, "FeedbackBoardMe"},
-	{"internal/platform/feedback/types.go", "Profile", tsFeedbackFile, "FeedbackProfile"},
-	{"internal/platform/feedback/types.go", "EffectiveLimits", tsFeedbackFile, "FeedbackEffectiveLimits"},
-	{"internal/frontend/serve/feedback.go", "feedbackEnvView", tsFeedbackFile, "FeedbackEnv"},
-	{"internal/frontend/serve/feedback.go", "feedbackSubmitBody", tsFeedbackFile, "FeedbackRequest"},
-	{"internal/frontend/serve/feedback.go", "feedbackImageBody", tsFeedbackFile, "FeedbackImage"},
 	// The staged set a commit message was drafted for. The fingerprint is what
 	// the confirmation is checked against, so a page that cannot read it cannot
 	// confirm anything.

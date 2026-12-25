@@ -18,7 +18,6 @@
 @import "./terminal.css" layer(design);
 @import "./palette.css" layer(design);
 @import "./rail.css" layer(design);
-@import "./feedback.css" layer(design);
 @import "./seltools.css" layer(design);
 @import "./onboarding.css" layer(design);
 @import "./suggest.css" layer(design);

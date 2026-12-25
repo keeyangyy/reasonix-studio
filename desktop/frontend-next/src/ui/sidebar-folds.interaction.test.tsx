@@ -25,7 +25,7 @@ function draw(remote = false) {
     onOpen={async () => {}} onOpenRemote={async () => {}} onFocusPane={noop} onClosePanes={async () => {}}
     onPause={noop} onArchive={async () => {}} onRename={noop} onCollapse={noop}
     wallet="" onSettings={noop} onFiles={noop} onView={noop}
-    onFeedback={noop} feedbackUnread={0} onFind={noop} onError={noop} />);
+    onFeedback={noop} onFind={noop} onError={noop} />);
 }
 
 const project = () => screen.getByRole("treeitem", { name: /alpha/ });

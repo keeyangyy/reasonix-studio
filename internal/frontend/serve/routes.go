@@ -54,7 +54,6 @@ func (s *Server) routes() http.Handler {
 	s.registerAgentPresetRoutes(mux)
 	s.registerProgressWatchRoutes(mux)
 	s.registerChangedFilesRoutes(mux)
-	s.registerFeedbackLevelNoticeRoutes(mux)
 	s.registerObservabilityRoutes(mux)
 	s.registerScheduleRoutes(mux)
 	mux.HandleFunc("POST /new", s.newSession)

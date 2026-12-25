@@ -10,7 +10,7 @@ import { Sidebar } from "./Sidebar";
 import { NO_PAGING } from "./treewindow";
 import { NavEntriesSection } from "./NavEntriesSection";
 
-const props = { at: null, onGo: vi.fn(), onFiles: vi.fn(), onHome: vi.fn(), onRail: vi.fn(), onFeedback: vi.fn(), onNew: vi.fn(), feedbackUnread: 0, shown: true };
+const props = { at: null, onGo: vi.fn(), onFiles: vi.fn(), onHome: vi.fn(), onRail: vi.fn(), onFeedback: vi.fn(), onNew: vi.fn(), shown: true };
 
 beforeEach(() => { localStorage.clear(); localStorage.setItem("rx-nav-rail", "on"); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -72,7 +72,7 @@ function sidebar() {
       reloadRemotes={async () => {}} reloadRemoteTrees={async () => {}} readRemoteTree={async () => {}} reloadTree={async () => {}}
       adder={{ busy: false, add: noop, addPath: noop } as never} onOpen={async () => {}} onOpenRemote={async () => {}} onFocusPane={noop} onClosePanes={async () => {}}
       onPause={noop} onArchive={async () => {}} onRename={noop} onCollapse={noop} wallet=""
-      onSettings={noop} onFeedback={noop} feedbackUnread={0} onFind={noop} onError={noop}
+      onSettings={noop} onFeedback={noop} onFind={noop} onError={noop}
     />,
   );
 }
@@ -147,7 +147,7 @@ it("names the approval mode on the tools entry once the session reports one", ()
       reloadRemotes={async () => {}} reloadRemoteTrees={async () => {}} readRemoteTree={async () => {}} reloadTree={async () => {}}
       adder={{ busy: false, add: noop, addPath: noop } as never} onOpen={async () => {}} onOpenRemote={async () => {}} onFocusPane={noop} onClosePanes={async () => {}}
       onPause={noop} onArchive={async () => {}} onRename={noop} onCollapse={noop} wallet="¥110.00" approval="ask"
-      onSettings={noop} onFeedback={noop} feedbackUnread={0} onFind={noop} onError={noop}
+      onSettings={noop} onFeedback={noop} onFind={noop} onError={noop}
     />,
   );
   expect(tools()).toBe("工具与权限 · 询问");

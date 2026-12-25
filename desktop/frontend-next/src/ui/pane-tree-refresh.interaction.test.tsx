@@ -31,7 +31,7 @@ function open() {
   });
   const changes = vi.spyOn(port, "changes");
   render(<>
-    <ToastStack onFeedback={() => {}} />
+    <ToastStack />
     <Pane port={port as AgentPort} rt={rt} title="w" active visible sideHost={null} side={false}
       onFocus={() => {}} onReport={() => {}} onSessionChanged={() => {}} pulse={0} findPulse={0}
       onSettings={() => {}} needsProject={false} onOpenProject={() => {}} onKeepHere={() => {}}
