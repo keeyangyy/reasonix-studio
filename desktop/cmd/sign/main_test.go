@@ -87,10 +87,10 @@ func TestGenManifest(t *testing.T) {
 	if m.Version != "v1.2.0" {
 		t.Fatalf("version = %q, want v1.2.0", m.Version)
 	}
-	if m.DownloadPage != "https://reasonix.io/?download=desktop#start" {
-		t.Fatalf("download_page = %q, want official install page", m.DownloadPage)
+	if m.DownloadPage != "https://github.com/esengine/DeepSeek-Reasonix/releases/tag/desktop-v1.2.0" {
+		t.Fatalf("download_page = %q, want the GitHub release page", m.DownloadPage)
 	}
-	if m.ReleaseNotesURL != "https://reasonix.io/changelog/v1.2.0/" {
+	if m.ReleaseNotesURL != "https://github.com/esengine/DeepSeek-Reasonix/releases/tag/desktop-v1.2.0" {
 		t.Fatalf("release_notes_url = %q, want exact version history", m.ReleaseNotesURL)
 	}
 	if len(m.Platforms) != 5 {
@@ -160,6 +160,7 @@ func TestGenManifest(t *testing.T) {
 
 func TestGenManifestCanReuseStableNotesForStandaloneRC(t *testing.T) {
 	dir := testenv.TempDir(t)
+	t.Setenv("GITHUB_REPOSITORY", "esengine/DeepSeek-Reasonix")
 	if err := os.WriteFile(filepath.Join(dir, "Reasonix-linux-amd64.tar.gz"), []byte("rc"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +175,7 @@ func TestGenManifestCanReuseStableNotesForStandaloneRC(t *testing.T) {
 	if err := json.Unmarshal(raw, &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.ReleaseNotesURL != "https://reasonix.io/changelog/v1.3.0/" {
+	if m.ReleaseNotesURL != "https://github.com/esengine/DeepSeek-Reasonix/releases/tag/desktop-v1.3.0" {
 		t.Fatalf("release_notes_url = %q, want stable base history", m.ReleaseNotesURL)
 	}
 }

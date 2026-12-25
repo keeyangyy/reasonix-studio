@@ -195,8 +195,8 @@ func genManifest(dir, version, tag string, notesVersions ...string) error {
 	}
 	m := update.Manifest{
 		Version:         version,
-		DownloadPage:    "https://reasonix.io/?download=desktop#start",
-		ReleaseNotesURL: "https://reasonix.io/changelog/" + notesVersion + "/",
+		DownloadPage:    fmt.Sprintf("https://github.com/%s/releases/tag/%s", repo, tag),
+		ReleaseNotesURL: fmt.Sprintf("https://github.com/%s/releases/tag/desktop-%s", repo, notesVersion),
 		Platforms:       map[string]update.Asset{},
 		NativePackages:  map[string]update.Asset{},
 		Downloads:       map[string]update.Asset{},

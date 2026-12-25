@@ -11,7 +11,7 @@ reviewed: 2026-10-17
 &nbsp;·&nbsp;
 <a href="https://github.com/deepseek-ai/deepseek-harness/tree/main/packages/subagent/subagent-acp">DSH subagent-acp</a>
 &nbsp;·&nbsp;
-<a href="https://reasonix.io">Reasonix website</a>
+<a href="https://github.com/keeyangyy/reasonix-studio">Reasonix repository</a>
 
 ## Purpose
 

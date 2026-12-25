@@ -11,7 +11,7 @@
 -->
 <policyconfig>
   <vendor>Reasonix</vendor>
-  <vendor_url>https://reasonix.io</vendor_url>
+  <vendor_url>https://github.com/keeyangyy/reasonix-studio</vendor_url>
 
   <action id="io.reasonix.studio.update">
     <description gettext-domain="reasonix-studio">Install a Reasonix Studio update</description>

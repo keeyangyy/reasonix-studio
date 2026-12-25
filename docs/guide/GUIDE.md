@@ -224,51 +224,8 @@ sandbox and do not carry it.
 
 ### CLI telemetry
 
-> The project is no longer maintained. The final release sends no ping,
-> counter or report, and `reasonix report send` is refused; the text below
-> describes the earlier behaviour.
-
-The CLI can send a once-per-day anonymous active-install ping and bounded,
-content-free event counters to `https://crash.reasonix.io`. Configure the
-user-global policy with:
-
-```bash
-reasonix config telemetry          # print the effective mode
-reasonix config telemetry auto     # default: local interactive TTY only
-reasonix config telemetry on       # also allow local headless `reasonix run`
-reasonix config telemetry off      # disable and delete pending counter files
-```
-
-On the first eligible release-build interactive session, Reasonix explains the
-exact data boundary and asks once before any telemetry request. The prompt is
-`[Y/n]`: pressing Enter, `y`, or `yes` stores `auto`; `n` or `no` stores `off`
-and deletes pending counters. After the choice is saved, enabled reporting is
-silent and the prompt is not shown again. If the preference cannot be saved,
-nothing is uploaded.
-
-Reporting is always disabled in CI, development builds, and when
-`DO_NOT_TRACK` is set or `REASONIX_TELEMETRY=0`. Under `auto`, redirected/piped
-or otherwise non-interactive sessions do not report. When no choice has been
-saved yet, these ineligible sessions neither prompt nor report. Network failures
-after consent are silent and never change stdout, stderr, or the process exit
-code; unsent counters stay in a bounded local queue for a later invocation.
-
-The ping contains a dedicated random 128-bit CLI install ID, CLI version, OS,
-architecture, and the `cli` surface marker. This ID is separate from the desktop
-install ID and is not an account, hardware, repository, or session identifier.
-
-Counter batches use that same ID for daily active-install deduplication and
-contain only fixed buckets such as CLI mode/profile, permission/session mode,
-turn latency, finish reason, cache-hit range, generic Provider/tool error class,
-compaction, recovery counters, per-turn token-volume buckets, workspace-lease
-contention buckets, and normalized UI language.
-
-Closing the prompt without answering (end of input, Ctrl+D) stores nothing and
-uploads nothing; it asks again the next time.
-
-Reasonix never uploads prompts, answers, reasoning, tool names/arguments/output,
-paths, repositories/branches, session IDs, exact token or cost values,
-Provider/model names, base URLs, or environment variables.
+CLI telemetry was removed. The CLI sends no ping, counter, or report, and the
+`reasonix config telemetry` commands no longer exist.
 
 ### Trace export (OpenTelemetry)
 
@@ -1155,7 +1112,6 @@ attachment cancels its transfer.
 | Ordinary-file binary upload | Default 1 GiB safety ceiling per request, adjustable in user config. Disk space and upstream limits still apply. |
 | Image upload | 10 MiB per image, checked before upload and by the kernel. |
 | Legacy JSON/Base64 attachment endpoint | 25 MiB general-file limit; retained for older clients. |
-| Encrypted cloud relay | 16 MiB per request body; oversized uploads stop at that budget. This is a relay limit, separate from native references and direct uploads. |
 
 In the user's `config.toml`, `[attachments] max_stream_bytes = 1073741824`
 sets the ordinary upload ceiling in bytes.
@@ -1163,7 +1119,7 @@ sets the ordinary upload ceiling in bytes.
 - `0` removes that ceiling; negative values use the default. Project `reasonix.toml` cannot set this value.
 - An upload one byte over the limit is refused and its partial file removed.
 - The typed `attachment.too_large` response includes `limit_bytes` and `limit_source` (`default` or `user`).
-- A malformed user config refuses the upload until repaired. The image and relay limits remain independent.
+- A malformed user config refuses the upload until repaired. The image limit remains independent.
 
 These limits govern attachment transport. A referenced file is read on demand;
 its full bytes do not become model input automatically.

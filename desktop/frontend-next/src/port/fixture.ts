@@ -190,7 +190,7 @@ export const SCRIPT: Beat[] = [
           "- **MiMo API — 错误码与重试建议**",
           "  <https://platform.xiaomi.com/docs/mimo/errors>",
           "- **为什么不该在收到 401 时清除用户 key**",
-          "  <https://reasonix.io/blog/never-delete-keys>",
+          "  <https://example.com/blog/never-delete-keys>",
           "",
         ].join("\n"),
         durationMs: 1200,
