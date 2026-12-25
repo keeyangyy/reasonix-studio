@@ -44,11 +44,11 @@ type DeviceShare struct {
 	// running that nothing will ever stop.
 	turn sync.Mutex
 
-	mu      sync.Mutex
-	handler http.Handler
-	live    *shareListener
-	port    int
-	persistPort     func(int) error
+	mu          sync.Mutex
+	handler     http.Handler
+	live        *shareListener
+	port        int
+	persistPort func(int) error
 	// persistState records whether the share is open and on what address, so the
 	// next process can reopen it. Nil leaves the share in memory only, which is
 	// what every test builds.
@@ -96,12 +96,12 @@ var addressRank = map[AddressKind]int{AddressLAN: 0, AddressTailnet: 1, AddressV
 
 // ShareStatus is the whole state a window draws its sharing panel from.
 type ShareStatus struct {
-	Open         bool                  `json:"open"`
-	Port         int                   `json:"port,omitempty"`
-	Origin       string                `json:"origin,omitempty"`
-	Addresses    []ShareAddress        `json:"addresses"`
-	Devices      []DeviceView          `json:"devices"`
-	OfferExpires *time.Time            `json:"offerExpires,omitempty"`
+	Open         bool           `json:"open"`
+	Port         int            `json:"port,omitempty"`
+	Origin       string         `json:"origin,omitempty"`
+	Addresses    []ShareAddress `json:"addresses"`
+	Devices      []DeviceView   `json:"devices"`
+	OfferExpires *time.Time     `json:"offerExpires,omitempty"`
 }
 
 // ShareOffer is a pairing code as a device receives it: a link that carries the

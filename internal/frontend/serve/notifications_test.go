@@ -146,19 +146,3 @@ func TestDiskLowPrefsRoundTripAndDefaultOn(t *testing.T) {
 		t.Errorf("read %+v %v", read, err)
 	}
 }
-
-func putPrefs(t *testing.T, srv *httptest.Server, body string) NotifyPrefs {
-	t.Helper()
-	req, _ := http.NewRequest(http.MethodPut, srv.URL+"/notifications", bytes.NewReader([]byte(body)))
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
-	var got NotifyPrefs
-	if err := json.NewDecoder(resp.Body).Decode(&got); err != nil || resp.StatusCode != http.StatusOK {
-		t.Fatalf("PUT = %d, %v", resp.StatusCode, err)
-	}
-	return got
-}
