@@ -22,10 +22,6 @@ const (
 // list, and every row is a page copy that agrees field for field with the Go
 // struct its handler actually writes.
 var mirroredWireTypesTail = []wireMirror{
-	// account.ts: DeviceGrant is absent. /account/login writes a map literal
-	// assembled from the grant, so the struct is not what the page reads, and a
-	// guard over it would not see that response drift.
-
 	// adjudication
 	{"internal/frontend/serve/adjudications.go", "adjudicationItem", tsAdjudicationFile, "AdjudicationEntry"},
 	{"internal/frontend/serve/adjudications.go", "adjudicationView", tsAdjudicationFile, "Adjudications"},

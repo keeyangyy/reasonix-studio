@@ -22,7 +22,6 @@ function draw(at?: string, port = new MockPort() as unknown as AgentPort) {
       look={{} as never} onLook={() => {}} reloadThemes={() => {}}
       onClose={onClose} onChanged={() => {}} onError={() => {}}
       at={at}
-      account={null} accountUnread="" reloadAccount={() => {}}
     />,
   );
   return { onClose };
@@ -210,7 +209,6 @@ describe("where focus is when the sheet goes", () => {
         theme="light" onTheme={() => {}} contrast="" onContrast={() => {}} weight="" onWeight={() => {}}
         look={{} as never} onLook={() => {}} reloadThemes={() => {}}
         onClose={() => {}} onChanged={() => {}} onError={() => {}}
-        account={null} accountUnread="" reloadAccount={() => {}}
       />,
     );
     expect(document.activeElement).not.toBe(opener);

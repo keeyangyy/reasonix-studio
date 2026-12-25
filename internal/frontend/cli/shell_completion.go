@@ -147,9 +147,6 @@ func cliCompletionRootSpec() cliCompletionSpec {
 			completionSpec("currency", []cliCompletionFlag{completionFlag("--local", cliCompletionNoValue), help}),
 		),
 		completionSpec("init", []cliCompletionFlag{help}),
-		completionSpec("login", []cliCompletionFlag{help}),
-		completionSpec("whoami", []cliCompletionFlag{help}),
-		completionSpec("logout", []cliCompletionFlag{help}),
 		completionSpec("acp", []cliCompletionFlag{
 			model, profile, permissionMode,
 			completionFlag("--planner", cliCompletionStaticValue, "auto", "off"),

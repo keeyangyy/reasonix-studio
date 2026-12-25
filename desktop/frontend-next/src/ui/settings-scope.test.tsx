@@ -51,7 +51,7 @@ describe("scope and timing stay two answers", () => {
       expect(typeof e.scope).toBe("string");
       expect(typeof e.apply).toBe("string");
       expect(e.scope).not.toContain("生效");
-      expect(e.apply).not.toMatch(/session|machine|workspace|account/);
+      expect(e.apply).not.toMatch(/session|machine|workspace/);
     }
   });
 
@@ -93,7 +93,7 @@ describe("the search result, which is where a setting has no page around it", ()
   // mapping keyed by the scope ids.
   it("has exactly one table turning a scope into words", () => {
     const all = import.meta.glob(["./**/*.{ts,tsx}", "!./**/*.test.*"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-    const ids = ["session", "model", "workspace", "machine", "account", "chosen"];
+    const ids = ["session", "model", "workspace", "machine", "chosen"];
     const mappers = Object.entries(all)
       .filter(([, text]) => {
         const flat = text.replace(/\s+/g, " ");

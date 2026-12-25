@@ -22,7 +22,7 @@ import { CommonSettings } from "./CommonSettings";
 import { AgentSettings } from "./AgentSettings";
 import { ChatDisplaySettings } from "./ChatDisplaySettings";
 import { OpsSettings } from "./OpsSettings";
-import { AccountSettings } from "./AccountSettings";
+import { AboutSettings } from "./AboutSettings";
 import { ConnectSettings } from "./ConnectSettings";
 import { SafetySettings } from "./SafetySettings";
 import type { Section } from "./prefsnav";
@@ -70,7 +70,7 @@ const homeFor = (section: Section, anchor: string): Section => {
 const SOLO: Record<string, Section | undefined> = { extensions: "ext", spend: "usage" };
 const SOLO_TITLE: Record<string, string> = { ext: "ext.extension", usage: "app.usage" };
 
-export function Settings({ hub, onError, port, networkPort, localWorkspacePort, networkHost, status, theme, onTheme, contrast, onContrast, weight, onWeight, look, onLook, onClose, onChanged, onSessionsRecovered, reloadThemes, at: opened, account: acct, accountUnread, reloadAccount, workspaceRoot }: Props) {
+export function Settings({ hub, onError, port, networkPort, localWorkspacePort, networkHost, status, theme, onTheme, contrast, onContrast, weight, onWeight, look, onLook, onClose, onChanged, onSessionsRecovered, reloadThemes, at: opened, workspaceRoot }: Props) {
   const navigation = useSettingsLeave();
   const close = useCallback(() => navigation.leave(onClose), [navigation.leave, onClose]);
   const homePort = networkPort ?? port;
@@ -294,7 +294,7 @@ export function Settings({ hub, onError, port, networkPort, localWorkspacePort, 
     memory: memCount ? t("common.n_2", { n: memCount }) : "",
     usage: tally.usage ?? "",
     storage: tally.storage ?? "",
-    account: acct === null ? "" : acct.signedIn ? (acct.user?.label ?? t("settings.signed_in")) : t("common.not_signed_in"),
+    about: "",
     versions: tally.versions ?? "",
     appearance: t(SCHEMES.find(([id]) => id === theme)?.[1] ?? ""),
     advanced: ELSEWHERE.length ? `${ELSEWHERE.length}` : "",
@@ -554,7 +554,7 @@ export function Settings({ hub, onError, port, networkPort, localWorkspacePort, 
             <ConnectSettings port={port} networkPort={networkPort ?? port} host={networkHost ?? ""} hub={hub} onError={onError} remote={shown("remote")} />
           )}
 
-          {at === "account" && <AccountSettings port={port} homePort={homePort} state={acct} unread={accountUnread} reload={reloadAccount} />}
+          {at === "about" && <AboutSettings port={port} homePort={homePort} />}
           {at === "storage" && (
             <DataSettings port={port} homePort={homePort} localPort={localPort} hub={hub} workspace={workspaceRoot ?? (homePort === port ? status?.workspaceRoot ?? "" : "")} cwd={status?.cwd} busy={busy}
               onIsolate={() => run("isolate", () => port.isolateWorkspace())} onChanged={onChanged} onRecovered={() => { onChanged(); onSessionsRecovered?.(); }} />

@@ -54,7 +54,7 @@ export function SettingsNav({ at, values, shown, danger, disabled, onSelect, pag
                 tabIndex={at === id && pagesOf(id).length === 0 ? 0 : -1} data-open={at === id && pagesOf(id).length > 0 ? "" : undefined}
                 aria-selected={at === id && pagesOf(id).length === 0} disabled={disabled} onClick={() => onSelect(id)}>
                 {ICON[id]}
-                {id === "account" && <UpdateDot />}
+                {id === "about" && <UpdateDot />}
                 <span className="nm">{t(name)}</span>
                 <span className="nv" title={values[id] || undefined} data-danger={danger(id) ? "" : undefined}>
                   {countOf(id) || ""}

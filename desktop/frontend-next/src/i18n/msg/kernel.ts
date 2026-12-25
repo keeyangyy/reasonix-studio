@@ -748,7 +748,6 @@ export const KERNEL: Messages = {
   "kernel.this_server_does_not_open_4": { zh: "这台服务器未开放多会话写入设置", en: "This server does not open the multi-session write setting" },
   "kernel.this_server_does_not_open_5": { zh: "这台服务器未开放子代理指示上限设置", en: "This server does not open the sub-agent guidance limit setting" },
   "kernel.this_server_does_not_open_6": { zh: "这台服务器未开放子代理写入范围设置", en: "This server does not open the sub-agent write scope setting" },
-  "kernel.this_server_does_not_open_7": { zh: "这台服务器未开放账号登录", en: "This server does not open account sign-in" },
   "kernel.this_server_does_not_open_8": { zh: "这台服务器未开放 shell 设置", en: "This server does not open shell settings" },
   "kernel.this_server_does_not_open_9": { zh: "这台服务器未开放角色编辑", en: "This server does not open role editing" },
   "kernel.this_server_does_not_use": { zh: "这个服务器不使用 OAuth 登录", en: "This server does not use OAuth sign-in" },

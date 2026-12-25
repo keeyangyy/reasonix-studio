@@ -10,7 +10,6 @@ import { UpdateDot } from "./UpdateDot";
 const HOME: [Mark, string, string | null] = ["chat", "common.session", null];
 
 const FOOT: [Mark, string, string, string?][] = [
-  ["account", "settings.account", "account"],
   ["advanced", "common.settings", "", "chrome.settings"],
 ];
 
@@ -33,12 +32,11 @@ interface Props {
 export function Nav({ at, onGo, onFiles, onHome, onRail, onFeedback, onNew, feedbackUnread, shown }: Props) {
   const destinations = useDestinations();
   const btn = ([key, label, sec, action]: [Mark, string, string | null, string?]) => {
-    const account = key === "account";
     return (
     <button
       key={key}
       className="navbtn"
-      data-action={account ? "chrome.account" : action}
+      data-action={action}
       aria-label={t(label)}
       aria-current={(sec ?? null) === at ? "page" : undefined}
       onClick={() => (key === "files" ? onFiles() : sec === null ? (at === null ? onRail() : onHome()) : onGo(key === "ext" ? "extensions" : key === "usage" ? "spend" : sec || undefined))}

@@ -113,7 +113,7 @@ describe("the settings catalogue", () => {
   // compile — but a type is not a gate a test can demonstrate, and a value
   // outside the taxonomy would pass typecheck if the union ever widened.
   it("gives every setting an ownership scope from the declared taxonomy", () => {
-    const known = new Set<SettingScope>(["session", "model", "workspace", "machine", "account", "chosen"]);
+    const known = new Set<SettingScope>(["session", "model", "workspace", "machine", "chosen"]);
     const bad = SETTINGS.filter((e) => !known.has(e.scope)).map((e) => `${e.anchor}: ${String(e.scope)}`);
     expect(bad, "a scope outside the taxonomy is a scope nobody audited").toEqual([]);
   });

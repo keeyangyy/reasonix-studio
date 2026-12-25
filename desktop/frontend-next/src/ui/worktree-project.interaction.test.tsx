@@ -68,7 +68,7 @@ it.each([false, true])("only shows a directory badge when isolated=%s", async (i
   const current = isolated ? copy : root;
   vi.spyOn(port, "workspaces").mockResolvedValue({ current, isolated, canSwitch: true, canIsolate: true, recents: [] });
   await act(async () => { render(<Chrome port={port} status={{ workspaceRoot: current, sessionPath: path } as never}
-    title="工作" steer={0} account={null} theme="dark" onTheme={vi.fn()}
+    title="工作" steer={0} theme="dark" onTheme={vi.fn()}
     onFind={vi.fn()} view="flow" rows={0} surfaces={0} onView={vi.fn()} />); });
   expect(screen.queryByText("项目目录")).toBeNull();
   if (isolated) {
@@ -84,7 +84,7 @@ it.each([root, copy])("ignores old checkout metadata when switching ports to %s"
   const { promise, resolve } = deferred<WorkspaceInfo>();
   vi.spyOn(old, "workspaces").mockReturnValue(promise);
   const reads = vi.spyOn(next, "workspaces").mockResolvedValue({ current, isolated: false, canSwitch: true, canIsolate: true, recents: [] });
-  const props = { title: "工作", steer: 0, account: null, theme: "dark" as const,
+  const props = { title: "工作", steer: 0, theme: "dark" as const,
     onTheme: vi.fn(), onFind: vi.fn(), view: "flow" as const, rows: 0, surfaces: 0, onView: vi.fn() };
   const { rerender } = render(<Chrome {...props} port={old} status={{ workspaceRoot: copy } as never} />);
   await act(async () => { rerender(<Chrome {...props} port={next} status={{ workspaceRoot: current } as never} />); });
@@ -100,7 +100,7 @@ it("reads again for a changed root on the same port and rejects its stale respon
   const reads = vi.spyOn(port, "workspaces")
     .mockReturnValueOnce(promise)
     .mockResolvedValue({ current: root, isolated: true, canSwitch: true, canIsolate: true, recents: [] });
-  const props = { port, title: "工作", steer: 0, account: null, theme: "dark" as const,
+  const props = { port, title: "工作", steer: 0, theme: "dark" as const,
     onTheme: vi.fn(), onFind: vi.fn(), view: "flow" as const, rows: 0, surfaces: 0, onView: vi.fn() };
   const { rerender } = render(<Chrome {...props} status={{ workspaceRoot: copy } as never} />);
   rerender(<Chrome {...props} status={{ workspaceRoot: root } as never} />);
@@ -115,7 +115,7 @@ it("reads again for a changed root on the same port and rejects its stale respon
 it("waits for a directory, accepts cwd, and clears the badge when the pane closes", async () => {
   const port = new MockPort();
   const reads = vi.spyOn(port, "workspaces").mockResolvedValue({ current: root, isolated: true, canSwitch: true, canIsolate: true, recents: [] });
-  const props = { title: "工作", steer: 0, account: null, theme: "dark" as const,
+  const props = { title: "工作", steer: 0, theme: "dark" as const,
     onTheme: vi.fn(), onFind: vi.fn(), view: "flow" as const, rows: 0, surfaces: 0, onView: vi.fn() };
   const { rerender } = render(<Chrome {...props} port={null} status={null} />);
   rerender(<Chrome {...props} port={port} status={{} as never} />);

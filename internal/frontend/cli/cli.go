@@ -109,8 +109,6 @@ func RunWithBuildInfo(args []string, info BuildInfo) int {
 	case "mcp":
 		termrender.ConfigureThemeFromConfig()
 		return mcpCommand(rest)
-	case "login", "whoami", "logout":
-		return accountCommand(cmd, rest, version)
 	case "remote":
 		termrender.ConfigureThemeFromConfig()
 		return remoteCommand(rest, version)
@@ -176,7 +174,7 @@ func isDefaultInteractiveFlag(arg string) bool {
 
 func shouldMigrateLegacyConfigForCLI(cmd string) bool {
 	switch cmd {
-	case "", "run", "serve", "web", "setup", "config", "init", "acp", "mcp", "remote", "plugin", "subagent", "doctor", "upgrade", "update", "login", "whoami", "logout":
+	case "", "run", "serve", "web", "setup", "config", "init", "acp", "mcp", "remote", "plugin", "subagent", "doctor", "upgrade", "update":
 		return true
 	default:
 		return false

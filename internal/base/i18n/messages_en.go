@@ -737,7 +737,6 @@ Usage:
   reasonix config reasoning-language [auto|zh|en]        configure visible reasoning language
   reasonix config compact-ratio [--local] [PERCENT]       configure automatic compaction threshold
   reasonix mcp <add|remove|list|import>                 manage MCP servers in reasonix.toml
-  reasonix login | whoami | logout                      sign in to reasonix.io (forum and crash follow-ups only)
   reasonix subagent <list|create|edit|delete|try|run>   manage and run isolated subagent profiles
   reasonix init                                         show how to generate project memory (AGENTS.md)
   reasonix doctor [--json]                              print redacted local diagnostics

@@ -16,14 +16,3 @@ const TokenKey = "REASONIX_ACCOUNT_TOKEN"
 func Token() string {
 	return strings.TrimSpace(config.ResolveCredential(TokenKey).Value)
 }
-
-// SaveToken persists the session token and reports where it landed.
-func SaveToken(token string) (string, error) {
-	return config.SetCredential(TokenKey, strings.TrimSpace(token))
-}
-
-// ClearToken forgets the session locally. It touches nothing else: sessions,
-// memory and configuration are the user's and survive signing out.
-func ClearToken() error {
-	return config.RemoveCredential(TokenKey)
-}
