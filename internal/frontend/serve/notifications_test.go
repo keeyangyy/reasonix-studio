@@ -24,12 +24,6 @@ func (s *sentLog) Send(m notify.Message) error {
 	return nil
 }
 
-func (s *sentLog) count() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return len(s.sent)
-}
-
 func notifyServer(t *testing.T, sender notify.Sender) (*httptest.Server, *Hub) {
 	t.Helper()
 	t.Setenv("REASONIX_HOME", testenv.TempDir(t))
