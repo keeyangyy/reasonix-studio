@@ -23,6 +23,7 @@ export function Confirm({
   go,
   danger,
   alt,
+  compact,
   onGo,
   onCancel,
 }: {
@@ -32,13 +33,16 @@ export function Confirm({
   danger?: boolean;
   // A wider form of the same removal, offered next to the plain one.
   alt?: { label: string; onGo: () => void };
+  // Same-height row for the conversation list: one short prompt, small buttons.
+  compact?: boolean;
   onGo: () => void;
   onCancel: () => void;
 }) {
   return (
     <div
       className="wsconfirm"
-      data-wide={alt ? "" : undefined}
+      data-compact={compact ? "" : undefined}
+      data-wide={alt && !compact ? "" : undefined}
       role="alertdialog"
       aria-label={what}
       data-action-keydown="layer.dismiss"

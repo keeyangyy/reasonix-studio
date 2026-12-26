@@ -57,6 +57,7 @@ export const SESSION: Messages = {
   "session.delete_this_recovery_copy": { zh: "删除这份恢复副本？", en: "Delete this recovery copy?" },
   "session.delete_this_session": { zh: "删除该会话", en: "Delete this session" },
   "session.delete_with_n_copies": { zh: "连同 {n} 份副本删除", en: "Delete with {n} copies" },
+  "session.delete_with_n_copies_short": { zh: "含 {n} 副本", en: "with {n} copies" },
   "session.deselect_all": { zh: "取消全选", en: "Deselect all" },
   "session.deselect_displayed_sessions": { zh: "取消当前显示会话的选择", en: "Deselect displayed sessions" },
   "session.done_selecting": { zh: "完成选择", en: "Done selecting" },

@@ -4718,7 +4718,7 @@
 
   .wsconfirm {
     display: flex; align-items: center; gap: 8px;
-    padding: 7px 9px 8px 11px;
+    padding: 7px 9px 7px 11px;
     background: var(--overlay); border-left: 2px solid var(--accent);
     animation: m-card var(--m-line) both;
   }
@@ -4742,6 +4742,16 @@
   .wsconfirm-a button[data-primary], .wsconfirm-a button[data-primary]:hover { border-color: var(--accent); background: var(--accent); color: var(--accent-fg) }
   .wsconfirm-a button[data-danger] { color: var(--err-ink); border-color: color-mix(in srgb, var(--err) 45%, var(--border)) }
   .wsconfirm-a button[data-danger]:hover { background: var(--err); border-color: var(--err); color: var(--err-fg) }
+  /* A conversation's delete question takes the same 30px row as the list: one
+     short prompt and two small buttons, so nothing moves when it opens. */
+  .wsconfirm[data-compact] {
+    height: 30px; margin: 1px 0; padding: 0 8px 0 14px; gap: 6px;
+    box-sizing: border-box; border-radius: var(--r-sm);
+  }
+  .wsconfirm[data-compact] .wsconfirm-t { display: flex; align-items: center }
+  .wsconfirm[data-compact] .wsconfirm-t .q { font: var(--w-reg) var(--fs-meta) var(--ui) }
+  .wsconfirm[data-compact] .wsconfirm-a { gap: 3px }
+  .wsconfirm[data-compact] .wsconfirm-a button { padding: 2px 8px; font: var(--w-med) var(--fs-micro) var(--ui) }
 
   .ptab-in {
     flex: 1; min-width: 0; padding: 1px 4px; border-radius: var(--r-xs);

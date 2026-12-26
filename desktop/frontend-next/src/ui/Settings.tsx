@@ -70,7 +70,7 @@ const homeFor = (section: Section, anchor: string): Section => {
 const SOLO: Record<string, Section | undefined> = { extensions: "ext", spend: "usage" };
 const SOLO_TITLE: Record<string, string> = { ext: "ext.extension", usage: "app.usage" };
 
-export function Settings({ hub, onError, port, networkPort, localWorkspacePort, networkHost, status, theme, onTheme, contrast, onContrast, weight, onWeight, look, onLook, onClose, onChanged, onSessionsRecovered, reloadThemes, at: opened, workspaceRoot }: Props) {
+export function Settings({ hub, onError, port, networkPort, localWorkspacePort, networkHost, status, theme, onTheme, contrast, onContrast, weight, onWeight, look, onLook, onClose, onChanged, onSessionsRecovered, onFeedback, reloadThemes, at: opened, workspaceRoot }: Props) {
   const navigation = useSettingsLeave();
   const close = useCallback(() => navigation.leave(onClose), [navigation.leave, onClose]);
   const homePort = networkPort ?? port;
@@ -554,7 +554,7 @@ export function Settings({ hub, onError, port, networkPort, localWorkspacePort, 
             <ConnectSettings networkPort={networkPort ?? port} host={networkHost ?? ""} hub={hub} onError={onError} remote={shown("remote")} />
           )}
 
-          {at === "about" && <AboutSettings port={port} homePort={homePort} />}
+          {at === "about" && <AboutSettings port={port} homePort={homePort} onFeedback={onFeedback} />}
           {at === "storage" && (
             <DataSettings port={port} homePort={homePort} localPort={localPort} hub={hub} workspace={workspaceRoot ?? (homePort === port ? status?.workspaceRoot ?? "" : "")} cwd={status?.cwd} busy={busy}
               onIsolate={() => run("isolate", () => port.isolateWorkspace())} onChanged={onChanged} onRecovered={() => { onChanged(); onSessionsRecovered?.(); }} />

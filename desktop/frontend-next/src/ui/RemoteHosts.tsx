@@ -217,10 +217,9 @@ function RemoteHostsView({ hub, hosts, runtimes, active, onOpen, onFocus, reload
               {!folded && hasChildren && <div className="kids">
                 {visible.map((session) => {
                   const held = panes.find((rt) => rt.sessionPath === session.path);
-                  const name = session.title || session.name;
                   if (confirm === host.name + session.path) return (
-                    <Confirm key={session.path} what={t("common.delete_name", { name })}
-                      hint={t(!held ? "common.deletes_it_together_with_its" : liveIds([held.id]).length ? "common.running_stop_it_before_deleting" : "common.its_panel_closes_first") + " · " + host.name}
+                    <Confirm key={session.path} compact
+                      what={!!held && liveIds([held.id]).length > 0 ? t("common.running_stop_it_before_deleting") : t("common.confirm_delete")}
                       go={t("common.delete")} danger onGo={() => void dropSession(host, session.path, held)}
                       onCancel={() => setConfirm("")} />
                   );

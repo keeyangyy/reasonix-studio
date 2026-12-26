@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./testkit";
 import { App } from "./App";
 import { RecentSessions } from "./RecentSessions";
+import { RailSearch } from "./railsearch";
 import { MockHub } from "../port/mock_hub";
 import type { TreeWindow, TreeWorkspace } from "../port/hub";
 import type { WireEvent } from "../port/wire";
@@ -25,6 +26,8 @@ function setup() {
   return hub;
 }
 
+const tab = (value: string) => document.querySelector<HTMLButtonElement>(`[data-action="session.filter"][data-value="${value}"]`)!;
+
 it("pages the complete recent history, returning to the previous page and retrying a failed read", async () => {
   const hub = setup();
   const asked: TreeWindow[] = [];
@@ -37,23 +40,22 @@ it("pages the complete recent history, returning to the previous page and retryi
       path: `/w/${offset + i}.jsonl`, name: `finished ${offset + i}`, lastActiveAt: 1000 - offset - i,
     })) }];
   };
-  render(<RecentSessions hub={hub} hosts={[]} onPick={async () => {}} onClose={() => {}} />);
-  const dialog = within(screen.getByRole("dialog", { name: "最近的会话" }));
-  expect(await dialog.findByRole("button", { name: /finished 0 · w/ })).toBeTruthy();
-  for (let page = 1; page <= 6; page++) await userEvent.click(dialog.getByRole("button", { name: "下一页" }));
-  expect(await dialog.findByRole("button", { name: /finished 300 · w/ })).toBeTruthy();
+  render(<RecentSessions hub={hub} hosts={[]} onPick={async () => {}} />);
+  expect(await screen.findByRole("button", { name: /finished 0 · w/ })).toBeTruthy();
+  for (let page = 1; page <= 6; page++) await userEvent.click(screen.getByRole("button", { name: "下一页" }));
+  expect(await screen.findByRole("button", { name: /finished 300 · w/ })).toBeTruthy();
   fail = true;
-  await userEvent.click(dialog.getByRole("button", { name: "下一页" }));
-  expect(await dialog.findByRole("alert")).toHaveProperty("textContent", "offline");
-  await userEvent.click(dialog.getByRole("button", { name: "重试" }));
-  expect(await dialog.findByRole("button", { name: /finished 350 · w/ })).toBeTruthy();
-  expect(dialog.getByRole("button", { name: "下一页" })).toHaveProperty("disabled", true);
-  await userEvent.click(dialog.getByRole("button", { name: "上一页" }));
-  expect(await dialog.findByRole("button", { name: /finished 300 · w/ })).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "下一页" }));
+  expect(await screen.findByRole("alert")).toHaveProperty("textContent", "offline");
+  await userEvent.click(screen.getByRole("button", { name: "重试" }));
+  expect(await screen.findByRole("button", { name: /finished 350 · w/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "下一页" })).toHaveProperty("disabled", true);
+  await userEvent.click(screen.getByRole("button", { name: "上一页" }));
+  expect(await screen.findByRole("button", { name: /finished 300 · w/ })).toBeTruthy();
   expect(asked.at(-1)).toMatchObject({ order: "recent", scope: "active", limit: 50, offset: 300 });
 });
 
-it("discovers a finished conversation outside All's loaded window and locates its collapsed project", async () => {
+it("discovers a finished conversation outside All's loaded window and opens it while staying on the Recent tab", async () => {
   const hub = setup();
   const ordinary = hub.tree.bind(hub);
   const open = vi.spyOn(hub, "open");
@@ -66,20 +68,17 @@ it("discovers a finished conversation outside All's loaded window and locates it
     return tree.map((ws) => ws.root !== root || !held ? ws : { ...ws, sessions: [...ws.sessions, { path, name: "finished", title: "Finished release", runtimeId: held.id }] });
   };
   render(<App hub={hub} />);
-  const project = await screen.findByRole("treeitem", { name: /my-website/ });
-  await userEvent.click(project);
-  await userEvent.click(screen.getByRole("button", { name: "最近的会话" }));
+  await screen.findByRole("treeitem", { name: /my-website/ });
+  await userEvent.click(tab("recent"));
   await userEvent.click(await screen.findByRole("button", { name: "Finished release · my-website" }));
   await waitFor(() => expect(open).toHaveBeenCalledWith(expect.objectContaining({ root, sessionPath: path })));
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: "最近的会话" })).toBeNull());
-  const located = await screen.findByRole("treeitem", { name: "Finished release" });
-  expect(located.closest(".wsnode")?.getAttribute("data-current")).toBe("");
-  expect(project.getAttribute("aria-expanded")).toBe("true");
-  expect(located.getAttribute("aria-selected")).toBe("true");
-  expect(document.activeElement).toBe(located);
+  // B: the rail stays on 「最近」 instead of switching back to the project list.
+  expect(tab("recent").getAttribute("aria-pressed")).toBe("true");
+  expect(document.querySelector(".rail .recent-panel")).toBeTruthy();
+  expect(screen.queryByRole("treeitem", { name: "Finished release" })).toBeNull();
 });
 
-it("focuses an already-open session without opening it again, and resets Running and sidebar search", async () => {
+it("focuses an already-open session without opening it again, and keeps the rail on Recent", async () => {
   const hub = setup();
   const ordinary = hub.tree.bind(hub);
   hub.tree = async (window) => window?.order === "recent" ? [{ root: "~/projects/DeepSeek-Reasonix", name: "DeepSeek-Reasonix", recentOffset: window.offset ?? 0, remaining: 0, sessions: [{
@@ -88,24 +87,20 @@ it("focuses an already-open session without opening it again, and resets Running
   const open = vi.spyOn(hub, "open");
   render(<App hub={hub} />);
   await screen.findByRole("treeitem", { name: "并行会话演示" });
-  const filter = document.querySelector(".session-filter-trigger") as HTMLElement;
-  await userEvent.click(filter);
-  await userEvent.click(document.querySelector('[data-action="session.filter"][data-value="live"]')!);
+  await userEvent.click(tab("live"));
   await userEvent.type(screen.getByRole("searchbox", { name: "搜索会话 / 项目" }), "unrelated");
-  await userEvent.click(screen.getByRole("button", { name: "最近的会话" }));
+  await userEvent.click(tab("recent"));
   await userEvent.click(await screen.findByRole("button", { name: "Recent finished · DeepSeek-Reasonix" }));
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: "最近的会话" })).toBeNull());
   expect(open).not.toHaveBeenCalled();
-  expect(filter.textContent).toContain("全部");
-  expect(screen.getByRole("searchbox", { name: "搜索会话 / 项目" })).toHaveProperty("value", "");
-  expect(await screen.findByRole("treeitem", { name: "并行会话演示" })).toBeTruthy();
+  expect(tab("recent").getAttribute("aria-pressed")).toBe("true");
+  expect(document.querySelector(".rail .recent-panel")).toBeTruthy();
 });
 
 it("reads remote recent pages only after selecting that machine, retaining host-qualified identity", async () => {
   const hub = setup();
   const remote = vi.spyOn(hub, "remoteTree").mockResolvedValue([{ root: "/same", name: "remote project", recentOffset: 0, remaining: 0, sessions: [{ path: "/same/session.jsonl", name: "Remote finished", workspaceRoot: "/same/worktree", lastActiveAt: 5000 }] }]);
   const picked = vi.fn(async () => {});
-  render(<RecentSessions hub={hub} hosts={[{ name: "gpu-box", target: "mock", status: "stopped" }, { name: "disabled", target: "mock", status: "idle", disabled: true }]} onPick={picked} onClose={() => {}} />);
+  render(<RecentSessions hub={hub} hosts={[{ name: "gpu-box", target: "mock", status: "stopped" }, { name: "disabled", target: "mock", status: "idle", disabled: true }]} onPick={picked} />);
   expect(remote).not.toHaveBeenCalled();
   expect(screen.queryByRole("option", { name: "disabled" })).toBeNull();
   await userEvent.selectOptions(screen.getByRole("combobox", { name: "运行环境" }), "gpu-box");
@@ -126,17 +121,13 @@ it("keeps a just-completed session discoverable after it leaves Running", async 
   render(<App hub={hub} />);
   await screen.findByRole("treeitem", { name: "并行会话演示" });
   await waitFor(() => expect(document.querySelector(".studio-runstate[data-running]")).not.toBeNull());
-  const filterButton = document.querySelector(".session-filter-trigger") as HTMLElement;
-  await userEvent.click(filterButton);
-  await userEvent.click(document.querySelector('[data-action="session.filter"][data-value="live"]')!);
+  await userEvent.click(tab("live"));
   expect(screen.getByRole("treeitem", { name: "并行会话演示" })).toBeTruthy();
   running = false;
   act(() => deliver?.({ kind: "turn_done" }));
   await waitFor(() => expect(screen.queryByRole("treeitem", { name: "并行会话演示" })).toBeNull());
-  await userEvent.click(screen.getByRole("button", { name: "最近的会话" }));
-  await userEvent.click(await screen.findByRole("button", { name: "并行会话演示 · DeepSeek-Reasonix" }));
-  expect(await screen.findByRole("treeitem", { name: "并行会话演示" })).toBeTruthy();
-  expect(filterButton.textContent).toContain("全部");
+  await userEvent.click(tab("recent"));
+  expect(await screen.findByRole("button", { name: "并行会话演示 · DeepSeek-Reasonix" })).toBeTruthy();
 });
 
 it("uses activity rather than unread or pin state, and applies search before paging with the saved legacy preference", async () => {
@@ -153,14 +144,14 @@ it("uses activity rather than unread or pin state, and applies search before pag
   const hub = new FixtureHub();
   const asked = vi.spyOn(hub, "tree");
   setHidesLegacySessions(true);
-  const view = render(<RecentSessions hub={hub} hosts={[]} onPick={async () => {}} onClose={() => {}} />);
+  const view = render(<RailSearch><RecentSessions hub={hub} hosts={[]} onPick={async () => {}} /></RailSearch>);
   await screen.findByRole("button", { name: "Finished newest · w" });
   expect([...document.querySelectorAll(".recent-session")].map((row) => row.getAttribute("aria-label"))).toEqual(["Finished newest · w", "Unread older · w", "Pinned oldest · w"]);
-  await userEvent.type(screen.getByRole("searchbox", { name: "搜索最近会话 / 项目" }), "Legacy");
+  await userEvent.type(screen.getByRole("searchbox", { name: "搜索会话 / 项目" }), "Legacy");
   expect(await screen.findByRole("button", { name: "Legacy history · w" })).toBeTruthy();
-  expect(asked).toHaveBeenLastCalledWith(expect.objectContaining({ q: "Legacy", hideLegacy: true, offset: 0 }));
+  await waitFor(() => expect(asked).toHaveBeenLastCalledWith(expect.objectContaining({ q: "legacy", hideLegacy: true, offset: 0 })));
   view.unmount();
-  render(<RecentSessions hub={hub} hosts={[]} onPick={async () => {}} onClose={() => {}} />);
+  render(<RailSearch><RecentSessions hub={hub} hosts={[]} onPick={async () => {}} /></RailSearch>);
   expect(await screen.findByRole("button", { name: "Finished newest · w" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Legacy history/ })).toBeNull();
 });
@@ -168,22 +159,20 @@ it("uses activity rather than unread or pin state, and applies search before pag
 it("does not mistake an older remote kernel's partial tree for complete recent history", async () => {
   const hub = setup();
   hub.remoteTree = async () => [{ root: "/w", name: "w", remaining: 100, sessions: [{ path: "/w/old", name: "Not a recent page" }] }];
-  render(<RecentSessions hub={hub} hosts={[{ name: "old-host", target: "mock", status: "idle" }]} onPick={async () => {}} onClose={() => {}} />);
+  render(<RecentSessions hub={hub} hosts={[{ name: "old-host", target: "mock", status: "idle" }]} onPick={async () => {}} />);
   await userEvent.selectOptions(screen.getByRole("combobox", { name: "运行环境" }), "old-host");
   expect(await screen.findByRole("alert")).toHaveProperty("textContent", "此运行环境不支持最近会话，请更新 Reasonix");
   expect(screen.queryByRole("button", { name: /Not a recent page/ })).toBeNull();
 });
 
-it("keeps failed opens in the picker and reconciles a removed session on retry", async () => {
+it("keeps failed opens in the list and reconciles a removed session on retry", async () => {
   const hub = setup();
   let removed = false;
   hub.tree = async () => [{ root: "/w", name: "w", recentOffset: 0, remaining: 0, sessions: removed ? [] : [{ path: "/w/gone", name: "Removed elsewhere" }] }];
   const pick = vi.fn(async () => { removed = true; throw new Error("No longer available"); });
-  const close = vi.fn();
-  render(<RecentSessions hub={hub} hosts={[]} onPick={pick} onClose={close} />);
+  render(<RecentSessions hub={hub} hosts={[]} onPick={pick} />);
   await userEvent.click(await screen.findByRole("button", { name: "Removed elsewhere · w" }));
   expect(await screen.findByRole("alert")).toHaveProperty("textContent", "No longer available");
-  expect(close).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "重试" }));
   expect(await screen.findByText("没有匹配的会话")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Removed elsewhere · w" })).toBeNull();
@@ -197,12 +186,11 @@ it("sets today's conversations apart from earlier ones under two headings", asyn
     { path: "/w/b.jsonl", name: "b", title: "last week", lastActiveAt: now - 7 * 86_400_000 },
     { path: "/w/c.jsonl", name: "c", title: "never stamped" },
   ] }];
-  render(<RecentSessions hub={hub} hosts={[]} onPick={async () => {}} onClose={() => {}} />);
-  const dialog = within(screen.getByRole("dialog", { name: "最近的会话" }));
-  await dialog.findByRole("button", { name: /right now/ });
+  render(<RecentSessions hub={hub} hosts={[]} onPick={async () => {}} />);
+  await screen.findByRole("button", { name: /right now/ });
   const heads = [...document.querySelectorAll(".recent-group")];
   expect(heads.map((h) => h.textContent)).toEqual(["今天", "更早"]);
-  const order = [...document.querySelectorAll(".picklist .recent-group, .picklist .recent-session")].map((e) => e.classList.contains("recent-group") ? e.textContent : (e.querySelector("b")?.textContent ?? ""));
+  const order = [...document.querySelectorAll(".recent-list .recent-group, .recent-list .recent-session")].map((e) => e.classList.contains("recent-group") ? e.textContent : (e.querySelector("b")?.textContent ?? ""));
   expect(order).toEqual(["今天", "right now", "更早", "last week", "never stamped"]);
 });
 
@@ -210,7 +198,7 @@ it("names the environment choice by its accessible name alone", async () => {
   const hub = setup();
   hub.remoteHosts = async () => [{ name: "gpu-box", host: "x", user: "u" } as never];
   hub.tree = async () => [];
-  render(<RecentSessions hub={hub} hosts={[{ name: "gpu-box" } as never]} onPick={async () => {}} onClose={() => {}} />);
+  render(<RecentSessions hub={hub} hosts={[{ name: "gpu-box" } as never]} onPick={async () => {}} />);
   await screen.findByRole("combobox", { name: "运行环境" });
   expect(document.querySelector(".recent-machine")?.textContent).not.toContain("运行环境");
 });
@@ -221,33 +209,8 @@ it("reads 运行中 beside a conversation a pane is running, instead of its time
     { path: "/w/a.jsonl", name: "a", title: "running one", lastActiveAt: Date.now(), runtimeId: "r1" },
     { path: "/w/b.jsonl", name: "b", title: "idle one", lastActiveAt: Date.now() },
   ] }];
-  render(<RecentSessions hub={hub} hosts={[]} runs={{ r1: { run: "running" } }} onPick={async () => {}} onClose={() => {}} />);
-  const dialog = within(screen.getByRole("dialog", { name: "最近的会话" }));
-  const row = await dialog.findByRole("button", { name: /running one/ });
-  expect(within(row).getByText("运行中")).toBeTruthy();
-  expect(within(await dialog.findByRole("button", { name: /idle one/ })).queryByText("运行中")).toBeNull();
-});
-
-it("walks the rows with Up and Down from the search field and opens one with Enter", async () => {
-  const hub = setup();
-  const picked = vi.fn(async () => {});
-  hub.tree = async () => [{ root: "/w", name: "w", recentOffset: 0, remaining: 0, sessions: [
-    { path: "/w/a.jsonl", name: "a", title: "first", lastActiveAt: 3000 },
-    { path: "/w/b.jsonl", name: "b", title: "second", lastActiveAt: 2000 },
-  ] }];
-  render(<RecentSessions hub={hub} hosts={[]} onPick={picked} onClose={() => {}} />);
-  const dialog = within(screen.getByRole("dialog", { name: "最近的会话" }));
-  const first = await dialog.findByRole("button", { name: /first/ });
-  const second = await dialog.findByRole("button", { name: /second/ });
-  const field = dialog.getByRole("searchbox");
-  field.focus();
-  await userEvent.keyboard("{ArrowDown}");
-  expect(document.activeElement).toBe(first);
-  await userEvent.keyboard("{ArrowDown}");
-  expect(document.activeElement).toBe(second);
-  await userEvent.keyboard("{ArrowUp}{ArrowUp}");
-  expect(document.activeElement).toBe(field);
-  await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
-  expect(picked).toHaveBeenCalledTimes(1);
-  expect(dialog.getByText(/↑↓/)).toBeTruthy();
+  render(<RecentSessions hub={hub} hosts={[]} runs={{ r1: { run: "running" } }} onPick={async () => {}} />);
+  const row = await screen.findByRole("button", { name: /running one/ });
+  expect(row.querySelector(".sessword")?.textContent).toBe("运行中");
+  expect(screen.queryByRole("button", { name: /idle one/ })?.querySelector(".sessword")).toBeNull();
 });

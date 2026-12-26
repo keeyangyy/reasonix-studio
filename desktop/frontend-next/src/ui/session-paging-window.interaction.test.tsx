@@ -62,7 +62,7 @@ function pagedHub() {
   return { hub, asked, change: () => change() };
 }
 
-const VALUE: Record<string, string> = { "全部": "all", "归档": "archived", "置顶": "pinned" };
+const VALUE: Record<string, string> = { "项目": "all", "归档": "archived", "置顶": "pinned" };
 const filter = (name: RegExp) => {
   const word = Object.keys(VALUE).find((w) => name.test(w))!;
   return document.querySelector<HTMLElement>(`[data-action="session.filter"][data-value="${VALUE[word]}"]`)!;
@@ -100,7 +100,7 @@ it("keeps what is left to load against the full project total while its window g
   const more = await screen.findByRole("button", { name: /显示更多/ });
   const left = (label: string | null) => Number(/(\d+)/.exec(label ?? "")?.[1]);
   const before = left(more.textContent);
-  for (const scope of [/^全部/, /^归档/, /^置顶/]) expect(filter(scope).querySelector("b")).toBeNull();
+  for (const scope of [/^项目/, /^归档/, /^置顶/]) expect(filter(scope).querySelector("b")).toBeNull();
   await userEvent.click(more);
   await waitFor(() => expect(left(screen.getByRole("button", { name: /显示更多/ }).textContent)).toBe(29));
   expect(before).toBeGreaterThan(29);
@@ -111,7 +111,6 @@ it("reaches an archived conversation far outside the window instead of a dead en
   render(<App hub={hub} />);
   await screen.findByRole("button", { name: /显示更多/ });
 
-  await userEvent.click(document.querySelector(".session-filter-trigger")!);
   await userEvent.click(filter(/^归档/));
   await waitFor(() => expect(asked.at(-1)).toMatchObject({ scope: "archived" }));
   expect(await screen.findByText("chat 0")).toBeTruthy();
@@ -123,7 +122,6 @@ it("shows the pinned conversation that is far outside the window", async () => {
   const { hub } = pagedHub();
   render(<App hub={hub} />);
   await screen.findByRole("button", { name: /显示更多/ });
-  await userEvent.click(document.querySelector(".session-filter-trigger")!);
   await userEvent.click(filter(/^置顶/));
   expect(await screen.findByText("chat 5")).toBeTruthy();
 });

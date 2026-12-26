@@ -745,6 +745,7 @@ export function App({ hub }: { hub: HubPort }) {
             onClose={hidePrefs}
             onChanged={onSettingsChanged}
             onSessionsRecovered={() => void reloadTree()}
+            onFeedback={openIssues}
             reloadThemes={reloadThemes}
             at={typeof settings === "string" ? settings : undefined}
             workspaceRoot={localRt?.root ?? ""}

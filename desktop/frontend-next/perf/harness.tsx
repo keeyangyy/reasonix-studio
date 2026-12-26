@@ -550,6 +550,9 @@ class BenchHub extends MockHub {
             lastActiveAt: Date.now() - (9 + s) * 86_400_000,
             versions: s % 2 === 1 ? [{ path: `/sessions/w${w}-s${s}-v1.jsonl`, name: `w${w}-s${s}-v1`, title: ROW_TITLES[s % ROW_TITLES.length], turns: 1 }] : undefined,
           } : {}),
+          ...(query.has("copies") && s === 2 ? {
+            copies: [{ path: `/sessions/w${w}-s${s}-copy.jsonl`, name: `w${w}-s${s}-copy`, title: ROW_TITLES[s % ROW_TITLES.length], turns: 2 }],
+          } : {}),
         }))),
       })), window),
     );

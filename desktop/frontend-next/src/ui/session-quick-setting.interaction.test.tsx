@@ -55,7 +55,7 @@ it("keeps archive off while the session runs and deletion still asks first", asy
   draw({ runtimeId: "r1" }, true);
   expect((within(row()).getByRole("button", { name: `归档会话：${TITLE}` }) as HTMLButtonElement).disabled).toBe(true);
   await userEvent.click(within(row()).getByRole("button", { name: `删除会话：${TITLE}` }));
-  expect(screen.getByRole("alertdialog", { name: `删除「${TITLE}」？` })).toBeTruthy();
+  expect(screen.getByRole("alertdialog", { name: "确认删除" })).toBeTruthy();
 });
 
 it("pins without opening the conversation and exposes its pressed state", async () => {
