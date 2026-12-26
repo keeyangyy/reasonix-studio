@@ -17,14 +17,17 @@ export function useSelectedRows(displayed: TreeSession[], selection: Set<string>
   return [...new Map(displayed.filter((row) => selection?.has(row.path)).map((row) => [row.path, row])).values()];
 }
 
-export function SessionBatch({ hub, selection, selected, displayed, onSelect, onExit, onBusy, onClose, onArchive, liveIds, reload, onError }: {
+export function SessionBatch({ hub, selection, selected, displayed, onSelect, onExit, onBusy, locked = false, onClose, onArchive, liveIds, reload, onError }: {
   hub: HubPort;
   selection: Set<string> | null;
   selected: TreeSession[];
   displayed: TreeSession[];
   onSelect: (next: Set<string> | null) => void;
   onExit: () => void;
-  onBusy: (busy: boolean) => void;
+  onBusy: (busy: boolean, owner: object) => void;
+  // A batch mutation owned by another mounted bar (after a tab round trip):
+  // this bar stays disabled until that mutation finishes.
+  locked?: boolean;
   onClose: (ids: string[]) => Promise<void>;
   onArchive: (path: string, archived: boolean, runtimeId?: string) => Promise<void>;
   liveIds: (ids: string[]) => string[];
@@ -32,6 +35,7 @@ export function SessionBatch({ hub, selection, selected, displayed, onSelect, on
   onError: (e: unknown) => void;
 }) {
   const [phase, setPhase] = useState<"idle" | "confirm" | "archive" | "restore" | "delete">("idle");
+  const owner = useRef<object>({}).current;
   const wasSelecting = useRef(selection !== null);
   // Leaving the view unmounts the bar; a confirmation still open must not leave
   // the tree inert behind it. A mutation in flight keeps the guard until it ends.
@@ -39,15 +43,16 @@ export function SessionBatch({ hub, selection, selected, displayed, onSelect, on
   phaseNow.current = phase;
   const reportBusy = useRef(onBusy);
   reportBusy.current = onBusy;
-  useEffect(() => () => { if (phaseNow.current === "confirm") reportBusy.current(false); }, []);
+  useEffect(() => () => { if (phaseNow.current === "confirm") reportBusy.current(false, owner); }, []);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const doneButton = useRef<HTMLButtonElement>(null);
   const pending = phase !== "idle" && phase !== "confirm";
   const running = liveIds(selected.flatMap((row) => row.runtimeId ? [row.runtimeId] : [])).length > 0;
-  const blocked = pending || running || selected.length === 0;
+  const lockedIdle = locked && phase === "idle";
+  const blocked = pending || running || selected.length === 0 || lockedIdle;
   const all = displayed.length > 0 && displayed.every((row) => selection?.has(row.path));
   const restore = selected.length > 0 && selected.every((row) => row.archived);
-  const cancel = () => { setPhase("idle"); onBusy(false); deleteButton.current?.focus(); };
+  const cancel = () => { setPhase("idle"); onBusy(false, owner); deleteButton.current?.focus(); };
   useEffect(() => {
     if (wasSelecting.current && selection === null) {
       onExit();
@@ -61,7 +66,7 @@ export function SessionBatch({ hub, selection, selected, displayed, onSelect, on
   const run = async (action: "archive" | "restore" | "delete") => {
     if (blocked) return;
     setPhase(action);
-    onBusy(true);
+    onBusy(true, owner);
     const failed = new Set<string>();
     let firstError: unknown;
     let removed = false;
@@ -86,7 +91,7 @@ export function SessionBatch({ hub, selection, selected, displayed, onSelect, on
     }
     onSelect(failed);
     setPhase("idle");
-    onBusy(false);
+    onBusy(false, owner);
     if (firstError) onError(firstError);
     deleteButton.current?.focus();
   };
@@ -96,10 +101,10 @@ export function SessionBatch({ hub, selection, selected, displayed, onSelect, on
     <div className="session-batch" aria-busy={pending}>
       <div className="session-batch-head">
         <span role="status">{t("session.n_sessions_selected", { n: selected.length })}</span>
-        <button ref={doneButton} data-action="session.selection" data-value="end" disabled={pending} onClick={() => { cancel(); onSelect(null); }}>{t("session.done_selecting")}</button>
+        <button ref={doneButton} data-action="session.selection" data-value="end" disabled={pending || lockedIdle} onClick={() => { cancel(); onSelect(null); }}>{t("session.done_selecting")}</button>
       </div>
       <div className="session-batch-actions">
-        <button data-action="session.selection" data-value={all ? "clear" : "all"} disabled={phase !== "idle" || displayed.length === 0}
+        <button data-action="session.selection" data-value={all ? "clear" : "all"} disabled={phase !== "idle" || displayed.length === 0 || lockedIdle}
           aria-label={t(all ? "session.deselect_displayed_sessions" : "session.select_all_displayed_sessions")}
           onClick={() => {
             const next = new Set(selection);
@@ -109,7 +114,7 @@ export function SessionBatch({ hub, selection, selected, displayed, onSelect, on
         <button data-action="session.batch-archive" data-value={restore ? "restore" : "archive"} disabled={blocked || phase === "confirm"}
           aria-label={t(restore ? "session.unarchive_selected_sessions" : "session.archive_selected_sessions")} onClick={() => void run(restore ? "restore" : "archive")}>{t(restore ? "common.unarchive" : "common.archived_2")}</button>
         <button ref={deleteButton} data-action="session.batch-delete" disabled={blocked || phase === "confirm"} aria-label={t("session.delete_selected_sessions")}
-          onClick={() => { setPhase("confirm"); onBusy(true); }}>{t("common.delete")}</button>
+          onClick={() => { setPhase("confirm"); onBusy(true, owner); }}>{t("common.delete")}</button>
       </div>
       {running && <p>{t("session.selected_sessions_are_running_stop")}</p>}
       {pending && <p role="status">{t("session.processing_selected_sessions")}</p>}

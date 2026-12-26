@@ -16,7 +16,7 @@ const sessions: TreeSession[] = [
   { path: "/sessions/c.jsonl", name: "c", title: "Gamma", archived: true },
 ];
 
-function draw(rows = sessions, scope: "all" | "archived" = "all", folded = new Set<string>()) {
+function draw(rows = sessions, scope: "all" | "archived" | "recent" = "all", folded = new Set<string>()) {
   const hub = { removeSession: vi.fn().mockResolvedValue(undefined) };
   const onArchive = vi.fn().mockResolvedValue(undefined);
   const onClose = vi.fn().mockResolvedValue(undefined);
@@ -35,7 +35,8 @@ function draw(rows = sessions, scope: "all" | "archived" = "all", folded = new S
     live: (ids: string[]) => { live = ids; view.rerender(<RailSearch><Workspaces {...props}
       runs={Object.fromEntries(ids.map((id) => [id, { run: "running", live: true }]))} /></RailSearch>); },
     update: (tree: TreeWorkspace[]) => { props.tree = tree; view.rerender(<RailSearch><Workspaces {...props} /></RailSearch>); },
-    fold: (roots: Set<string>) => { props.folded = roots; view.rerender(<RailSearch><Workspaces {...props} /></RailSearch>); } };
+    fold: (roots: Set<string>) => { props.folded = roots; view.rerender(<RailSearch><Workspaces {...props} /></RailSearch>); },
+    setScope: (next: "all" | "archived" | "recent") => { props.scope = next; view.rerender(<RailSearch><Workspaces {...props} /></RailSearch>); } };
 }
 
 async function startSelection() {
@@ -205,6 +206,22 @@ it("keeps a pending batch from being submitted twice", async () => {
   expect((screen.getByRole("button", { name: "完成选择" }) as HTMLButtonElement).disabled).toBe(true);
   await act(async () => release());
   await waitFor(() => expect(pane.onArchive).toHaveBeenCalledTimes(2));
+});
+
+it("keeps the batch guard owned by a pending mutation across a Recent round trip", async () => {
+  const pane = draw();
+  let release: () => void = () => {};
+  pane.onArchive.mockImplementationOnce(() => new Promise<void>((resolve) => { release = resolve; }));
+  await selectAll();
+  await userEvent.click(screen.getByRole("button", { name: "归档所选会话" }));
+  expect(screen.getByRole("tree").hasAttribute("inert")).toBe(true);
+  pane.setScope("recent");
+  pane.setScope("all");
+  expect((screen.getByRole("button", { name: "完成选择" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByRole("tree").hasAttribute("inert")).toBe(true);
+  await act(async () => release());
+  await waitFor(() => expect(screen.getByRole("tree").hasAttribute("inert")).toBe(false));
+  expect((screen.getByRole("button", { name: "完成选择" }) as HTMLButtonElement).disabled).toBe(false);
 });
 
 it("selects only displayed rows and clears the selection when the query changes", async () => {

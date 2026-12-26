@@ -92,6 +92,9 @@ const rowLabel = (session: TreeSession) =>
 
 function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active, folded, reload, retry, paging = NO_PAGING, previewLimit = Infinity, onFold, onToggleAll, allFolded, canFold, opening = "", onOpen, onFocus, onClose, liveIds, listedIds = liveIds, runs, scope = "all", pinned = new Set(), onPin = () => {}, onPause = () => {}, onBranch, onArchive = async () => {}, onRename, onError, adder, children, hasOtherRows }: Props) {
   const [busy, setBusy] = useState("");
+  // Which mounted SessionBatch owns the "batch" busy guard; only that one may
+  // clear it, even after a tab round trip remounts the bar.
+  const batchOwner = useRef<object | null>(null);
   const [confirm, setConfirm] = useState("");
   // The project whose folder an open just found gone: the question is asked about it, not about a removal chosen from the menu.
   const [gone, setGone] = useState("");
@@ -381,7 +384,17 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
       {moveTo.dialog}
       <SessionBatch hub={hub} selection={selection} selected={selected} displayed={displayed} onSelect={setSelection}
         onExit={() => document.querySelector<HTMLElement>(`[data-action="workspace.menu"][data-target="${CSS.escape(selectFrom.current)}"]`)?.focus()}
-        onBusy={(pending) => { setBusy(pending ? "batch" : ""); if (pending) { setSessionMenu(""); setEditing(""); setConfirm(""); } }}
+        onBusy={(pending, owner) => {
+          if (pending) {
+            batchOwner.current = owner;
+            setBusy("batch");
+            setSessionMenu(""); setEditing(""); setConfirm("");
+          } else if (batchOwner.current === owner) {
+            batchOwner.current = null;
+            setBusy("");
+          }
+        }}
+        locked={busy === "batch"}
         onClose={onClose} onArchive={onArchive} liveIds={liveIds} reload={reload} onError={onError} />
       <ProjectsHeader adder={adder} onToggleAll={onToggleAll} allFolded={needle ? false : allFolded} canFold={canFold} searching={!!needle} />
       <div className="scroll">
