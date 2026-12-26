@@ -16,7 +16,7 @@ try {
     page.on("pageerror", (error) => failures.push(error.message));
     await page.goto(`${BASE}?pref=zh&turns=3`, { waitUntil: "networkidle" });
     const add = page.locator('.projects-header [data-action="workspace.add"]');
-    const recent = page.locator('.projects-header [data-action="session.recent"]');
+    const recent = page.locator('.projects-header [data-action="session.filter"][data-value="recent"]');
     const fold = page.locator('.projects-header [data-action="workspace.fold-all"]');
     await add.waitFor();
     await page.addStyleTag({ content: "*{transition:none!important;animation:none!important}" });
@@ -59,13 +59,13 @@ try {
     const after = await paint(add);
     check(`${scheme}: closing the dialog restores the resting background`, after.fill === rest.fill);
     await recent.click();
-    const recentDialog = page.getByRole("dialog", { name: "最近的会话", exact: true });
-    await recentDialog.locator(".recent-session").first().waitFor();
-    check(`${scheme}: Recent opens saved session discovery`, await recentDialog.isVisible());
-    await page.keyboard.press("Escape");
-    await recentDialog.waitFor({ state: "hidden" });
-    check(`${scheme}: closing Recent returns focus to its own header entry`,
-      await recent.evaluate((button) => button === document.activeElement));
+    const recentPanel = page.locator(".rail .recent-panel");
+    await recentPanel.locator(".recent-session").first().waitFor();
+    check(`${scheme}: the Recent tab shows saved session discovery in the rail`, await recentPanel.isVisible());
+    check(`${scheme}: the Recent tab is marked pressed`, (await recent.getAttribute("aria-pressed")) === "true");
+    await page.locator('.projects-header [data-action="session.filter"][data-value="all"]').click();
+    await recentPanel.waitFor({ state: "detached" });
+    check(`${scheme}: choosing Projects hides the recent panel again`, (await page.locator(".rail .recent-panel").count()) === 0);
     await page.goto(`${BASE}?pref=zh&ws=20&sess=8&turns=3`, { waitUntil: "networkidle" });
     await add.waitFor();
     const headerTop = await add.evaluate((button) => button.getBoundingClientRect().top);
