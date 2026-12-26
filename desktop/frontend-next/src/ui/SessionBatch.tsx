@@ -33,6 +33,13 @@ export function SessionBatch({ hub, selection, selected, displayed, onSelect, on
 }) {
   const [phase, setPhase] = useState<"idle" | "confirm" | "archive" | "restore" | "delete">("idle");
   const wasSelecting = useRef(selection !== null);
+  // Leaving the view unmounts the bar; a confirmation still open must not leave
+  // the tree inert behind it. A mutation in flight keeps the guard until it ends.
+  const phaseNow = useRef(phase);
+  phaseNow.current = phase;
+  const reportBusy = useRef(onBusy);
+  reportBusy.current = onBusy;
+  useEffect(() => () => { if (phaseNow.current === "confirm") reportBusy.current(false); }, []);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const doneButton = useRef<HTMLButtonElement>(null);
   const pending = phase !== "idle" && phase !== "confirm";

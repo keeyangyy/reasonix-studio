@@ -220,6 +220,7 @@ function RemoteHostsView({ hub, hosts, runtimes, active, onOpen, onFocus, reload
                   if (confirm === host.name + session.path) return (
                     <Confirm key={session.path} compact
                       what={!!held && liveIds([held.id]).length > 0 ? t("common.running_stop_it_before_deleting") : t("common.confirm_delete")}
+                      label={t("session.delete_session_title", { title: session.title || session.name })}
                       go={t("common.delete")} danger onGo={() => void dropSession(host, session.path, held)}
                       onCancel={() => setConfirm("")} />
                   );

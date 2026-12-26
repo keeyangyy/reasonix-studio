@@ -214,3 +214,39 @@ it("reads 运行中 beside a conversation a pane is running, instead of its time
   expect(row.querySelector(".sessword")?.textContent).toBe("运行中");
   expect(screen.queryByRole("button", { name: /idle one/ })?.querySelector(".sessword")).toBeNull();
 });
+
+it("returns to the first page when the search changes", async () => {
+  const hub = setup();
+  const asked: TreeWindow[] = [];
+  hub.tree = async (window) => {
+    asked.push(window!);
+    const offset = window?.offset ?? 0;
+    if (window?.q) return [{ root: "/w", name: "w", recentOffset: 0, remaining: 0, sessions: [{ path: "/w/match.jsonl", name: "match", title: "Found one", lastActiveAt: 1000 }] }];
+    return [{ root: "/w", name: "w", recentOffset: offset, remaining: Math.max(0, 100 - offset - 50), sessions: Array.from({ length: 50 }, (_, i) => ({
+      path: `/w/${offset + i}.jsonl`, name: `row ${offset + i}`, lastActiveAt: 1000 - offset - i,
+    })) }];
+  };
+  render(<RailSearch><RecentSessions hub={hub} hosts={[]} onPick={async () => {}} /></RailSearch>);
+  await screen.findByRole("button", { name: /row 0 · w/ });
+  await userEvent.click(screen.getByRole("button", { name: "下一页" }));
+  await screen.findByRole("button", { name: /row 50 · w/ });
+  await userEvent.type(screen.getByRole("searchbox", { name: "搜索会话 / 项目" }), "Found");
+  expect(await screen.findByRole("button", { name: "Found one · w" })).toBeTruthy();
+  expect(asked.at(-1)).toMatchObject({ q: "found", offset: 0 });
+});
+
+it("moves between sessions with the up and down arrows", async () => {
+  const hub = setup();
+  hub.tree = async () => [{ root: "/w", name: "w", recentOffset: 0, remaining: 0, sessions: [
+    { path: "/w/a.jsonl", name: "a", title: "first one", lastActiveAt: 3000 },
+    { path: "/w/b.jsonl", name: "b", title: "second one", lastActiveAt: 2000 },
+  ] }];
+  render(<RecentSessions hub={hub} hosts={[]} onPick={async () => {}} />);
+  const first = await screen.findByRole("button", { name: "first one · w" });
+  const second = screen.getByRole("button", { name: "second one · w" });
+  first.focus();
+  await userEvent.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(second);
+  await userEvent.keyboard("{ArrowUp}");
+  expect(document.activeElement).toBe(first);
+});

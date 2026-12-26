@@ -53,8 +53,6 @@
 .recent-page { order: -1; flex-basis: 100%; text-align: center; white-space: nowrap; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); }
 .recent-keys { margin: 8px 0 0; color: var(--faint); font: var(--w-reg) var(--fs-micro)/1.4 var(--ui); }
 
-/* 「最近」 inside the rail: one flat list across projects, paged. It shares the
-   rail's own search box and drops the modal's outer padding and type sizes. */
 .rail .session-tabs .vtab { white-space: nowrap; }
 .rail .recent-panel { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 10px; }
 .rail .recent-filters { display: flex; }

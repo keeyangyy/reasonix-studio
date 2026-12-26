@@ -36,3 +36,11 @@ it("carries the send-feedback entry once the window hands one in", async () => {
   rerender(<AboutSettings port={port} homePort={port} />);
   expect(screen.queryByRole("button", { name: "发送反馈" })).toBeNull();
 });
+
+it("shows the failure beside the send-feedback entry when opening fails", async () => {
+  const port = new MockPort() as unknown as AgentPort;
+  const onFeedback = vi.fn().mockRejectedValue(new Error("blocked"));
+  render(<AboutSettings port={port} homePort={port} onFeedback={onFeedback} />);
+  await userEvent.click(screen.getByRole("button", { name: "发送反馈" }));
+  expect(await screen.findByRole("alert")).toHaveProperty("textContent", "blocked");
+});

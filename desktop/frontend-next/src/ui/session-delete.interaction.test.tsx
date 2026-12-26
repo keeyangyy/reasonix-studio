@@ -99,7 +99,7 @@ describe("deleting a conversation from the rail", () => {
   it("asks, then deletes what it asked about", async () => {
     const { removeSession, reload } = draw();
     await userEvent.click(await trash());
-    const ask = screen.getByRole("alertdialog", { name: "确认删除" });
+    const ask = screen.getByRole("alertdialog", { name: "删除会话：the one to delete" });
     // 紧凑单行确认：行高不变、文字简化（不再显示会话名与长提示）
     expect(ask.getAttribute("data-compact")).toBe("");
     expect(ask.textContent).not.toContain("the one to delete");
@@ -180,7 +180,7 @@ describe("the Delete key on a focused conversation", () => {
     const { removeSession } = draw();
     row().focus();
     await userEvent.keyboard("{Delete}");
-    expect(screen.getByRole("alertdialog", { name: "确认删除" })).toBeTruthy();
+    expect(screen.getByRole("alertdialog", { name: "删除会话：the one to delete" })).toBeTruthy();
 
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -218,7 +218,7 @@ describe("the Delete key on a focused conversation", () => {
     await userEvent.pointer({ keys: "[MouseRight]", target: screen.getByRole("treeitem", { name: /the other one/ }) });
     await userEvent.click(screen.getByRole("menuitem", { name: "删除会话" }));
 
-    const other = screen.getByRole("alertdialog", { name: "确认删除" });
+    const other = screen.getByRole("alertdialog", { name: "删除会话：the other one" });
     expect(other.contains(document.activeElement)).toBe(true);
   });
 

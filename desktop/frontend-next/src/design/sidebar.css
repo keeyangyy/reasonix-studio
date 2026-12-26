@@ -22,8 +22,6 @@
 .rail .vtabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-sm); background: var(--overlay); }
 .rail .vtab { height: 22px; padding: 0 8px; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-meta) var(--ui); cursor: pointer; }
 .rail .vtab[aria-pressed="true"] { background: var(--raised); color: var(--text); font-weight: var(--w-med); }
-/* Five tabs in a 264px rail must leave room for fold-all and add: compact the
-   pill strip so the buttons and both icon actions fit on one row. */
 .rail .vtabs.session-tabs { gap: 1px; padding: 1px; }
 .rail .session-tabs .vtab { padding: 0 6px; white-space: nowrap; }
 .rail .projects-spacer { flex: 1; }

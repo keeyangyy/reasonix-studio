@@ -22,13 +22,17 @@ export function RecentSessions({ hub, hosts, runs = {}, onPick }: {
 }) {
   const hideLegacy = useSyncExternalStore(onHidesLegacySessionsChange, hidesLegacySessions, hidesLegacySessions);
   const needle = useRailQuery();
+  const [view, setView] = useState({ host: "", offset: 0 });
   const [asked, setAsked] = useState(needle);
   useEffect(() => {
-    if (!needle) return setAsked("");
-    const wait = setTimeout(() => setAsked(needle), 250);
+    const apply = () => {
+      setAsked(needle);
+      setView((v) => (v.offset === 0 ? v : { ...v, offset: 0 }));
+    };
+    if (!needle) { apply(); return; }
+    const wait = setTimeout(apply, 250);
     return () => clearTimeout(wait);
   }, [needle]);
-  const [view, setView] = useState({ host: "", offset: 0 });
   const [tree, setTree] = useState<TreeWorkspace[] | null>(null);
   const [busy, setBusy] = useState(true);
   const [opening, setOpening] = useState(false);
@@ -65,6 +69,15 @@ export function RecentSessions({ hub, hosts, runs = {}, onPick }: {
       setOpening(false);
     }
   };
+  const walkRows = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const all = [...event.currentTarget.querySelectorAll<HTMLElement>(".recent-session:not(:disabled)")];
+    const at = all.indexOf(document.activeElement as HTMLElement);
+    if (at < 0) return;
+    event.preventDefault();
+    if (event.key === "ArrowDown") all[Math.min(at + 1, all.length - 1)].focus();
+    else all[Math.max(at - 1, 0)].focus();
+  };
   return (
     <div className="recent-panel" aria-label={t("session.recent_sessions")}>
       {hosts.some((host) => !host.disabled) && (
@@ -76,7 +89,7 @@ export function RecentSessions({ hub, hosts, runs = {}, onPick }: {
           </select>
         </div>
       )}
-      <div className="recent-list" aria-busy={busy} data-busy={busy ? "" : undefined}>
+      <div className="recent-list" aria-busy={busy} data-busy={busy ? "" : undefined} onKeyDown={walkRows}>
         {!busy && !error && !rows.length && <p className="pickempty">{t("common.nothing_matches")}</p>}
         {busy && <p className="picknote" role="status">{t("session.reading_sessions")}</p>}
         {!busy && !error && rows.map(({ ws, session }, i) => [

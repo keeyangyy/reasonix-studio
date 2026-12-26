@@ -19,6 +19,7 @@ export function sessionDeleteHint(copies: number, hasPane: boolean, live: boolea
 // 了。整行换成一条问句，取消永远在手边，误点的代价是零。
 export function Confirm({
   what,
+  label,
   hint,
   go,
   danger,
@@ -28,6 +29,8 @@ export function Confirm({
   onCancel,
 }: {
   what: string;
+  // Accessible name for the dialog, when the visible prompt is generic.
+  label?: string;
   hint?: string;
   go: string;
   danger?: boolean;
@@ -44,7 +47,7 @@ export function Confirm({
       data-compact={compact ? "" : undefined}
       data-wide={alt && !compact ? "" : undefined}
       role="alertdialog"
-      aria-label={what}
+      aria-label={label ?? what}
       data-action-keydown="layer.dismiss"
       onKeyDown={(ev) => {
         if (ev.key !== "Escape") return;

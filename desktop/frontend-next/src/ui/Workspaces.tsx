@@ -528,6 +528,7 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
                           key={session.path}
                           compact
                           what={live ? t("common.running_stop_it_before_deleting") : t("common.confirm_delete")}
+                          label={t("session.delete_session_title", { title: rowLabel(session) })}
                           go={t("common.delete")}
                           danger
                           alt={(session.copies?.length ?? 0) > 0 ? { label: t("session.delete_with_n_copies_short", { n: session.copies!.length }), onGo: () => void dropSession(session, true) } : undefined}
@@ -676,6 +677,7 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
                               key={copy.path}
                               compact
                               what={t("common.confirm_delete")}
+                              label={version ? t("session.delete_this_earlier_version") : t("session.delete_this_recovery_copy")}
                               go={t("common.delete")}
                               danger
                               onGo={() => void dropSession(copy)}

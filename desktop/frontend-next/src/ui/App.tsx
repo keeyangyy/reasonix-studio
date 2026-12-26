@@ -278,6 +278,11 @@ export function App({ hub }: { hub: HubPort }) {
   const openIssues = useCallback(() => {
     void Promise.resolve(machinePort?.openExternal(FEEDBACK_ISSUE_URL)).catch(fail);
   }, [machinePort, fail]);
+  // Inside Settings the failure has to be shown beside the button, not in the
+  // pane composer note the overlay hides: the promise is handed back for that.
+  const openIssuesFromSettings = useCallback(async () => {
+    await machinePort?.openExternal(FEEDBACK_ISSUE_URL);
+  }, [machinePort]);
   const machineRt = runtimes.find((rt) => !rt.host);
   const localRt = runtimes.find((rt) => rt.id === active && !rt.host) ?? machineRt;
   const localWorkspacePort = useMemo(() => hub.machinePort(localRt?.id), [hub, localRt?.id]);
@@ -745,7 +750,7 @@ export function App({ hub }: { hub: HubPort }) {
             onClose={hidePrefs}
             onChanged={onSettingsChanged}
             onSessionsRecovered={() => void reloadTree()}
-            onFeedback={openIssues}
+            onFeedback={openIssuesFromSettings}
             reloadThemes={reloadThemes}
             at={typeof settings === "string" ? settings : undefined}
             workspaceRoot={localRt?.root ?? ""}
