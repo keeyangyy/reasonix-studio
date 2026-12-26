@@ -53,7 +53,6 @@ export const COMMON: Messages = {
   "common.default": { zh: "默认", en: "Default" },
   "common.default_model": { zh: "默认模型", en: "Default model" },
   "common.delete": { zh: "删除", en: "Delete" },
-  "common.delete_name": { zh: "删除「{name}」？", en: "Delete “{name}”?" },
   "common.delete_session": { zh: "删除会话", en: "Delete session" },
   "common.deletes_it_together_with_its": { zh: "连同其记录一并删除", en: "Deletes it together with its record" },
   "common.disable_name": { zh: "关闭 {name}", en: "Disable {name}" },

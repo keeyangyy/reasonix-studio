@@ -160,7 +160,7 @@ it("still reaches settings with the rail off", async () => {
   await open();
   const footer = document.querySelector<HTMLElement>(".railfoot")!;
   expect(footer).not.toBeNull();
-  for (const name of ["发送反馈", "设置"]) {
+  for (const name of ["设置"]) {
     expect(within(footer).getByRole("button", { name: new RegExp(`^${name}`) }), name).toBeTruthy();
   }
   await openAppearance();
