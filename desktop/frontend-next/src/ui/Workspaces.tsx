@@ -92,8 +92,7 @@ const rowLabel = (session: TreeSession) =>
 
 function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active, folded, reload, retry, paging = NO_PAGING, previewLimit = Infinity, onFold, onToggleAll, allFolded, canFold, opening = "", onOpen, onFocus, onClose, liveIds, listedIds = liveIds, runs, scope = "all", pinned = new Set(), onPin = () => {}, onPause = () => {}, onBranch, onArchive = async () => {}, onRename, onError, adder, children, hasOtherRows }: Props) {
   const [busy, setBusy] = useState("");
-  // Which mounted SessionBatch owns the "batch" busy guard; only that one may
-  // clear it, even after a tab round trip remounts the bar.
+  // The mounted bar owning the "batch" guard; only it may clear it across tab remounts.
   const batchOwner = useRef<object | null>(null);
   const [confirm, setConfirm] = useState("");
   // The project whose folder an open just found gone: the question is asked about it, not about a removal chosen from the menu.
@@ -385,14 +384,8 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
       <SessionBatch hub={hub} selection={selection} selected={selected} displayed={displayed} onSelect={setSelection}
         onExit={() => document.querySelector<HTMLElement>(`[data-action="workspace.menu"][data-target="${CSS.escape(selectFrom.current)}"]`)?.focus()}
         onBusy={(pending, owner) => {
-          if (pending) {
-            batchOwner.current = owner;
-            setBusy("batch");
-            setSessionMenu(""); setEditing(""); setConfirm("");
-          } else if (batchOwner.current === owner) {
-            batchOwner.current = null;
-            setBusy("");
-          }
+          if (pending) { batchOwner.current = owner; setBusy("batch"); setSessionMenu(""); setEditing(""); setConfirm(""); }
+          else if (batchOwner.current === owner) { batchOwner.current = null; setBusy(""); }
         }}
         locked={busy === "batch"}
         onClose={onClose} onArchive={onArchive} liveIds={liveIds} reload={reload} onError={onError} />
