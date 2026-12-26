@@ -4,15 +4,15 @@ import type { Adder } from "./addws";
 import { StudioIcon } from "./StudioIcon";
 import { RailFilterContext } from "./railfilter";
 
-export function ProjectsHeader({ adder, onRecent, onToggleAll, allFolded, canFold, searching }: { adder: Adder; onRecent?: () => void; onToggleAll?: () => void; allFolded?: boolean; canFold?: boolean; searching?: boolean }) {
+// The header of the rail's tree views: the five session tabs (项目 / 最近 /
+// 进行中 / 置顶 / 归档) come from the rail's filter context, leaving only the
+// fold-all and add-project buttons here.
+export function ProjectsHeader({ adder, onToggleAll, allFolded, canFold, searching }: { adder: Adder; onToggleAll?: () => void; allFolded?: boolean; canFold?: boolean; searching?: boolean }) {
   const filter = useContext(RailFilterContext);
   return (
     <div className="projects-header">
       <div className="projects-tabs">
-        <div className="vtabs" role="group" aria-label={t("session.session_view")}>
-          <button type="button" className="vtab" data-action="session.view" data-value="projects" aria-pressed="true">{t("common.project")}</button>
-          {onRecent && <button type="button" className="vtab" data-action="session.recent" title={t("session.recent_sessions")} aria-label={t("session.recent_sessions")} onClick={onRecent}>{t("session.recent")}</button>}
-        </div>
+        {filter}
         <span className="projects-spacer" />
         {onToggleAll && (
           <button className="projects-add projects-fold" data-action="workspace.fold-all" disabled={!canFold || searching} aria-expanded={!allFolded}
@@ -20,7 +20,6 @@ export function ProjectsHeader({ adder, onRecent, onToggleAll, allFolded, canFol
             <StudioIcon name={allFolded ? "expandAll" : "collapseAll"} />
           </button>
         )}
-        {filter}
         <button className="projects-add" data-busy={adder.busy ? "" : undefined} disabled={adder.busy}
           title={t("session.open_project")} aria-label={t("session.open_project")} data-action="workspace.add" onClick={() => adder.add()}>
           <StudioIcon name="plus" />

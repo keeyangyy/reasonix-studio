@@ -99,7 +99,11 @@ describe("deleting a conversation from the rail", () => {
   it("asks, then deletes what it asked about", async () => {
     const { removeSession, reload } = draw();
     await userEvent.click(await trash());
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    const ask = screen.getByRole("alertdialog", { name: "删除会话：the one to delete" });
+    // 紧凑单行确认：行高不变、文字简化（不再显示会话名与长提示）
+    expect(ask.getAttribute("data-compact")).toBe("");
+    expect(ask.textContent).not.toContain("the one to delete");
+    expect(ask.textContent).not.toContain("连同其记录");
 
     await userEvent.click(confirmGo());
     expect(removeSession).toHaveBeenCalledWith(SESSION);
@@ -176,7 +180,7 @@ describe("the Delete key on a focused conversation", () => {
     const { removeSession } = draw();
     row().focus();
     await userEvent.keyboard("{Delete}");
-    expect(screen.getByRole("alertdialog", { name: "删除「the one to delete」？" })).toBeTruthy();
+    expect(screen.getByRole("alertdialog", { name: "删除会话：the one to delete" })).toBeTruthy();
 
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -214,7 +218,7 @@ describe("the Delete key on a focused conversation", () => {
     await userEvent.pointer({ keys: "[MouseRight]", target: screen.getByRole("treeitem", { name: /the other one/ }) });
     await userEvent.click(screen.getByRole("menuitem", { name: "删除会话" }));
 
-    const other = screen.getByRole("alertdialog", { name: "删除「the other one」？" });
+    const other = screen.getByRole("alertdialog", { name: "删除会话：the other one" });
     expect(other.contains(document.activeElement)).toBe(true);
   });
 
@@ -318,13 +322,13 @@ describe("deleting a conversation that has recovery copies", () => {
     draw({ workspaces: withCopies() });
     const ask = await askToDelete();
     expect(ask.textContent).toContain("2");
-    expect(within(ask).getByRole("button", { name: /连同 2 份副本/ })).toBeTruthy();
+    expect(within(ask).getByRole("button", { name: /含 2 副本/ })).toBeTruthy();
   });
 
   it("removes the copies and then the conversation when asked to take them along", async () => {
     const { removeSession } = draw({ workspaces: withCopies() });
     const ask = await askToDelete();
-    await userEvent.click(within(ask).getByRole("button", { name: /连同 2 份副本/ }));
+    await userEvent.click(within(ask).getByRole("button", { name: /含 2 副本/ }));
     await vi.waitFor(() => expect(removeSession).toHaveBeenCalledTimes(3));
     expect(removeSession.mock.calls.map((c) => c[0])).toEqual([COPY_A, COPY_B, SESSION]);
   });
@@ -341,7 +345,7 @@ describe("deleting a conversation that has recovery copies", () => {
     const { removeSession, onError } = draw({ workspaces: withCopies() });
     removeSession.mockRejectedValueOnce(new Error("copy is open"));
     const ask = await askToDelete();
-    await userEvent.click(within(ask).getByRole("button", { name: /连同 2 份副本/ }));
+    await userEvent.click(within(ask).getByRole("button", { name: /含 2 副本/ }));
     await vi.waitFor(() => expect(onError).toHaveBeenCalled());
     expect(removeSession).toHaveBeenCalledTimes(1);
   });

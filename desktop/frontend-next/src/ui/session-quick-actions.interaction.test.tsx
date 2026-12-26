@@ -74,7 +74,7 @@ it("keeps quick archive unavailable while the session is running", async () => {
 it("opens the existing delete confirmation and restores row focus on cancellation", async () => {
   const { removeSession, onOpen } = draw();
   await userEvent.click(trash());
-  expect(screen.getByRole("alertdialog", { name: `删除「${TITLE}」？` })).toBeTruthy();
+  expect(screen.getByRole("alertdialog", { name: "删除会话：review the changes" })).toBeTruthy();
   expect(removeSession).not.toHaveBeenCalled();
   expect(onOpen).not.toHaveBeenCalled();
   await userEvent.keyboard("{Escape}");

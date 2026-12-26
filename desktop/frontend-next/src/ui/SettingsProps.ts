@@ -25,6 +25,7 @@ export interface SettingsProps {
   onClose: () => void;
   onChanged: () => void;
   onSessionsRecovered?: () => void;
+  onFeedback?: () => void | Promise<void>;
   at?: string;
   workspaceRoot?: string;
 }

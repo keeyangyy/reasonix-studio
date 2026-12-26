@@ -1,5 +1,5 @@
 import { SidebarTools } from "./SidebarTools";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { t } from "../i18n";
 import logoWordmark from "../assets/logo-wordmark.svg";
 import type { ApprovalMode } from "../port/port";
@@ -26,7 +26,7 @@ import type { PaneView } from "../state/paneview";
 import { RecentSessions } from "./RecentSessions";
 import { sessionRuntime, type SessionScope } from "./sessionScope";
 import { RailFilterContext } from "./railfilter";
-import { SessionFilter } from "./SessionFilter";
+import { SessionTabs } from "./SessionTabs";
 
 interface Props {
   hub: HubPort;
@@ -134,9 +134,6 @@ export function Sidebar({
 
   const [palette, setPalette] = useState(false);
   const [projectPicker, setProjectPicker] = useState(false);
-  const [recent, setRecent] = useState(false);
-  const [located, setLocated] = useState<{ target: string } | null>(null);
-  const locatedOnce = useRef<typeof located>(null);
   const [folded, setFolded] = useSidebarFolds();
 
   const hiddenHosts = useHiddenHosts();
@@ -155,17 +152,6 @@ export function Sidebar({
   const paletteSettings = useMemo(() => {
     return SETTINGS.filter((x) => !x.hidden).map((x) => ({ id: `${x.section}:${x.anchor}`, label: t(x.title), path: t(SECTION_NAME[x.section] ?? x.section), keywords: (x.keywords ?? []).join(" ") }));
   }, []);
-  const scopeCounts = useMemo(() => {
-    const open = tree.flatMap((ws) => ws.sessions).filter((x) => !x.archived);
-    const running = (x: { runtimeId?: string }) => !!x.runtimeId && runs[x.runtimeId]?.live;
-    return {
-      all: open.length,
-      live: open.filter(running).length,
-      waiting: open.filter((x) => !!x.runtimeId && runs[x.runtimeId]?.run === "halt").length,
-      unread: open.filter((x) => x.unread).length,
-      pinned: open.filter((x) => x.pinned).length,
-    };
-  }, [tree, runs]);
   const paletteTree = useMemo(() => [...tree, ...shownRemotes.flatMap((host) =>
     remoteWorkspaces(host, remoteTrees[host.name]).map((ws) => ({ ...ws, host: host.name })))], [tree, shownRemotes, remoteTrees]);
   const [over, setOver] = useState(false);
@@ -243,23 +229,11 @@ export function Sidebar({
       await onOpenRemote(host, session.workspaceRoot || workspace.root, session.path);
       await readRemoteTree(host);
     } else await onOpen({ root: session.workspaceRoot || workspace.root, sessionPath: session.path });
-    setRailScope("all");
-    onFold(host ? remoteProjectKey(host, workspace.root) : workspace.root, false);
-    setLocated({ target: host ? remoteProjectKey(host, workspace.root) + ":" + session.path : session.path });
+    // Like every other tab, opening a conversation leaves the rail where it is.
   };
-  useEffect(() => {
-    if (!located || recent || locatedOnce.current === located) return;
-    const row = [...document.querySelectorAll<HTMLElement>('.rail [role="treeitem"]')]
-      .find((element) => element.dataset.target === located.target);
-    if (!row) return;
-    row.scrollIntoView?.({ block: "nearest" });
-    row.focus({ preventScroll: true });
-    locatedOnce.current = located;
-  }, [located, recent, tree, remoteTrees]);
 
   return (
     <>
-    {recent && <RecentSessions hub={hub} hosts={shownRemotes} runs={runs} onPick={pickRecent} onClose={() => setRecent(false)} />}
     {projectPicker && <OpenProject hub={hub} adder={adder} hosts={shownRemotes}
       onClose={() => setProjectPicker(false)} onError={onError} onOpen={async (host, root) => {
         await onOpenRemote(host, root);
@@ -306,8 +280,8 @@ export function Sidebar({
           <span aria-hidden="true"><StudioIcon name="search" /></span><b className="studio-label">{t("session.search_sessions_and_actions")}</b><kbd>Ctrl K</kbd>
         </button>
       </div>
-      <RailFilterContext.Provider value={<SessionFilter scope={railScope} counts={scopeCounts} onScope={setRailScope} />}>
-      <RailSearch resetKey={located}>
+      <RailFilterContext.Provider value={<SessionTabs scope={railScope} onScope={setRailScope} />}>
+      <RailSearch>
       <ContentMatches hub={hub} tree={tree} onOpen={onOpen} onError={onError} onReference={onReferenceSession} />
       <Workspaces
         hub={hub}
@@ -319,7 +293,6 @@ export function Sidebar({
         folded={folded}
         onToggleAll={toggleAll}
         allFolded={allFolded}
-        onRecent={() => setRecent(true)}
         canFold={foldable.length > 0}
         onFold={onFold}
         reload={reloadTree}
@@ -345,7 +318,9 @@ export function Sidebar({
         onError={onError}
         adder={{ ...adder, add: () => shownRemotes.length ? setProjectPicker(true) : adder.add() }}
       >
-        {shownRemotes.some((host) => remoteWorkspaces(host, remoteTrees[host.name]).length > 0 || runtimes.some((rt) => rt.host === host.name)) ? (
+        {railScope === "recent" ? (
+          <RecentSessions hub={hub} hosts={shownRemotes} runs={runs} onPick={pickRecent} />
+        ) : shownRemotes.some((host) => remoteWorkspaces(host, remoteTrees[host.name]).length > 0 || runtimes.some((rt) => rt.host === host.name)) ? (
           <RemoteHosts
             hub={hub}
             hosts={shownRemotes}
@@ -374,10 +349,6 @@ export function Sidebar({
       {!navShown && <div className="railfoot">
         <UpdateNotice onOpen={() => onSettings("versions")} />
         <SidebarTools wallet={wallet} approval={approval} online={online} onSettings={onSettings} onFiles={onFiles} />
-        <button className="studio-feedback" data-action="feedback.open" onClick={onFeedback}>
-          <span aria-hidden="true"><StudioIcon name="feedback" /></span>
-          <b>{t("common.send_feedback")}</b>
-        </button>
       </div>}
     </div>
     </>

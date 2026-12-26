@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./testkit";
 import { App } from "./App";
@@ -20,27 +20,36 @@ function hub() {
   return h;
 }
 
-it("the scope filter is one dropdown holding the six scopes; the find box above the list is the one name search", async () => {
+const tabs = () => [...document.querySelectorAll<HTMLButtonElement>(".rail .session-tabs .vtab")];
+const tab = (value: string) => document.querySelector<HTMLButtonElement>(`.rail [data-action="session.filter"][data-value="${value}"]`)!;
+
+it("the rail's five tabs are the whole session view switch: no drop-down, no counts, one name search", async () => {
   render(<App hub={hub()} />);
-  const trigger = await screen.findByRole("button", { name: "会话范围" });
-  await userEvent.click(trigger);
-  const menu = document.querySelector<HTMLElement>(".session-filter-menu:not([hidden])")!;
-  expect(Array.from(menu.querySelectorAll("button.mi"), (b) => b.getAttribute("data-value"))).toEqual(["all", "live", "waiting", "unread", "pinned", "archived"]);
+  await waitFor(() => expect(tabs().length).toBe(5));
+  expect(tabs().map((b) => b.dataset.value)).toEqual(["all", "pinned", "live", "recent", "archived"]);
+  expect(tabs().map((b) => b.textContent)).toEqual(["项目", "置顶", "进行中", "最近", "归档"]);
+  // 不带数字计数
+  expect(tabs().every((b) => !/\d/.test(b.textContent ?? ""))).toBe(true);
+  // 旧的「全部 ▾」下拉不在了
+  expect(screen.queryByRole("button", { name: "会话范围" })).toBeNull();
   expect(screen.queryByRole("button", { name: "按名称筛选会话" })).toBeNull();
   expect(screen.getAllByRole("searchbox", { name: "搜索会话 / 项目" })).toHaveLength(1);
+  // 发送反馈已移到设置：侧栏底部只剩设置入口
+  expect(document.querySelector(".rail .studio-feedback")).toBeNull();
 });
 
-it("choosing a scope names it on the trigger and offers a clear, and the find box still takes a query", async () => {
+it("pressing a tab marks it as the one in view, and choosing Recent swaps the tree for the recent panel", async () => {
   render(<App hub={hub()} />);
-  const trigger = await screen.findByRole("button", { name: "会话范围" });
-  await userEvent.click(trigger);
-  await userEvent.click(within(document.querySelector<HTMLElement>(".session-filter-menu:not([hidden])")!).getByRole("menuitem", { name: /置顶/ }));
-  expect(trigger.textContent).toContain("置顶");
-  expect(screen.getByRole("button", { name: "清除筛选" })).toBeTruthy();
-  const box = screen.getByRole("searchbox", { name: "搜索会话 / 项目" }) as HTMLInputElement;
-  await userEvent.type(box, "abc");
-  expect(box.value).toBe("abc");
-  expect(trigger.textContent).toContain("置顶");
-  await userEvent.click(screen.getByRole("button", { name: "清除筛选" }));
-  expect(trigger.textContent).toContain("全部");
+  await waitFor(() => expect(tabs().length).toBe(5));
+  expect(tab("all").getAttribute("aria-pressed")).toBe("true");
+  await userEvent.click(tab("pinned"));
+  expect(tab("pinned").getAttribute("aria-pressed")).toBe("true");
+  expect(tab("all").getAttribute("aria-pressed")).toBe("false");
+  await userEvent.click(tab("recent"));
+  expect(tab("recent").getAttribute("aria-pressed")).toBe("true");
+  await waitFor(() => expect(document.querySelector(".rail .recent-panel")).toBeTruthy());
+  expect(document.querySelector(".rail .wsnode")).toBeNull();
+  await userEvent.click(tab("all"));
+  await waitFor(() => expect(document.querySelector(".rail .wsnode")).toBeTruthy());
+  expect(document.querySelector(".rail .recent-panel")).toBeNull();
 });

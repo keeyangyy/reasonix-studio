@@ -124,7 +124,6 @@ export const ACTIONS: UIAction[] = [
   { id: "workspace.worktree-toggle", kind: "view", target: "none", proof: "interaction" },
   { id: "workspace.search", kind: "view", target: "none", proof: "interaction" },
   { id: "session.filter", kind: "view", target: "none", proof: "interaction" },
-  { id: "session.recent", kind: "view", target: "none", proof: "interaction" },
   { id: "session.recent-environment", kind: "view", target: "none", proof: "interaction" },
   { id: "session.recent-page", kind: "view", target: "none", proof: "interaction" },
   { id: "session.recent-retry", kind: "repeatable", target: "none", proof: "interaction" },
@@ -258,7 +257,6 @@ export const ACTIONS: UIAction[] = [
   { id: "ext.scope", kind: "view", target: "none", proof: "interaction" },
   { id: "ext.scope-back", kind: "navigation", target: "none", proof: "interaction" },
   { id: "session.import-native-choose", kind: "view", target: "none", proof: "interaction" },
-  { id: "session.filter-clear", kind: "view", target: "none", proof: "interaction" },
   { id: "queue.to-steer", kind: "kernel-mutation", target: "entity", proof: "interaction" },
   { id: "steer.withdraw", kind: "kernel-mutation", target: "entity", proof: "interaction" },
 

@@ -26,7 +26,7 @@ import { SessionMenu } from "./SessionMenu";
 import { useSessionMove } from "./useSessionMove";
 import { useSessionMoveTo } from "./useSessionMoveTo";
 import { pinnedFirst } from "./pinorder"; import { Hit } from "./Hit"; import { WsMark } from "./WsMark"; import { ProjectMenuExtras } from "./ProjectMenuExtras";
-import { Confirm, removeHint, sessionDeleteHint } from "./WorkspaceConfirm";
+import { Confirm } from "./WorkspaceConfirm";
 import { LeadDot, UnreadCount } from "./UnreadMark";
 import { PeerThreadMark } from "./peerthreads";
 import { NO_PAGING, atCap, answers, unloaded, type TreePaging, type TreeView } from "./treewindow";
@@ -56,7 +56,6 @@ interface Props {
   paging?: TreePaging;
   previewLimit?: number;
   onToggleAll?: () => void;
-  onRecent?: () => void;
   allFolded?: boolean;
   canFold?: boolean;
   // The session path being opened, or empty. The row shows it selected and busy
@@ -91,8 +90,10 @@ interface Props {
 const rowLabel = (session: TreeSession) =>
   session.title || (session.runtimeId && !session.turns ? t("common.new_session") : session.name);
 
-function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active, folded, reload, retry, paging = NO_PAGING, previewLimit = Infinity, onFold, onToggleAll, onRecent, allFolded, canFold, opening = "", onOpen, onFocus, onClose, liveIds, listedIds = liveIds, runs, scope = "all", pinned = new Set(), onPin = () => {}, onPause = () => {}, onBranch, onArchive = async () => {}, onRename, onError, adder, children, hasOtherRows }: Props) {
+function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active, folded, reload, retry, paging = NO_PAGING, previewLimit = Infinity, onFold, onToggleAll, allFolded, canFold, opening = "", onOpen, onFocus, onClose, liveIds, listedIds = liveIds, runs, scope = "all", pinned = new Set(), onPin = () => {}, onPause = () => {}, onBranch, onArchive = async () => {}, onRename, onError, adder, children, hasOtherRows }: Props) {
   const [busy, setBusy] = useState("");
+  // The mounted bar owning the "batch" guard; only it may clear it across tab remounts.
+  const batchOwner = useRef<object | null>(null);
   const [confirm, setConfirm] = useState("");
   // The project whose folder an open just found gone: the question is asked about it, not about a removal chosen from the menu.
   const [gone, setGone] = useState("");
@@ -337,7 +338,7 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
     .map((ws) => ({
       ...ws,
       sessions: pinnedFirst(ws.sessions.filter((session) =>
-        inScope(session, scope, !!needle, !!session.runtimeId && listedIds([session.runtimeId]).length > 0, pinned.has(session.path), hideLegacy, !!session.runtimeId && runs[session.runtimeId]?.run === "halt")), pinned),
+        inScope(session, scope, !!needle, !!session.runtimeId && listedIds([session.runtimeId]).length > 0, pinned.has(session.path), hideLegacy)), pinned),
     }))
     .filter((ws) => scope === "all" || ws.sessions.length > 0 || ws.countsComplete === false);
   // A fold is a resting-state preference: while a word is being typed it would
@@ -365,14 +366,30 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
   const selected = useSelectedRows(displayed, selection, setSelection);
   const otherRows = hasOtherRows ? hasOtherRows(needle, hideLegacy) : !!children;
 
+  // 「最近」 is a global list across projects (no project groups); the tree is
+  // not rendered for it. The header still shows the five tabs, and the recent
+  // panel arrives as `children` from the sidebar.
+  if (scope === "recent") {
+    return (
+      <>
+        <ProjectsHeader adder={adder} onToggleAll={undefined} allFolded={needle ? false : allFolded} canFold={canFold} searching={!!needle} />
+        <div className="scroll recent-scroll">{children}</div>
+      </>
+    );
+  }
+
   return (
     <>
       {moveTo.dialog}
       <SessionBatch hub={hub} selection={selection} selected={selected} displayed={displayed} onSelect={setSelection}
         onExit={() => document.querySelector<HTMLElement>(`[data-action="workspace.menu"][data-target="${CSS.escape(selectFrom.current)}"]`)?.focus()}
-        onBusy={(pending) => { setBusy(pending ? "batch" : ""); if (pending) { setSessionMenu(""); setEditing(""); setConfirm(""); } }}
+        onBusy={(pending, owner) => {
+          if (pending) { batchOwner.current = owner; setBusy("batch"); setSessionMenu(""); setEditing(""); setConfirm(""); }
+          else if (batchOwner.current === owner) { batchOwner.current = null; setBusy(""); }
+        }}
+        locked={busy === "batch"}
         onClose={onClose} onArchive={onArchive} liveIds={liveIds} reload={reload} onError={onError} />
-      <ProjectsHeader adder={adder} onRecent={onRecent} onToggleAll={onToggleAll} allFolded={needle ? false : allFolded} canFold={canFold} searching={!!needle} />
+      <ProjectsHeader adder={adder} onToggleAll={onToggleAll} allFolded={needle ? false : allFolded} canFold={canFold} searching={!!needle} />
       <div className="scroll">
         <div role="tree" aria-label={t("session.projects_and_conversations")} aria-multiselectable={selection !== null} inert={busy === "batch"} data-action-keydown="tree.navigate" ref={treeKeys.ref} onKeyDown={treeKeys.onKeyDown}>
           {shownTree.map((ws) => {
@@ -389,8 +406,8 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
               <div className="wsnode" key={ws.root} data-current={panesOf(ws.root).includes(active) ? "" : undefined} data-missing={ws.missing ? "" : undefined}>
                 {confirm === ws.root ? (
                   <Confirm
+                    compact
                     what={gone === ws.root ? t("session.folder_gone_remove_from_list", { name: ws.name }) : t("session.remove_name_from_the_list", { name: ws.name })}
-                    hint={removeHint(doomed.length, busyPanes)}
                     go={t("common.remove")}
                     danger={busyPanes > 0}
                     onGo={() => void dropWorkspace(ws)}
@@ -511,14 +528,16 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
                     const on = opening ? session.path === opening : session.runtimeId === active;
                     const run = session.runtimeId ? runs[session.runtimeId]?.run : undefined;
                     if (confirm === session.path) {
+                      const live = !!session.runtimeId && liveIds([session.runtimeId]).length > 0;
                       return (
                         <Confirm
                           key={session.path}
-                          what={t("common.delete_name", { name: rowLabel(session) })}
-                          hint={sessionDeleteHint(session.copies?.length ?? 0, !!session.runtimeId, !!session.runtimeId && liveIds([session.runtimeId]).length > 0)}
+                          compact
+                          what={live ? t("common.running_stop_it_before_deleting") : t("common.confirm_delete")}
+                          label={t("session.delete_session_title", { title: rowLabel(session) })}
                           go={t("common.delete")}
                           danger
-                          alt={(session.copies?.length ?? 0) > 0 ? { label: t("session.delete_with_n_copies", { n: session.copies!.length }), onGo: () => void dropSession(session, true) } : undefined}
+                          alt={(session.copies?.length ?? 0) > 0 ? { label: t("session.delete_with_n_copies_short", { n: session.copies!.length }), onGo: () => void dropSession(session, true) } : undefined}
                           onGo={() => void dropSession(session)}
                           onCancel={() => setConfirm("")}
                         />
@@ -662,8 +681,9 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
                           confirm === copy.path ? (
                             <Confirm
                               key={copy.path}
-                              what={version ? t("session.delete_this_earlier_version") : t("session.delete_this_recovery_copy")}
-                              hint={t("common.deletes_it_together_with_its")}
+                              compact
+                              what={t("common.confirm_delete")}
+                              label={version ? t("session.delete_this_earlier_version") : t("session.delete_this_recovery_copy")}
                               go={t("common.delete")}
                               danger
                               onGo={() => void dropSession(copy)}

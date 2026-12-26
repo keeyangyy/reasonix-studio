@@ -19,28 +19,35 @@ export function sessionDeleteHint(copies: number, hasPane: boolean, live: boolea
 // 了。整行换成一条问句，取消永远在手边，误点的代价是零。
 export function Confirm({
   what,
+  label,
   hint,
   go,
   danger,
   alt,
+  compact,
   onGo,
   onCancel,
 }: {
   what: string;
+  // Accessible name for the dialog, when the visible prompt is generic.
+  label?: string;
   hint?: string;
   go: string;
   danger?: boolean;
   // A wider form of the same removal, offered next to the plain one.
   alt?: { label: string; onGo: () => void };
+  // Same-height row for the conversation list: one short prompt, small buttons.
+  compact?: boolean;
   onGo: () => void;
   onCancel: () => void;
 }) {
   return (
     <div
       className="wsconfirm"
-      data-wide={alt ? "" : undefined}
+      data-compact={compact ? "" : undefined}
+      data-wide={alt && !compact ? "" : undefined}
       role="alertdialog"
-      aria-label={what}
+      aria-label={label ?? what}
       data-action-keydown="layer.dismiss"
       onKeyDown={(ev) => {
         if (ev.key !== "Escape") return;
