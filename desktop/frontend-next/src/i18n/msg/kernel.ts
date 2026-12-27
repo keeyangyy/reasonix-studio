@@ -105,6 +105,7 @@ export const KERNEL: Messages = {
   "kernel.could_not_open_that_conversation": { zh: "打不开这个会话", en: "Could not open that conversation" },
   "kernel.could_not_reach_host_detail": { zh: "连接 {host} 失败：{detail}", en: "Could not reach {host}: {detail}" },
   "kernel.could_not_reach_the_account": { zh: "连不上账号服务，请检查网络后重试", en: "Could not reach the account service; check the network and try again" },
+  "kernel.could_not_read_the_compaction_record": { zh: "无法读取压缩记录：{detail}", en: "Could not read the compaction record: {detail}" },
   "kernel.could_not_read_the_file": { zh: "文件预览读取失败，请重试", en: "Could not read the file preview. Try again." },
   "kernel.could_not_read_the_processes": { zh: "读取进程列表失败：{detail}", en: "Could not read the process list: {detail}" },
   "kernel.could_not_read_the_sub": { zh: "读取子代理记录失败：{detail}", en: "Could not read the sub-agent record: {detail}" },

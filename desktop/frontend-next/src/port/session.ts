@@ -72,6 +72,18 @@ export interface HistoryPage {
   turnStartedAt?: number;
 }
 
+// The last completed compaction recorded beside the session: GET
+// /compaction/latest. anchorMsgIndex is the canonical message index the fold
+// covered up to; a reopened transcript draws the card after it.
+export interface LatestCompaction {
+  trigger?: string;
+  messages?: number;
+  summary?: string;
+  sourceTokens?: number;
+  projectionTokens?: number;
+  anchorMsgIndex?: number;
+}
+
 // GET /todos as internal/frontend/serve writes it: the canonical task list, the latest
 // todo_write merged with every complete_step advance. Deriving it from the
 // transcript instead loses the advances and keeps the refused writes.

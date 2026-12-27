@@ -475,10 +475,14 @@ func toolSchemaNames(tools []provider.ToolSchema) []string {
 // agentRequests keeps only the executor's own sampling calls. Under the
 // delivery role setting the capability router samples first, and it is offered
 // no tool surface — so carrying one identifies the agent without the caller
-// having to know how many other components sampled.
+// having to know how many other components sampled. A compaction summary now
+// carries the same tool surface, so its Summary marker excludes it instead.
 func agentRequests(reqs []provider.Request) []provider.Request {
 	out := make([]provider.Request, 0, len(reqs))
 	for _, req := range reqs {
+		if req.Summary {
+			continue
+		}
 		if len(req.Tools) > 0 {
 			out = append(out, req)
 		}

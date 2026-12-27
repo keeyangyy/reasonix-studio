@@ -14,7 +14,10 @@ type foldSummary struct {
 	Mode       string
 	FoldTokens int
 	Spans      int
-	Usage      *provider.Usage
+	// Calls is the billed summarizer-call count (chunked recovery adds one per
+	// fragment, retry and merge); RequestCount stays the HTTP attempt count.
+	Calls int
+	Usage *provider.Usage
 }
 
 // summaryInputTokens sizes messages as summarizer input in the real tokens

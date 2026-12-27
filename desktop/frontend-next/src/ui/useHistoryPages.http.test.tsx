@@ -20,6 +20,9 @@ function server(status: number, code?: string) {
     if (path.endsWith("/history")) {
       return Response.json([{ role: "user", content: "old conversation" }]);
     }
+    if (path.endsWith("/compaction/latest")) {
+      return Response.json(null);
+    }
     throw new Error(`unexpected request: ${path}`);
   });
   const dispatch = vi.fn();
@@ -32,7 +35,9 @@ it.each([404, 405, 501])("restores full history through the HTTP port when pagin
   const { result, paths, dispatch } = server(status);
   await act(async () => { await result.current.load(); });
   await act(async () => { await result.current.load(); });
-  expect(paths.map((path) => path.slice(path.indexOf("/history")))).toEqual(["/history/page", "/history", "/history"]);
+  expect(paths.map((path) => path.replace(/^.*?(?=\/history|\/compaction)/, ""))).toEqual([
+    "/history/page", "/history", "/compaction/latest", "/history", "/compaction/latest",
+  ]);
   expect(dispatch.mock.calls.at(-1)?.[0].items[0].text).toBe("old conversation");
   expect(result.current.paging).toMatchObject({ failed: false, hasMore: false });
 });
@@ -40,8 +45,9 @@ it.each([404, 405, 501])("restores full history through the HTTP port when pagin
 it("accepts the server's explicit unsupported capability code", async () => {
   const { result, paths } = server(501, "history.pagination_unsupported");
   await act(async () => { await result.current.load(); });
-  expect(paths).toHaveLength(2);
+  expect(paths).toHaveLength(3);
   expect(paths[1]).toMatch(/\/history$/);
+  expect(paths[2]).toMatch(/\/compaction\/latest$/);
 });
 
 it.each([

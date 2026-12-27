@@ -461,6 +461,10 @@ export class SsePort extends SseTerminal implements AgentPort {
     return this.get<HistoryMessage[]>("/history");
   }
 
+  latestCompaction() {
+    return this.get<import("./session").LatestCompaction | null>("/compaction/latest");
+  }
+
   historyPage(cursor?: string) {
     return this.get<import("./session").HistoryPage>("/history/page" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""));
   }

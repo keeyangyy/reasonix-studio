@@ -210,7 +210,7 @@ func TestEffectFoldedProgressReachesTheRequestThroughRealBuild(t *testing.T) {
 			}
 			var checked int
 			for i, req := range reqs[folded:] {
-				if len(req.Tools) == 0 {
+				if req.Summary || len(req.Tools) == 0 {
 					continue
 				}
 				checked++

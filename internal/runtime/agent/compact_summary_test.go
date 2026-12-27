@@ -46,8 +46,10 @@ type sharedWindowStub struct{ fakeProvider }
 
 func (p *sharedWindowStub) SharesContextWindow() bool { return true }
 
-// A summary that errors, is truncated, is empty or is overlong is not retried:
-// the fold still commits from the verbatim archive, preceded by the notice.
+// A summary that errors, is truncated, is empty or is overlong is not retried
+// as one more replay: a size failure may split into fragments, and when that
+// fails too the fold still commits from the verbatim archive, preceded by the
+// notice.
 func TestASummaryFailureFallsBackToTheArchivePointerOnly(t *testing.T) {
 	cases := []struct {
 		name string
@@ -57,7 +59,7 @@ func TestASummaryFailureFallsBackToTheArchivePointerOnly(t *testing.T) {
 		{"truncated output", &summaryScriptProvider{text: "## Standing facts & constraints", usage: &provider.Usage{FinishReason: "length"}}},
 		{"truncated finish reason without usage", &summaryScriptProvider{text: "## Standing facts & constraints", doneFinish: "length"}},
 		{"empty output", &summaryScriptProvider{}},
-		{"overlong output", &summaryScriptProvider{text: "## Standing facts & constraints\n" + strings.Repeat("x", 40000)}},
+		{"overlong output", &summaryScriptProvider{text: "## Standing facts & constraints\n" + strings.Repeat("x", 200000)}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -75,8 +77,8 @@ func TestASummaryFailureFallsBackToTheArchivePointerOnly(t *testing.T) {
 			if !verdict.Compacted() {
 				t.Fatalf("verdict = %+v, want a fold", verdict)
 			}
-			if tc.prov.calls != 1 {
-				t.Fatalf("summary requests = %d, want exactly one attempt", tc.prov.calls)
+			if tc.prov.calls < 1 {
+				t.Fatalf("summary requests = %d, want at least one attempt", tc.prov.calls)
 			}
 			digest := latestDigest(visibleContext(a))
 			if !strings.Contains(digest, noSummaryNotice) {
@@ -105,13 +107,13 @@ func TestASummaryFailureFallsBackToTheArchivePointerOnly(t *testing.T) {
 	}
 }
 
-// A fold too large to fit the window alongside the instruction and the digest
-// output sends no summary request at all and keeps the archive pointer.
+// A fold whose prompt cannot fit the window even after fragmenting sends no
+// summary request at all and keeps the archive pointer.
 func TestAnOverLimitSummaryRequestFallsBackToTheArchivePointerOnly(t *testing.T) {
 	prov := &summaryScriptProvider{text: "## Standing facts & constraints\n- summary"}
 	dir := testenv.TempDir(t)
 	a := New(prov, tool.NewRegistry(), foldableSessionOverForce(10), Options{
-		ContextWindow: 9000, CompactRatio: 0.8,
+		ContextWindow: 300, CompactRatio: 0.8,
 		SessionPath: filepath.Join(dir, "session.jsonl"), WorkspaceID: "ws", ModelRef: "p/m",
 		ArchiveDir: testenv.TempDir(t),
 	}, event.Discard)
@@ -136,7 +138,7 @@ func TestAnOverLimitSummaryRequestFallsBackToTheArchivePointerOnly(t *testing.T)
 	}
 }
 
-// The digest output budget is 8192 on independent completion windows, and at
+// The digest output budget is 32768 on independent completion windows, and at
 // most a quarter of a shared/unknown window, floored at 512.
 func TestSummaryOutputBudgetScalesWithSharedWindow(t *testing.T) {
 	cases := []struct {
@@ -145,8 +147,8 @@ func TestSummaryOutputBudgetScalesWithSharedWindow(t *testing.T) {
 		window int
 		want   int
 	}{
-		{"independent completion window keeps the full cap", &fakeProvider{}, 1000, 8192},
-		{"shared large window caps at 8192", &sharedWindowStub{}, 100000, 8192},
+		{"independent completion window keeps the full cap", &fakeProvider{}, 1000, 32768},
+		{"shared large window takes its quarter", &sharedWindowStub{}, 100000, 25000},
 		{"shared small window gets a quarter", &sharedWindowStub{}, 8000, 2000},
 		{"shared tiny window floors at 512", &sharedWindowStub{}, 1000, 512},
 	}

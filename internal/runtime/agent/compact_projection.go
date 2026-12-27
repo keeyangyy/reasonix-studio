@@ -9,6 +9,7 @@ import (
 
 	"reasonix/internal/contract/event"
 	"reasonix/internal/contract/provider"
+	"reasonix/internal/contract/surfacespec"
 	"reasonix/internal/contract/tool"
 )
 
@@ -245,6 +246,13 @@ func (a *contextWindow) compressVisibleRange(
 		a.emitCompactionAborted(trigger, compactionFailureCode(err))
 		return tool.CompressResult{}, err
 	}
+	_ = sessionstore.WriteLatestCompaction(a.sessionPath(), sessionstore.LatestCompaction{
+		Trigger: trigger, Messages: len(plan.fold), Summary: summary,
+		SourceTokens: result.SourceTokens, ProjectionTokens: projectionTokens,
+		AnchorMsgIndex:    lastVisibleAnchorIndex(snap.canonical, len(snap.canonical)),
+		CoveredCount:      len(snap.canonical),
+		CoveredPrefixHash: sessionstore.CoveredPrefixHash(snap.canonical, len(snap.canonical)),
+	})
 	a.emitCompactionTelemetry(tele)
 	a.svc.sink.Emit(event.Event{Kind: event.CompactionDone, Compaction: a.compactionFrame(event.Compaction{
 		Trigger: trigger, Messages: len(plan.fold), Summary: summary,
@@ -498,6 +506,15 @@ func (a *contextWindow) compactToProjection(ctx context.Context, trigger, instru
 		a.emitCompactionAborted(trigger, compactionFailureCode(err))
 		return CompactionNoop, "", err
 	}
+	// Remember the finished fold beside the session so a reopened tab can
+	// rebuild its compression card; failure to record it never fails the fold.
+	_ = sessionstore.WriteLatestCompaction(a.sessionPath(), sessionstore.LatestCompaction{
+		Trigger: trigger, Messages: len(fold), Summary: summary,
+		SourceTokens: sourceTokens, ProjectionTokens: projTokens,
+		AnchorMsgIndex:    lastVisibleAnchorIndex(canonical, boundary.Covered),
+		CoveredCount:      boundary.Covered,
+		CoveredPrefixHash: sessionstore.CoveredPrefixHash(canonical, boundary.Covered),
+	})
 	a.svc.sink.Emit(event.Event{Kind: event.CompactionDone, Compaction: a.compactionFrame(event.Compaction{
 		Trigger: trigger, Messages: len(fold), Summary: summary,
 		SourceTokens: sourceTokens, ProjectionTokens: projTokens,
@@ -642,6 +659,22 @@ func (a *contextWindow) partitionFold(region, tail []provider.Message) (kept, fo
 		}
 	}
 	return supersedeStandingState(kept, tail), fold
+}
+
+// lastVisibleAnchorIndex returns the last canonical message index in
+// msgs[:covered] that history rendering keeps; -1 when none is visible.
+func lastVisibleAnchorIndex(msgs []provider.Message, covered int) int {
+	if covered > len(msgs) {
+		covered = len(msgs)
+	}
+	for i := covered - 1; i >= 0; i-- {
+		m := msgs[i]
+		if m.LocalOnly && m.Name == surfacespec.ActionMessageName {
+			continue
+		}
+		return i
+	}
+	return -1
 }
 
 // announceCompaction puts the card up for a fold of n messages out of msgs and

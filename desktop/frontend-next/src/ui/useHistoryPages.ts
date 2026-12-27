@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HttpError, type AgentPort } from "../port/port";
-import type { HistoryPage } from "../port/session";
+import type { HistoryPage, LatestCompaction } from "../port/session";
 import { fromHistory, type SessionEvent } from "../state/session";
+import { latestCompactionWithin } from "../state/history_compaction";
 
 export interface HistoryPaging {
   snapshot: string;
@@ -23,8 +24,8 @@ export function useHistorySearch(paging: HistoryPaging, open: boolean, query: st
   }, [open, query, paging.revision, paging.hasMore, paging.busy, paging.failed, paging.more]);
 }
 
-const projection = (page: HistoryPage) => fromHistory(Array.isArray(page.messages) ? page.messages : [], {
-  snapshot: page.snapshot, toolContext: Array.isArray(page.toolContext) ? page.toolContext : [], turnStartedAt: page.turnStartedAt,
+const projection = (page: HistoryPage, compaction?: LatestCompaction | null) => fromHistory(Array.isArray(page.messages) ? page.messages : [], {
+  snapshot: page.snapshot, toolContext: Array.isArray(page.toolContext) ? page.toolContext : [], turnStartedAt: page.turnStartedAt, compaction,
 });
 
 function checkedPage(page: HistoryPage): HistoryPage {
@@ -41,8 +42,8 @@ function unsupported(error: unknown): boolean {
   return code === "history.pagination_unsupported" || !code && [404, 405, 501].includes(error.status);
 }
 
-export function useHistoryPages(port: Pick<AgentPort, "history" | "historyPage">, dispatch: (event: SessionEvent) => void) {
-  const owner = useMemo(() => ({ epoch: 0, cursor: "", snapshot: "", before: 0, total: 0, paging: !!port.historyPage, more: null as Promise<void> | null }), [port]);
+export function useHistoryPages(port: Pick<AgentPort, "history" | "historyPage" | "latestCompaction">, dispatch: (event: SessionEvent) => void) {
+  const owner = useMemo(() => ({ epoch: 0, cursor: "", snapshot: "", before: 0, total: 0, paging: !!port.historyPage, more: null as Promise<void> | null, compaction: null as LatestCompaction | null }), [port]);
   const current = useRef(owner);
   current.current = owner;
   const [state, setState] = useState({ snapshot: "", revision: 0, hasMore: false, busy: false, failed: false, earlier: 0 });
@@ -64,12 +65,14 @@ export function useHistoryPages(port: Pick<AgentPort, "history" | "historyPage">
         }
       }
       const messages = page ? null : await port.history();
+      const compaction = await latestCompactionWithin(port);
       if (!valid()) return;
-      const restored = page ? projection(page) : fromHistory(messages ?? []);
+      const restored = page ? projection(page, compaction) : fromHistory(messages ?? [], { compaction });
       owner.cursor = page?.nextCursor ?? "";
       owner.snapshot = page?.snapshot ?? "";
       owner.before = page?.start ?? 0;
       owner.total = page?.total ?? 0;
+      owner.compaction = compaction;
       dispatch({ kind: "__restore", ...restored });
       setState((old) => ({ snapshot: owner.snapshot, revision: old.revision + 1, hasMore: !!owner.cursor, busy: false, failed: false, earlier: owner.before }));
     } catch (error) {
@@ -93,7 +96,7 @@ export function useHistoryPages(port: Pick<AgentPort, "history" | "historyPage">
       owner.cursor = page.nextCursor ?? "";
       owner.before = page.start;
       owner.more = null;
-      dispatch({ kind: "__history_prepend", ...projection(page) });
+      dispatch({ kind: "__history_prepend", ...projection(page, owner.compaction) });
       setState((old) => ({ ...old, revision: old.revision + 1, hasMore: !!owner.cursor, busy: false, failed: false, earlier: owner.before }));
     }).catch(async (error) => {
       if (!valid()) return;

@@ -491,6 +491,9 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   balance(): Promise<WalletReading | null>;
   history(): Promise<HistoryMessage[]>;
   historyPage?(cursor?: string): Promise<import("./session").HistoryPage>;
+  // The last completed compaction recorded beside the session, so a reopened
+  // transcript can rebuild its card. Absent on an older kernel.
+  latestCompaction?(): Promise<import("./session").LatestCompaction | null>;
   // The plan panel renders this canonical task list without reconstructing it.
   todos(): Promise<HostTodo[]>;
   // One entry per user turn, oldest first. files is how many the writer tools
