@@ -23,11 +23,11 @@ func cacheServer(t *testing.T, archive []byte) (*httptest.Server, *atomic.Int32)
 	var hits atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/studio-v2.11.0/reasonix-linux-arm64.tar.gz":
+		case "/studio-v2.11.0/reasonix-cli-linux-arm64.tar.gz":
 			hits.Add(1)
 			_, _ = w.Write(archive)
 		case "/studio-v2.11.0/SHA256SUMS":
-			_, _ = fmt.Fprintf(w, "%s  reasonix-linux-arm64.tar.gz\n", hex.EncodeToString(digest[:]))
+			_, _ = fmt.Fprintf(w, "%s  reasonix-cli-linux-arm64.tar.gz\n", hex.EncodeToString(digest[:]))
 		default:
 			http.NotFound(w, r)
 		}

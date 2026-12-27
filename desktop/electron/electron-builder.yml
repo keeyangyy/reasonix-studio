@@ -60,7 +60,7 @@ win:
     - nsis
     - zip
   icon: assets/icon.ico
-  artifactName: ReasonixStudio-windows-${arch}.${ext}
+  artifactName: ReasonixStudio-windows-${arch}-portable.${ext}
 
 nsis:
   oneClick: false

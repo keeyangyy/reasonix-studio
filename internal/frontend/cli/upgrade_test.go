@@ -50,22 +50,22 @@ func TestVerifyChecksum(t *testing.T) {
 	hash := hex.EncodeToString(sum[:])
 
 	t.Run("match", func(t *testing.T) {
-		checksumFile := fmt.Appendf(nil, "%s  reasonix-linux-amd64.tar.gz\n", hash)
-		if err := verifyChecksum(content, "reasonix-linux-amd64.tar.gz", checksumFile); err != nil {
+		checksumFile := fmt.Appendf(nil, "%s  reasonix-cli-linux-amd64.tar.gz\n", hash)
+		if err := verifyChecksum(content, "reasonix-cli-linux-amd64.tar.gz", checksumFile); err != nil {
 			t.Errorf("unexpected error: %v", err)
 		}
 	})
 
 	t.Run("mismatch", func(t *testing.T) {
-		checksumFile := fmt.Appendf(nil, "%s  reasonix-linux-amd64.tar.gz\n", "0000000000000000000000000000000000000000000000000000000000000000")
-		if err := verifyChecksum(content, "reasonix-linux-amd64.tar.gz", checksumFile); err == nil {
+		checksumFile := fmt.Appendf(nil, "%s  reasonix-cli-linux-amd64.tar.gz\n", "0000000000000000000000000000000000000000000000000000000000000000")
+		if err := verifyChecksum(content, "reasonix-cli-linux-amd64.tar.gz", checksumFile); err == nil {
 			t.Error("expected checksum mismatch error")
 		}
 	})
 
 	t.Run("not found", func(t *testing.T) {
-		checksumFile := fmt.Appendf(nil, "%s  reasonix-darwin-arm64.tar.gz\n", hash)
-		if err := verifyChecksum(content, "reasonix-linux-amd64.tar.gz", checksumFile); err == nil {
+		checksumFile := fmt.Appendf(nil, "%s  reasonix-cli-darwin-arm64.tar.gz\n", hash)
+		if err := verifyChecksum(content, "reasonix-cli-linux-amd64.tar.gz", checksumFile); err == nil {
 			t.Error("expected not-found error")
 		}
 	})
@@ -278,13 +278,13 @@ func TestPickCLIRelease(t *testing.T) {
 	}
 
 	spoofed := completeCLIRelease("v1.7.0", false)
-	spoofed.Assets[0].BrowserDownloadURL = "https://github.com@evil.invalid/esengine/DeepSeek-Reasonix/releases/download/v1.7.0/reasonix-darwin-amd64.tar.gz"
+	spoofed.Assets[0].BrowserDownloadURL = "https://github.com@evil.invalid/esengine/DeepSeek-Reasonix/releases/download/v1.7.0/reasonix-cli-darwin-amd64.tar.gz"
 	if got := pick([]ghRelease{spoofed, completeCLIRelease("v1.6.0", false)}, cliReleaseStable); got != "v1.6.0" {
 		t.Errorf("release with spoofed asset host: got %q, want v1.6.0", got)
 	}
 
 	wrongTag := completeCLIRelease("v1.7.0", false)
-	wrongTag.Assets[0].BrowserDownloadURL = "https://github.com/esengine/DeepSeek-Reasonix/releases/download/v1.6.0/reasonix-darwin-amd64.tar.gz"
+	wrongTag.Assets[0].BrowserDownloadURL = "https://github.com/esengine/DeepSeek-Reasonix/releases/download/v1.6.0/reasonix-cli-darwin-amd64.tar.gz"
 	if got := pick([]ghRelease{wrongTag, completeCLIRelease("v1.6.0", false)}, cliReleaseStable); got != "v1.6.0" {
 		t.Errorf("release with cross-tag asset URL: got %q, want v1.6.0", got)
 	}
@@ -314,17 +314,17 @@ func TestFindCLIPlatformAssetRequiresExactArchiveName(t *testing.T) {
 	}}, release.Assets...)
 
 	asset := findCLIPlatformAsset(&release, "linux", "amd64")
-	if asset == nil || asset.Name != "reasonix-linux-amd64.tar.gz" {
+	if asset == nil || asset.Name != "reasonix-cli-linux-amd64.tar.gz" {
 		t.Fatalf("Linux asset = %+v, want exact tar.gz archive", asset)
 	}
-	if got := cliPlatformAssetName("windows", "arm64"); got != "reasonix-windows-arm64.zip" {
-		t.Fatalf("Windows asset name = %q, want reasonix-windows-arm64.zip", got)
+	if got := cliPlatformAssetName("windows", "arm64"); got != "reasonix-cli-windows-arm64.zip" {
+		t.Fatalf("Windows asset name = %q, want reasonix-cli-windows-arm64.zip", got)
 	}
 
 	expectedURL := asset.BrowserDownloadURL
 	release.Assets = append([]ghAsset{{
-		Name:               "reasonix-linux-amd64.tar.gz",
-		BrowserDownloadURL: "https://evil.invalid/reasonix-linux-amd64.tar.gz",
+		Name:               "reasonix-cli-linux-amd64.tar.gz",
+		BrowserDownloadURL: "https://evil.invalid/reasonix-cli-linux-amd64.tar.gz",
 	}}, release.Assets...)
 	asset = findCLIPlatformAsset(&release, "linux", "amd64")
 	if asset == nil || asset.BrowserDownloadURL != expectedURL {
@@ -332,7 +332,7 @@ func TestFindCLIPlatformAssetRequiresExactArchiveName(t *testing.T) {
 	}
 
 	for i := range release.Assets {
-		if release.Assets[i].Name == "reasonix-linux-amd64.tar.gz" &&
+		if release.Assets[i].Name == "reasonix-cli-linux-amd64.tar.gz" &&
 			release.Assets[i].BrowserDownloadURL == expectedURL {
 			release.Assets[i].Size = 0
 		}

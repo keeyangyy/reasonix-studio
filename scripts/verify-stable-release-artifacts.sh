@@ -31,9 +31,9 @@ gh release view "$cli_tag" --repo "$repository" --json isDraft,isPrerelease,asse
 jq -e '
   .isDraft == false and .isPrerelease == false and
   ([.assets[].name] as $names |
-    ["SHA256SUMS", "reasonix-darwin-amd64.tar.gz", "reasonix-darwin-arm64.tar.gz",
-     "reasonix-linux-amd64.tar.gz", "reasonix-linux-arm64.tar.gz",
-     "reasonix-windows-amd64.zip", "reasonix-windows-arm64.zip"] |
+    ["SHA256SUMS", "reasonix-cli-darwin-amd64.tar.gz", "reasonix-cli-darwin-arm64.tar.gz",
+     "reasonix-cli-linux-amd64.tar.gz", "reasonix-cli-linux-arm64.tar.gz",
+     "reasonix-cli-windows-amd64.zip", "reasonix-cli-windows-arm64.zip"] |
     all(. as $required | $names | index($required)))
 ' "$tmp_dir/cli.json" >/dev/null
 

@@ -9,7 +9,7 @@ import { test } from "node:test";
 const verify = fileURLToPath(new URL("verify-studio-artifacts.sh", import.meta.url));
 const names = [
   "ReasonixStudio-windows-amd64-installer.exe",
-  "ReasonixStudio-windows-amd64.zip",
+  "ReasonixStudio-windows-amd64-portable.zip",
 ];
 
 function fixture(t) {

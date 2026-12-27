@@ -226,7 +226,7 @@ Studio and 1.x signing jobs and smoke tests share the concurrency group `certum-
 
 | Release | Assets | Purpose |
 | --- | --- | --- |
-| `studio-vX.Y.Z` | `ReasonixStudio-windows-<arch>-installer.exe`, `ReasonixStudio-windows-<arch>.zip`, `reasonix-windows-<arch>.zip`, `SHA256SUMS`, `latest.json`, `notes.md`, and every `.minisig` | the version a client installs |
+| `studio-vX.Y.Z` | `ReasonixStudio-windows-<arch>-installer.exe`, `ReasonixStudio-windows-<arch>-portable.zip`, `reasonix-windows-<arch>.zip`, `SHA256SUMS`, `latest.json`, `notes.md`, and every `.minisig` | the version a client installs |
 | `studio-latest` | `versions.json`, `versions.json.minisig` | the rollback catalog every client reads |
 
 `latest.json` keys `platforms` as `<GOOS>-<GOARCH>`. Windows updates by running the next installer; the portable archive is a download only and is never listed as a platform asset. A missing platform key fails staging with `update.no_package` naming the release page.

@@ -12,7 +12,7 @@ import tarfile
 import zipfile
 
 WANT = [
-    "reasonix-linux-amd64.tar.gz", "reasonix-windows-amd64.zip", "SHA256SUMS",
+    "reasonix-cli-linux-amd64.tar.gz", "reasonix-cli-windows-amd64.zip", "SHA256SUMS",
 ]
 
 

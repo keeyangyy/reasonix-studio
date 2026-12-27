@@ -155,9 +155,9 @@ func downloadCLIFromBase(ctx context.Context, client *http.Client, base, tag, go
 // made a Windows remote undownloadable.
 func cliAsset(goos, goarch string) (asset, executable string) {
 	if goos == "windows" {
-		return fmt.Sprintf("reasonix-%s-%s.zip", goos, goarch), "reasonix.exe"
+		return fmt.Sprintf("reasonix-cli-%s-%s.zip", goos, goarch), "reasonix.exe"
 	}
-	return fmt.Sprintf("reasonix-%s-%s.tar.gz", goos, goarch), "reasonix"
+	return fmt.Sprintf("reasonix-cli-%s-%s.tar.gz", goos, goarch), "reasonix"
 }
 
 func fetchBounded(ctx context.Context, client *http.Client, rawURL string, limit int64) ([]byte, error) {

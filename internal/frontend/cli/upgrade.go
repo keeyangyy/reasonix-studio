@@ -63,8 +63,8 @@ var (
 	// requiredCLIAssets are the archives this repository's studio-v release
 	// publishes for the CLI.
 	requiredCLIAssets = [...]string{
-		"reasonix-linux-amd64.tar.gz",
-		"reasonix-windows-amd64.zip",
+		"reasonix-cli-linux-amd64.tar.gz",
+		"reasonix-cli-windows-amd64.zip",
 		"SHA256SUMS",
 	}
 )
@@ -453,7 +453,7 @@ func cliPlatformAssetName(goos, goarch string) string {
 	if goos == "windows" {
 		suffix = ".zip"
 	}
-	return fmt.Sprintf("reasonix-%s-%s%s", goos, goarch, suffix)
+	return fmt.Sprintf("reasonix-cli-%s-%s%s", goos, goarch, suffix)
 }
 
 func findCLIPlatformAsset(rel *ghRelease, goos, goarch string) *ghAsset {

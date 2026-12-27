@@ -87,7 +87,7 @@ var goodPage = []entry{
 }
 
 func TestExtractPageReadsTheTreeFromBothArchiveKinds(t *testing.T) {
-	for name, data := range map[string][]byte{"reasonix-linux-amd64.tar.gz": tarGz(t, goodPage...), "reasonix-windows-amd64.zip": zipOf(t, goodPage...)} {
+	for name, data := range map[string][]byte{"reasonix-cli-linux-amd64.tar.gz": tarGz(t, goodPage...), "reasonix-cli-windows-amd64.zip": zipOf(t, goodPage...)} {
 		tree, err := extractPage(data, name)
 		if err != nil || tree == nil {
 			t.Fatalf("%s: tree %v err %v", name, tree, err)
@@ -103,7 +103,7 @@ func TestExtractPageReadsTheTreeFromBothArchiveKinds(t *testing.T) {
 }
 
 func TestExtractPageIsNilForAnArchiveWithoutAPage(t *testing.T) {
-	tree, err := extractPage(tarGz(t, entry{name: "reasonix", body: "x"}), "reasonix-linux-amd64.tar.gz")
+	tree, err := extractPage(tarGz(t, entry{name: "reasonix", body: "x"}), "reasonix-cli-linux-amd64.tar.gz")
 	if err != nil || tree != nil {
 		t.Fatalf("tree %v err %v, want nil nil", tree, err)
 	}
@@ -133,15 +133,15 @@ func TestExtractPageRefusesWhatCouldWriteOutsideThePage(t *testing.T) {
 		"link beside the dist": {{name: "frontend-next/dist/index.html", body: "i"}, {name: "frontend-next/other", typ: tar.TypeSymlink, link: "/"}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if tree, err := extractPage(tarGz(t, entries...), "reasonix-linux-amd64.tar.gz"); err == nil {
+			if tree, err := extractPage(tarGz(t, entries...), "reasonix-cli-linux-amd64.tar.gz"); err == nil {
 				t.Fatalf("accepted: %v", tree)
 			}
 		})
 	}
-	if _, err := extractPage(zipOf(t, entry{name: "frontend-next/dist/index.html", body: "i"}, entry{name: "frontend-next/dist/link", typ: tar.TypeSymlink, body: "/etc"}), "reasonix-windows-amd64.zip"); err == nil {
+	if _, err := extractPage(zipOf(t, entry{name: "frontend-next/dist/index.html", body: "i"}, entry{name: "frontend-next/dist/link", typ: tar.TypeSymlink, body: "/etc"}), "reasonix-cli-windows-amd64.zip"); err == nil {
 		t.Error("a zip symlink was accepted")
 	}
-	if _, err := extractPage(zipOf(t, entry{name: "frontend-next/dist/index.html", body: "i"}, entry{name: "frontend-next/dist/../../evil", body: "x"}), "reasonix-windows-amd64.zip"); err == nil {
+	if _, err := extractPage(zipOf(t, entry{name: "frontend-next/dist/index.html", body: "i"}, entry{name: "frontend-next/dist/../../evil", body: "x"}), "reasonix-cli-windows-amd64.zip"); err == nil {
 		t.Error("a zip traversal was accepted")
 	}
 }
@@ -151,21 +151,21 @@ func TestExtractPageIsBounded(t *testing.T) {
 	for i := 0; i <= maxPageEntries; i++ {
 		many = append(many, entry{name: fmt.Sprintf("frontend-next/dist/f%d.txt", i), body: "x"})
 	}
-	if _, err := extractPage(tarGz(t, many...), "reasonix-linux-amd64.tar.gz"); err == nil {
+	if _, err := extractPage(tarGz(t, many...), "reasonix-cli-linux-amd64.tar.gz"); err == nil {
 		t.Error("an archive with too many entries was accepted")
 	}
 	chunk := strings.Repeat("b", 48<<20)
-	if _, err := extractPage(tarGz(t, entry{name: "frontend-next/dist/index.html", body: "i"}, entry{name: "frontend-next/dist/a.bin", body: chunk}, entry{name: "frontend-next/dist/b.bin", body: chunk}, entry{name: "frontend-next/dist/c.bin", body: chunk}), "reasonix-linux-amd64.tar.gz"); err == nil {
+	if _, err := extractPage(tarGz(t, entry{name: "frontend-next/dist/index.html", body: "i"}, entry{name: "frontend-next/dist/a.bin", body: chunk}, entry{name: "frontend-next/dist/b.bin", body: chunk}, entry{name: "frontend-next/dist/c.bin", body: chunk}), "reasonix-cli-linux-amd64.tar.gz"); err == nil {
 		t.Error("a page over the total bound was accepted")
 	}
 	big := []entry{{name: "frontend-next/dist/index.html", body: "i"}, {name: "frontend-next/dist/big.bin", body: strings.Repeat("a", maxPageFileBytes+1)}}
-	if _, err := extractPage(tarGz(t, big...), "reasonix-linux-amd64.tar.gz"); err == nil {
+	if _, err := extractPage(tarGz(t, big...), "reasonix-cli-linux-amd64.tar.gz"); err == nil {
 		t.Error("an oversized file was accepted")
 	}
 }
 
 func TestExtractBinaryStillFindsTheRootBinaryBesideAPage(t *testing.T) {
-	got, err := extractBinary(tarGz(t, goodPage...), "reasonix-linux-amd64.tar.gz", "reasonix")
+	got, err := extractBinary(tarGz(t, goodPage...), "reasonix-cli-linux-amd64.tar.gz", "reasonix")
 	if err != nil || string(got) != "new-binary" {
 		t.Fatalf("got %q err %v", got, err)
 	}
@@ -205,7 +205,7 @@ func read(t *testing.T, path string) string {
 
 func newTree(t *testing.T) *pageTree {
 	t.Helper()
-	tree, err := extractPage(tarGz(t, goodPage...), "reasonix-linux-amd64.tar.gz")
+	tree, err := extractPage(tarGz(t, goodPage...), "reasonix-cli-linux-amd64.tar.gz")
 	if err != nil || tree == nil {
 		t.Fatal(err)
 	}
