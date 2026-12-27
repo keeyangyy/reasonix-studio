@@ -63,7 +63,18 @@ func (a *contextWindow) foldToArchive(ctx context.Context, fold []provider.Messa
 		}
 		return res, fmt.Errorf("archive: %w", werr)
 	}
-	summary, usage, err := a.summarizeFold(ctx, fold, instructions)
+	summary, usage, calls, err := a.summarizeFold(ctx, fold, instructions)
+	if err != nil && ctx.Err() == nil && summarySizeFailure(err) {
+		// One reply hitting the output or window limit is recovered through
+		// smaller fragments; the archive pointer stays the final fallback.
+		chunked, chunkUsage, chunkCalls, chunkErr := a.summarizeFoldChunked(ctx, fold, instructions)
+		usage = mergeSummaryUsage(usage, chunkUsage)
+		calls += chunkCalls
+		if chunkErr == nil {
+			summary, err = chunked, nil
+			res.Spans = 2
+		}
+	}
 	res.Usage = usage
 	if err != nil {
 		if ctx.Err() != nil {
@@ -76,6 +87,7 @@ func (a *contextWindow) foldToArchive(ctx context.Context, fold []provider.Messa
 		return res, nil
 	}
 	res.Mode = CompactionModeSummarized
+	res.Calls = calls
 	res.Text = summary + "\n\n" + archivePointer(path, len(fold), instructions, true)
 	return res, nil
 }

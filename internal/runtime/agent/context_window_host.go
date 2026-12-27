@@ -18,6 +18,8 @@ type windowHost interface {
 	withHostContextTail(visible []provider.Message) []provider.Message
 	toolFactsFor(name string) evidence.ToolFacts
 	providerProjectionMessages(msgs []provider.Message) []provider.Message
+	interceptContextPrepare(ctx context.Context, messages []provider.Message) ([]provider.Message, error)
+	interceptProviderRequest(ctx context.Context, req provider.Request) (provider.Request, error)
 	prepareSamplingRequest(ctx context.Context) (samplingRequest, error)
 	interceptCompactionPrepare(ctx context.Context, fold []provider.Message, guidance string) ([]provider.Message, string, error)
 	interceptCompactionComplete(ctx context.Context, summary string) (string, error)

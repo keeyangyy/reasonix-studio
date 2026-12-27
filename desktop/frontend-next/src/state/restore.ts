@@ -4,6 +4,7 @@
 
 import { fromHistory, todoStep, type PlanStep, type SessionEvent } from "./session";
 import type { AgentPort, HostTodo } from "../port/port";
+import { latestCompactionWithin } from "./history_compaction";
 
 /** The same mapping the streamed path uses, so the two ingest routes cannot
  *  disagree about a step's state. */
@@ -16,8 +17,12 @@ export function planFromHost(todos: HostTodo[]): PlanStep[] {
 // refused todo_write is written there. An unreachable list is left to the
 // reducer rather than blanked.
 export async function restoreSession(port: AgentPort): Promise<SessionEvent> {
-  const [msgs, todos] = await Promise.all([port.history(), port.todos().then(planFromHost).catch(() => undefined)]);
-  return { kind: "__restore", ...fromHistory(msgs), plan: todos };
+  const [msgs, todos, compaction] = await Promise.all([
+    port.history(),
+    port.todos().then(planFromHost).catch(() => undefined),
+    latestCompactionWithin(port),
+  ]);
+  return { kind: "__restore", ...fromHistory(msgs, { compaction }), plan: todos };
 }
 
 // refreshTodos re-reads only the list, for the points it can move with no

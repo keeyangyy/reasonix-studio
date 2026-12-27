@@ -555,6 +555,7 @@ const SAID: Record<string, string> = {
   "permissions.rejected": "kernel.that_permission_was_not_saved",
   "sandbox.rejected": "kernel.the_sandbox_settings_were_not",
   "compaction.rejected": "kernel.the_compaction_threshold_was_not",
+  "compaction.read_failed": "kernel.could_not_read_the_compaction_record",
   "browser_tools.save_failed": "kernel.the_built_in_browser_setting",
   "browser_tools.no_enabled": "kernel.the_request_did_not_say_3",
   "subagent_claims.editing_disabled": "kernel.this_server_does_not_open_6",

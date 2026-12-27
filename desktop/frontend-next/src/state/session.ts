@@ -1,6 +1,7 @@
 import { historyToolId, historyToolItem, prependHistory } from "./history_pages";
-import type { HistoryToolContext } from "../port/session";
+import type { HistoryToolContext, LatestCompaction } from "../port/session";
 import { foldHistoryItems } from "./fold";
+import { historyCompaction } from "./history_compaction";
 import { measureInteractions } from "./interactions";
 import { foldExtension } from "./extension";
 import { surfaceHistory } from "../ui/surface/call";
@@ -690,10 +691,11 @@ export function todoStep(x: { content?: string; status?: string; activeForm?: st
 // task list is not rebuilt here and is not derivable here: complete_step
 // advances it without writing one, and a refused todo_write writes one the
 // kernel does not hold.
-export function fromHistory(msgs: HistoryMessage[], options: { snapshot?: string; toolContext?: HistoryToolContext[]; turnStartedAt?: number } = {}): { items: Item[]; executions: Executions } {
+export function fromHistory(msgs: HistoryMessage[], options: { snapshot?: string; toolContext?: HistoryToolContext[]; turnStartedAt?: number; compaction?: LatestCompaction | null } = {}): { items: Item[]; executions: Executions } {
   let index = 0, part = 0;
   const allocate = () => options.snapshot ? `history:${options.snapshot}:${index}:${part++}` : nextId();
   const out: Item[] = [];
+  const compaction = historyCompaction(options.compaction);
   const calls = new Map<string, number>();
   // What /history can say about a call: that it ran, and under what name. It
   // carries no error field, so a rebuilt execution has no outcome — which is
@@ -709,7 +711,7 @@ export function fromHistory(msgs: HistoryMessage[], options: { snapshot?: string
   for (const m of msgs) {
     index = m.msgIndex ?? index + 1;
     part = 0;
-    if (m.role === "system") continue;
+    if (m.role === "system") { compaction?.at(index, out.length); continue; }
     if (m.role === "user") {
       if (!m.steer && !m.hostAuthored) turnStart = m.createdAt;
       // An attachment rides in as the "@path" token it was referenced by, so a
@@ -722,7 +724,7 @@ export function fromHistory(msgs: HistoryMessage[], options: { snapshot?: string
       const legacyHostRepair = m.content.startsWith("The following tools are unavailable in the current workflow phase:");
       const text = m.hostAuthored || legacyHostRepair ? "" : stripControl(m.content);
       if (text) out.push({ t: "user", id: allocate(), text, msgIndex: m.msgIndex, steer: m.steer, via: m.via, attachments: m.attachments, at: m.createdAt });
-      continue;
+      compaction?.at(index, out.length); continue;
     }
     if (m.role === "assistant") {
       if (m.content || m.reasoning) {
@@ -763,7 +765,7 @@ export function fromHistory(msgs: HistoryMessage[], options: { snapshot?: string
         const id = options.snapshot ? historyToolId(options.snapshot, index, ordinal) : allocate();
         out.push(historyToolItem(c, id, !!options.snapshot));
       }
-      continue;
+      compaction?.at(index, out.length); continue;
     }
     if (m.role === "tool") {
       // Where the call landed is remembered when it is pushed. Searching for it
@@ -774,7 +776,7 @@ export function fromHistory(msgs: HistoryMessage[], options: { snapshot?: string
         const ask = prev.tool.name === "ask" && !m.toolFailed ? askFromCall(prev.tool.id ?? "", prev.tool.args) : null;
         if (ask) {
           out[at] = { t: "ask", id: prev.id, ask, answered: [], recorded: m.content };
-          continue;
+          compaction?.at(index, out.length); continue;
         }
         out[at] = {
           ...prev,
@@ -788,7 +790,9 @@ export function fromHistory(msgs: HistoryMessage[], options: { snapshot?: string
         };
       }
     }
+    compaction?.at(index, out.length);
   }
+  compaction?.insert(out, allocate);
   // A reload has to fold reads the same way the live stream does, or the same
   // conversation reads differently before and after a reopen.
   return { items: foldHistoryItems(out.map(surfaceHistory)), executions };

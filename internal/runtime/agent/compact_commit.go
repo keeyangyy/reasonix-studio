@@ -67,7 +67,6 @@ func (a *contextWindow) commitSummaryProjection(commit summaryProjectionCommit) 
 func compactionUsageOf(res foldSummary) sessionstore.CompactionUsage {
 	var out sessionstore.CompactionUsage
 	if u := res.Usage; u != nil {
-		out.Calls = 1
 		out.RequestAttempts = max(1, u.RequestCount)
 		out.InputTokens = u.PromptTokens
 		out.OutputTokens = u.CompletionTokens
@@ -75,6 +74,11 @@ func compactionUsageOf(res foldSummary) sessionstore.CompactionUsage {
 		out.CacheHitTokens = u.CacheHitTokens
 		out.CacheMissTokens = u.CacheMissTokens
 		out.CacheWriteTokens = u.CacheWriteTokens
+	}
+	if res.Calls > 0 {
+		out.Calls = res.Calls
+	} else if res.Usage != nil {
+		out.Calls = 1
 	}
 	if res.Mode == CompactionModeSummarized && out.RequestAttempts == 0 {
 		out.RequestAttempts = 1

@@ -387,6 +387,10 @@ export class MockPort extends MockWorkspace implements AgentPort {
     return [];
   }
 
+  async latestCompaction(): Promise<import("./session").LatestCompaction | null> {
+    return null;
+  }
+
   // Mock mode holds no task list; an absent one must render as absent.
   async todos(): Promise<HostTodo[]> {
     return [];

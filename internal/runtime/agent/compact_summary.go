@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"reasonix/internal/contract/event"
 	"reasonix/internal/contract/provider"
@@ -12,14 +13,19 @@ import (
 
 // Summary generation on a fold: one request with the session's own model,
 // appended after the folded prefix so the provider can reuse its KV cache.
+// The cap covers reasoning models too: reasoning tokens count against the same
+// output budget, and a digest only written after several thousand thinking
+// tokens still has to fit alongside them.
 const (
-	summaryOutputMaxTokens = 8192 // max digest output; shared windows shrink it
-	minSummaryOutputTokens = 512
+	summaryOutputMaxTokens   = 32768 // max digest output; shared windows shrink it
+	minSummaryOutputTokens   = 512
+	summaryReasoningMaxBytes = 32768 // byte cap for a surfaced reasoning-only digest
 )
 
 var (
 	errSummaryOutputTruncated = errors.New("summarizer output truncated")
 	errSummaryOutputTooLong   = errors.New("summarizer output exceeds the output budget")
+	errSummaryInputTooLarge   = errors.New("summary input does not fit the context window")
 )
 
 // summaryCompactionInstruction is reasonix-wails' compactionInstruction verbatim,
@@ -54,17 +60,22 @@ Write the summary body in Simplified Chinese. Keep the seven section headings ab
 
 const noSummaryNotice = "No summary was produced for this compaction; read the archive below if you need details from before this point."
 
-// summaryOutputBudget is the digest's output token cap: 8192 normally, and at
-// most a quarter of a shared/unknown window (with a 512 floor) otherwise.
+// summaryOutputBudget is the digest's output token cap: 32768 normally, capped
+// by the configured total output budget when one is set, and at most a quarter
+// of a shared/unknown window (with a 512 floor) otherwise.
 func (a *contextWindow) summaryOutputBudget() int {
+	budget := summaryOutputMaxTokens
+	if configured := a.configuredOutputBudget(a.maxOutputTokens); configured > 0 && configured < budget {
+		budget = configured
+	}
 	if !sharesContextWindow(a.svc.prov) {
-		return summaryOutputMaxTokens
+		return budget
 	}
 	window := a.effectiveContextWindow()
 	if window <= 0 {
-		return summaryOutputMaxTokens
+		return budget
 	}
-	return min(summaryOutputMaxTokens, max(window/4, minSummaryOutputTokens))
+	return min(budget, max(window/4, minSummaryOutputTokens))
 }
 
 func summaryInstruction(instructions string) string {
@@ -75,10 +86,12 @@ func summaryInstruction(instructions string) string {
 	return instruction
 }
 
-// summaryRequest builds the one summary call: the folded prefix verbatim (with
-// its system prompt) plus the instruction as the final user turn. The prefix is
-// left untouched so the provider's cache for it can be reused.
-func (a *contextWindow) summaryRequest(fold []provider.Message, instructions string) provider.Request {
+// summaryRequest builds the one summary call with the same request surface as
+// the sampling request (projection, interception, tools, format, mode and
+// effort) so the folded prefix stays byte-identical to the live request and
+// the provider's cached prefix still applies. The instruction is appended
+// last, as its own user turn, after every interceptor has ruled.
+func (a *contextWindow) summaryRequest(ctx context.Context, fold []provider.Message, instructions string) (provider.Request, error) {
 	prefix := append([]provider.Message(nil), fold...)
 	if len(prefix) == 0 || prefix[0].Role != provider.RoleSystem {
 		visible := a.modelVisibleMessages()
@@ -87,16 +100,43 @@ func (a *contextWindow) summaryRequest(fold []provider.Message, instructions str
 		}
 	}
 	messages := append([]provider.Message(nil), provider.ModelMessages(prefix)...)
+	messages = a.providerProjectionMessages(messages)
 	for i := range messages {
 		messages[i].CreatedAt = 0
 	}
-	messages = append(messages, provider.Message{Role: provider.RoleUser, Content: summaryInstruction(instructions)})
-	return provider.Request{
-		Messages:    messages,
-		MaxTokens:   a.summaryOutputBudget(),
-		Temperature: provider.OptionalTemperature(a.temperature),
-		Summary:     true,
+	var err error
+	messages, err = a.interceptContextPrepare(ctx, messages)
+	if err != nil {
+		return provider.Request{}, err
 	}
+	var schemas []provider.ToolSchema
+	if a.svc.tools != nil {
+		schemas = a.svc.tools.ProviderSchemas(ctx)
+	}
+	req := provider.Request{
+		Messages:       messages,
+		Tools:          schemas,
+		MaxTokens:      a.summaryOutputBudget(),
+		Temperature:    provider.OptionalTemperature(a.temperature),
+		ResponseFormat: responseFormatFromRequest(ctx),
+		Summary:        true,
+	}
+	req, err = a.interceptProviderRequest(ctx, req)
+	if err != nil {
+		return provider.Request{}, err
+	}
+	// Host-owned fields set after the extension ruling, as the sampling request
+	// does: the marker keeps the provider off prefix continuation, and a replaced
+	// request must not lose the session's mode or its switched depth.
+	req.Summary = true
+	req.Mode = a.sess.mode.get()
+	if level := a.sess.effort.get(); level != "" {
+		req.EffortOverride = level
+	}
+	req.Messages = append(append([]provider.Message(nil), req.Messages...), provider.Message{
+		Role: provider.RoleUser, Content: summaryInstruction(instructions),
+	})
+	return req, nil
 }
 
 // summaryInputFits checks that the folded prefix, the instruction, the reserved
@@ -107,28 +147,48 @@ func (a *contextWindow) summaryInputFits(req provider.Request) bool {
 		return true
 	}
 	input := a.estimatedRequestTokens(req)
+	if !sharesContextWindow(a.svc.prov) {
+		// Independent completion windows do not spend the input window on the
+		// digest output, so only the prompt has to fit.
+		return input+protocolReserveTokens <= window
+	}
 	return input+a.summaryOutputBudget()+protocolReserveTokens <= window
 }
 
 // summarizeFold sends exactly one summary request (no retries). Any error,
 // truncation, empty or overlong output is reported to the caller, which falls
-// back to the archive pointer alone. Usage from the call (including a failed
-// one) is finalized and emitted once to the normal accounting sink.
-func (a *contextWindow) summarizeFold(ctx context.Context, fold []provider.Message, instructions string) (summary string, usage *provider.Usage, err error) {
+// back to chunked summaries or the archive pointer alone. Usage from the call
+// (including a failed one) is finalized and emitted once to the normal
+// accounting sink; calls counts billed summarizer calls for the receipt.
+func (a *contextWindow) summarizeFold(ctx context.Context, fold []provider.Message, instructions string) (summary string, usage *provider.Usage, calls int, err error) {
 	if a.svc.prov == nil {
-		return "", nil, fmt.Errorf("summary unavailable")
+		return "", nil, 0, fmt.Errorf("summary unavailable")
 	}
-	req := a.summaryRequest(fold, instructions)
+	req, err := a.summaryRequest(ctx, fold, instructions)
+	if err != nil {
+		return "", nil, 0, err
+	}
 	if !a.summaryInputFits(req) {
-		return "", nil, fmt.Errorf("summary input and output do not fit the context window")
+		return "", nil, 0, fmt.Errorf("%w: summary input and output do not fit the context window", errSummaryInputTooLarge)
 	}
 	budget := a.summaryOutputBudget()
+	if clipped, ok, budgetErr := a.effectiveOutputBudget(req); budgetErr == nil && ok && clipped > 0 {
+		req.MaxTokens = clipped
+	}
 	if req.MaxTokens > budget {
 		req.MaxTokens = budget
 	}
 	if req.MaxTokens < 256 {
-		return "", nil, fmt.Errorf("summary output budget too small (%d tokens)", req.MaxTokens)
+		return "", nil, 0, fmt.Errorf("summary output budget too small (%d tokens)", req.MaxTokens)
 	}
+	return a.runSummaryStream(ctx, req, req.MaxTokens)
+}
+
+// runSummaryStream drains one summary request: text chunks stream to the
+// compaction card as CompactionProgress, a thinking model that returns only
+// reasoning still yields a digest, and truncation, empty or overlong output
+// fails once for the caller's fallback.
+func (a *contextWindow) runSummaryStream(ctx context.Context, req provider.Request, budget int) (summary string, usage *provider.Usage, calls int, err error) {
 	ctx = provider.WithIndependentRequestAttemptCounter(ctx)
 	defer func() {
 		usage = provider.UsageWithRequestAttemptCount(ctx, usage)
@@ -140,33 +200,50 @@ func (a *contextWindow) summarizeFold(ctx context.Context, fold []provider.Messa
 			Pricing: a.svc.pricing, UsageSource: event.UsageSourceCompaction,
 		})
 	}()
+	// A new stream replaces whatever preview the card still carries (a failed
+	// attempt, a previous fragment or merge) before its own deltas arrive.
+	a.svc.sink.Emit(event.Event{Kind: event.CompactionProgress})
 	ch, err := a.svc.prov.Stream(ctx, req)
 	if err != nil {
-		return "", nil, err
+		return "", nil, 0, err
 	}
-	var b strings.Builder
+	calls = 1
+	var b, reasoning strings.Builder
 	finishReason := ""
+	toolCalls := 0
 	for {
 		select {
 		case <-ctx.Done():
-			return "", usage, ctx.Err()
+			return "", usage, calls, ctx.Err()
 		case chunk, ok := <-ch:
 			if !ok {
 				if finishReason == "length" || (usage != nil && usage.FinishReason == "length") {
-					return "", usage, fmt.Errorf("%w: provider reached the output token limit (%d tokens)", errSummaryOutputTruncated, req.MaxTokens)
+					return "", usage, calls, fmt.Errorf("%w: provider reached the output token limit (%d tokens)", errSummaryOutputTruncated, req.MaxTokens)
 				}
 				text := strings.TrimSpace(b.String())
 				if text == "" {
-					return "", usage, fmt.Errorf("summarizer returned empty output")
+					// Thinking providers may answer with reasoning_content only:
+					// surface it unless the reply also reached for tools, since that
+					// reasoning is private chain-of-thought, not digest material.
+					r := strings.TrimSpace(reasoning.String())
+					if r == "" || toolCalls > 0 {
+						return "", usage, calls, fmt.Errorf("summarizer returned empty output")
+					}
+					return truncateSummaryReasoning(r), usage, calls, nil
 				}
 				if summaryOutputExceeds(a, text, usage, budget) {
-					return "", usage, fmt.Errorf("%w (%d tokens)", errSummaryOutputTooLong, budget)
+					return "", usage, calls, fmt.Errorf("%w (%d tokens)", errSummaryOutputTooLong, budget)
 				}
-				return text, usage, nil
+				return text, usage, calls, nil
 			}
 			switch chunk.Type {
 			case provider.ChunkText:
 				b.WriteString(chunk.Text)
+				a.svc.sink.Emit(event.Event{Kind: event.CompactionProgress, Text: chunk.Text})
+			case provider.ChunkReasoning:
+				reasoning.WriteString(chunk.Text)
+			case provider.ChunkToolCallStart, provider.ChunkToolCall:
+				toolCalls++
 			case provider.ChunkUsage:
 				usage = chunk.Usage
 			case provider.ChunkDone:
@@ -174,18 +251,29 @@ func (a *contextWindow) summarizeFold(ctx context.Context, fold []provider.Messa
 					finishReason = chunk.FinishReason
 				}
 			case provider.ChunkError:
-				return "", usage, chunk.Err
+				return "", usage, calls, chunk.Err
 			}
 		}
 	}
 }
 
-func summaryOutputExceeds(a *contextWindow, summary string, usage *provider.Usage, budget int) bool {
+func truncateSummaryReasoning(s string) string {
+	if len(s) <= summaryReasoningMaxBytes {
+		return s
+	}
+	cut := summaryReasoningMaxBytes
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut]
+}
+
+// summaryOutputExceeds judges the digest body, not the completion total:
+// reasoning tokens spend the same output budget but are not part of the
+// briefing and must not make a valid digest look overlong.
+func summaryOutputExceeds(a *contextWindow, summary string, _ *provider.Usage, budget int) bool {
 	if budget <= 0 {
 		return false
-	}
-	if usage != nil && usage.CompletionTokens > budget {
-		return true
 	}
 	return a.textTokens(summary) > budget
 }
