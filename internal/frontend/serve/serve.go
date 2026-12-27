@@ -717,20 +717,7 @@ func (s *Server) models(w http.ResponseWriter, r *http.Request) {
 	ctrl := s.ctl()
 	current := currentModelRef(ctrl)
 	label := ctrl.Label()
-	modelCounts := make(map[string]int)
-	for i := range cfg.Providers {
-		p := &cfg.Providers[i]
-		if !p.Configured() || !scope.has(p.Kind) {
-			continue
-		}
-		models := p.ChatModelList()
-		if len(models) == 0 {
-			models = p.ModelList()
-		}
-		for _, model := range models {
-			modelCounts[model]++
-		}
-	}
+	modelCounts := modelCountsFor(cfg, scope, current, label)
 	var out []modelEntry
 	// Route identity, for collapsing entries that are the same model reached
 	// the same way. Parallel to out; the catalog tail below appends no keys.
@@ -741,9 +728,9 @@ func (s *Server) models(w http.ResponseWriter, r *http.Request) {
 		if !p.Configured() || !scope.has(p.Kind) {
 			continue
 		}
-		models := p.ChatModelList()
-		if len(models) == 0 {
-			models = p.ModelList()
+		models := providerListedModels(p)
+		if !providerVisibleInModelList(cfg, p, models, current, label) {
+			continue
 		}
 		for _, model := range models {
 			ref := p.Name + "/" + model
