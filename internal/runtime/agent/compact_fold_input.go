@@ -14,8 +14,8 @@ type foldSummary struct {
 	Mode       string
 	FoldTokens int
 	Spans      int
-	// Calls is the billed summarizer-call count (chunked recovery adds one per
-	// fragment, retry and merge); RequestCount stays the HTTP attempt count.
+	// Calls is the billed summarizer-call count (one per summary request);
+	// RequestCount stays the HTTP attempt count.
 	Calls int
 	Usage *provider.Usage
 }
@@ -36,8 +36,8 @@ func (a *contextWindow) summaryInputTokens(msgs []provider.Message) int {
 
 // foldArchived writes the fold to its archive file. A failure to write it is
 // the fold's failure: nothing else stands in for the archive.
-func (a *contextWindow) foldArchived(ctx context.Context, trigger string, fold []provider.Message, instructions string, sourceTokens int) (foldSummary, CompactionTelemetry, error) {
-	res, err := a.foldToArchive(ctx, fold, instructions)
+func (a *contextWindow) foldArchived(ctx context.Context, trigger string, fold, visible []provider.Message, instructions string, sourceTokens int) (foldSummary, CompactionTelemetry, error) {
+	res, err := a.foldToArchive(ctx, fold, visible, instructions)
 	tele := compactionTelemetryFromSummary(trigger, a.cacheState(), sourceTokens, res)
 	if err != nil {
 		tele.Error = err.Error()
