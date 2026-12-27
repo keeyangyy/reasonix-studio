@@ -349,15 +349,7 @@ func (s *Session) saveLocked(path string, mode sessionSaveMode) error {
 			}
 			displayModelCurrent, err = appendSessionDisplayReadModel(path, msgs, decision.appendFrom, decision.revision)
 		case sessionEventLogOversized(logSize, contentBytes, msgs):
-			// Fold history into one replace event and refresh the random-read
-			// model atomically. Normal appends keep it current below too.
-			if err := compactSessionEventLog(path, msgs, digest, decision.revision, "compact"); err != nil {
-				return err
-			}
-			if err := writeSessionMessages(path, msgs); err != nil {
-				return err
-			}
-			displayModelCurrent = true
+			displayModelCurrent, err = compactSessionLogForSave(path, msgs, digest, decision.appendFrom, decision.revision)
 		default:
 			if err := appendSessionAppendEvent(path, decision.appendFrom, msgs[decision.appendFrom:], digest, decision.revision); err != nil {
 				return err

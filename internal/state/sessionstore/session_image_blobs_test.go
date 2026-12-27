@@ -297,13 +297,13 @@ func TestSessionImageCopiesCarryTheirImages(t *testing.T) {
 func largeSessionTest(t *testing.T) {
 	t.Helper()
 	if os.Getenv("REASONIX_LARGE_SESSION_TEST") == "" {
-		t.Skip("set REASONIX_LARGE_SESSION_TEST=1 to write sessions past the former 128 MiB replay budget")
+		t.Skip("set REASONIX_LARGE_SESSION_TEST=1 to write sessions past the fold threshold")
 	}
 }
 
 // The writer must never produce a log its own reader refuses: image turns past
-// the former 128 MiB replay budget keep saving and loading, and the log stays
-// under the budget the writer folds at.
+// the fold threshold keep saving and loading, and the log stays under the
+// budget the writer folds at.
 func TestSessionImageTurnsPastTheReplayBudgetKeepSaving(t *testing.T) {
 	largeSessionTest(t)
 	path := filepath.Join(testenv.TempDir(t), "session.jsonl")
@@ -325,7 +325,7 @@ func TestSessionImageTurnsPastTheReplayBudgetKeepSaving(t *testing.T) {
 				t.Fatalf("load after save #%d: %d messages, want %d", i, got, s.Len())
 			}
 		}
-		if size := int64(len(eventLogBytes(t, path))); size > 128<<20 {
+		if size := int64(len(eventLogBytes(t, path))); size > sessionEventLogFoldBytes {
 			t.Fatalf("save #%d left a %d-byte event log", i, size)
 		}
 	}
@@ -336,8 +336,8 @@ func TestSessionImageTurnsPastTheReplayBudgetKeepSaving(t *testing.T) {
 	requireSameTranscript(t, loaded.Snapshot(), s.Snapshot())
 }
 
-// A log an earlier build already wrote past 128 MiB, images inline, opens again
-// and is folded below the budget by its next save.
+// A log an earlier build already wrote past the fold threshold, images inline,
+// opens again and is folded below the budget by its next save.
 func TestSessionLegacyInlineLogPastTheReplayBudgetOpens(t *testing.T) {
 	largeSessionTest(t)
 	path := filepath.Join(testenv.TempDir(t), "session.jsonl")
@@ -359,8 +359,8 @@ func TestSessionLegacyInlineLogPastTheReplayBudgetOpens(t *testing.T) {
 			MessageIndex: len(want), Messages: turn})
 		want = append(want, turn...)
 	}
-	if logBuf.Len() <= 128<<20 {
-		t.Fatalf("fixture log is %d bytes, want past 128 MiB", logBuf.Len())
+	if int64(logBuf.Len()) <= sessionEventLogFoldBytes {
+		t.Fatalf("fixture log is %d bytes, want past the fold threshold", logBuf.Len())
 	}
 	if err := os.WriteFile(store.SessionEventLog(path), logBuf.Bytes(), 0o600); err != nil {
 		t.Fatal(err)
@@ -376,7 +376,7 @@ func TestSessionLegacyInlineLogPastTheReplayBudgetOpens(t *testing.T) {
 	if err := loaded.Save(path); err != nil {
 		t.Fatalf("save after legacy load: %v", err)
 	}
-	if size := len(eventLogBytes(t, path)); size > 128<<20 {
+	if size := int64(len(eventLogBytes(t, path))); size > sessionEventLogFoldBytes {
 		t.Fatalf("event log is still %d bytes after the save", size)
 	}
 	again, err := LoadSession(path)

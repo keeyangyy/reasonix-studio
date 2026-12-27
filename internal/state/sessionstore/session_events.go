@@ -37,7 +37,7 @@ const (
 	// replace record. Images live outside it, so a legacy inline-image log
 	// shrinks to its text, while a text-only history folds only every
 	// half-threshold of growth rather than on every save.
-	sessionEventLogFoldBytes = int64(128 << 20)
+	sessionEventLogFoldBytes = int64(64 << 20)
 	// A byte limit alone is insufficient: a compact JSON array can expand into
 	// a much larger graph of messages and event records after decoding.
 	sessionEventReplayMaxRecords         = 100_000
@@ -51,7 +51,7 @@ const (
 	// transcript's encoded size; past it the log is rewritten to one replace
 	// event so replace-heavy histories (rewind and recovery) cannot grow the
 	// file without bound.
-	sessionEventLogCompactFactor = int64(4)
+	sessionEventLogCompactFactor = int64(2)
 )
 
 // ErrSessionReplayLimitExceeded identifies a session that was left untouched
@@ -630,6 +630,10 @@ func appendSessionAppendEvent(sessionPath string, messageIndex int, msgs []provi
 	}, true)
 }
 
+// errEventRecordTooLarge reports a compaction whose single replace record would
+// exceed the replay reader's per-record payload limit.
+var errEventRecordTooLarge = errors.New("compacted session event exceeds the replay payload limit")
+
 // compactSessionEventLog rewrites the log as a single replace event via an
 // atomic tmp+fsync+rename, so readers observe either the old log or the
 // compacted one and never a partial state. It also heals a damaged log by
@@ -659,6 +663,9 @@ func compactSessionEventLog(sessionPath string, msgs []provider.Message, digest 
 		return fmt.Errorf("encode session event: %w", err)
 	}
 	buf = append(buf, '\n')
+	if int64(len(buf)) > sessionReplayMaxPayloadBytes {
+		return errEventRecordTooLarge
+	}
 	if err := fileutil.AtomicWriteFile(path, buf, 0o600); err != nil {
 		return err
 	}
