@@ -77,8 +77,8 @@ func TestASummaryFailureFallsBackToTheArchivePointerOnly(t *testing.T) {
 			if !verdict.Compacted() {
 				t.Fatalf("verdict = %+v, want a fold", verdict)
 			}
-			if tc.prov.calls < 1 {
-				t.Fatalf("summary requests = %d, want at least one attempt", tc.prov.calls)
+			if tc.prov.calls != 1 {
+				t.Fatalf("summary requests = %d, want exactly one attempt", tc.prov.calls)
 			}
 			digest := latestDigest(visibleContext(a))
 			if !strings.Contains(digest, noSummaryNotice) {

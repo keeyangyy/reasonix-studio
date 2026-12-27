@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"unicode/utf8"
 
@@ -86,20 +87,13 @@ func summaryInstruction(instructions string) string {
 	return instruction
 }
 
-// summaryRequest builds the one summary call with the same request surface as
-// the sampling request (projection, interception, tools, format, mode and
-// effort) so the folded prefix stays byte-identical to the live request and
-// the provider's cached prefix still applies. The instruction is appended
-// last, as its own user turn, after every interceptor has ruled.
-func (a *contextWindow) summaryRequest(ctx context.Context, fold []provider.Message, instructions string) (provider.Request, error) {
-	prefix := append([]provider.Message(nil), fold...)
-	if len(prefix) == 0 || prefix[0].Role != provider.RoleSystem {
-		visible := a.modelVisibleMessages()
-		if len(visible) > 0 && visible[0].Role == provider.RoleSystem {
-			prefix = append([]provider.Message{visible[0]}, prefix...)
-		}
-	}
-	messages := append([]provider.Message(nil), provider.ModelMessages(prefix)...)
+// summaryRequest builds the one summary call as the sampling request itself
+// (same visible messages, projection, interception, tools, format, mode and
+// effort) with the compaction instruction appended last as its own user turn.
+// The request is therefore the provider's cached prefix plus one new message:
+// the summary is the model's normal reply to a normal conversation turn.
+func (a *contextWindow) summaryRequest(ctx context.Context, visible []provider.Message, instructions string) (provider.Request, error) {
+	messages := append([]provider.Message(nil), provider.ModelMessages(visible)...)
 	messages = a.providerProjectionMessages(messages)
 	for i := range messages {
 		messages[i].CreatedAt = 0
@@ -133,9 +127,13 @@ func (a *contextWindow) summaryRequest(ctx context.Context, fold []provider.Mess
 	if level := a.sess.effort.get(); level != "" {
 		req.EffortOverride = level
 	}
-	req.Messages = append(append([]provider.Message(nil), req.Messages...), provider.Message{
+	trailing := append(append([]provider.Message(nil), req.Messages...), provider.Message{
 		Role: provider.RoleUser, Content: summaryInstruction(instructions),
 	})
+	// Same provider role projection as the sampling request: a strict provider
+	// coalesces the instruction into the trailing user run rather than seeing
+	// two adjacent user messages.
+	req.Messages = a.providerProjectionMessages(trailing)
 	return req, nil
 }
 
@@ -152,27 +150,50 @@ func (a *contextWindow) summaryInputFits(req provider.Request) bool {
 		// digest output, so only the prompt has to fit.
 		return input+protocolReserveTokens <= window
 	}
-	return input+a.summaryOutputBudget()+protocolReserveTokens <= window
+	return input+req.MaxTokens+protocolReserveTokens <= window
+}
+
+// sameFold reports whether the compaction.prepare hook left the fold unchanged.
+func sameFold(a, b []provider.Message) bool { return reflect.DeepEqual(a, b) }
+
+// summaryFoldView is the summary input for a fold the compaction.prepare hook
+// replaced: the hook's messages, led by the original system prompt.
+func summaryFoldView(visible, fold []provider.Message) []provider.Message {
+	out := make([]provider.Message, 0, len(fold)+1)
+	if len(visible) > 0 && visible[0].Role == provider.RoleSystem && (len(fold) == 0 || fold[0].Role != provider.RoleSystem) {
+		out = append(out, visible[0])
+	}
+	return append(out, fold...)
+}
+
+// summaryViewForFold returns the summary request view for a fold: the shared
+// sampling view, unless the compaction.prepare hook replaced the fold, in
+// which case the hook's messages drive the summary input.
+func (a *contextWindow) summaryViewForFold(history, hookFold []provider.Message, replaced bool) []provider.Message {
+	view := a.summaryVisible(history)
+	if !replaced {
+		return view
+	}
+	return summaryFoldView(view, hookFold)
 }
 
 // summarizeFold sends exactly one summary request (no retries). Any error,
 // truncation, empty or overlong output is reported to the caller, which falls
-// back to chunked summaries or the archive pointer alone. Usage from the call
-// (including a failed one) is finalized and emitted once to the normal
-// accounting sink; calls counts billed summarizer calls for the receipt.
-func (a *contextWindow) summarizeFold(ctx context.Context, fold []provider.Message, instructions string) (summary string, usage *provider.Usage, calls int, err error) {
+// back to the archive pointer alone. Usage from the call (including a failed
+// one) is finalized and emitted once to the normal accounting sink; calls
+// counts billed summarizer calls for the receipt.
+func (a *contextWindow) summarizeFold(ctx context.Context, visible []provider.Message, instructions string) (summary string, usage *provider.Usage, calls int, err error) {
 	if a.svc.prov == nil {
 		return "", nil, 0, fmt.Errorf("summary unavailable")
 	}
-	req, err := a.summaryRequest(ctx, fold, instructions)
+	req, err := a.summaryRequest(ctx, visible, instructions)
 	if err != nil {
 		return "", nil, 0, err
 	}
-	if !a.summaryInputFits(req) {
-		return "", nil, 0, fmt.Errorf("%w: summary input and output do not fit the context window", errSummaryInputTooLarge)
-	}
 	budget := a.summaryOutputBudget()
-	if clipped, ok, budgetErr := a.effectiveOutputBudget(req); budgetErr == nil && ok && clipped > 0 {
+	if clipped, ok, budgetErr := a.effectiveOutputBudget(req); budgetErr != nil {
+		return "", nil, 0, fmt.Errorf("%w: %w", errSummaryInputTooLarge, budgetErr)
+	} else if ok && clipped > 0 {
 		req.MaxTokens = clipped
 	}
 	if req.MaxTokens > budget {
@@ -180,6 +201,9 @@ func (a *contextWindow) summarizeFold(ctx context.Context, fold []provider.Messa
 	}
 	if req.MaxTokens < 256 {
 		return "", nil, 0, fmt.Errorf("summary output budget too small (%d tokens)", req.MaxTokens)
+	}
+	if !a.summaryInputFits(req) {
+		return "", nil, 0, fmt.Errorf("%w: summary input and output do not fit the context window", errSummaryInputTooLarge)
 	}
 	return a.runSummaryStream(ctx, req, req.MaxTokens)
 }

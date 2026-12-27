@@ -31,16 +31,18 @@ func (a *contextWindow) outputsDir() string {
 	return sessionstore.ScratchOutputsDir()
 }
 
-// foldToArchive writes the fold verbatim, tries one summary request, and
-// returns the text that stands in for it: the summary followed by the pointer,
-// or the pointer alone with a note that no summary was produced. The file is
-// named by its content, so folding the same span twice finds the same file.
-func (a *contextWindow) foldToArchive(ctx context.Context, fold []provider.Message, instructions string) (foldSummary, error) {
+// foldToArchive asks one summary of the visible context (the sampling request
+// plus the instruction), then writes the fold verbatim to its content-named
+// archive file. The returned text stands in for the fold: the summary followed
+// by the pointer, or the pointer alone with a note that no summary was produced.
+func (a *contextWindow) foldToArchive(ctx context.Context, fold, visible []provider.Message, instructions string) (foldSummary, error) {
 	res := foldSummary{Mode: CompactionModeArchived, Spans: 1, FoldTokens: a.summaryInputTokens(fold)}
 	body := renderTranscriptVerbatim(fold)
 	if strings.TrimSpace(body) == "" {
 		return res, fmt.Errorf("archive: nothing to archive")
 	}
+	summary, usage, calls, err := a.summarizeFold(ctx, visible, instructions)
+	res.Usage = usage
 	sum := sha256.Sum256([]byte(body))
 	name := "fold-" + hex.EncodeToString(sum[:6]) + ".md"
 	var path string
@@ -63,19 +65,6 @@ func (a *contextWindow) foldToArchive(ctx context.Context, fold []provider.Messa
 		}
 		return res, fmt.Errorf("archive: %w", werr)
 	}
-	summary, usage, calls, err := a.summarizeFold(ctx, fold, instructions)
-	if err != nil && ctx.Err() == nil && summarySizeFailure(err) {
-		// One reply hitting the output or window limit is recovered through
-		// smaller fragments; the archive pointer stays the final fallback.
-		chunked, chunkUsage, chunkCalls, chunkErr := a.summarizeFoldChunked(ctx, fold, instructions)
-		usage = mergeSummaryUsage(usage, chunkUsage)
-		calls += chunkCalls
-		if chunkErr == nil {
-			summary, err = chunked, nil
-			res.Spans = 2
-		}
-	}
-	res.Usage = usage
 	if err != nil {
 		if ctx.Err() != nil {
 			res.Text = archivePointer(path, len(fold), instructions, false)

@@ -156,6 +156,7 @@ type visibleCompressionPlan struct {
 type preparedVisibleCompression struct {
 	fold         []provider.Message
 	instructions string
+	hookReplaced bool
 }
 
 func (a *contextWindow) compressVisibleRange(
@@ -195,7 +196,11 @@ func (a *contextWindow) compressVisibleRange(
 		return result, nil
 	}
 
-	res, err := a.foldToArchive(ctx, prepared.fold, prepared.instructions)
+	// The summary asks the same model over the same visible context a normal
+	// turn sends, plus the instruction: the provider's prefix cache still
+	// applies and the reply is the model's ordinary answer.
+	summaryView := a.summaryViewForFold(a.modelVisibleHistory(), prepared.fold, prepared.hookReplaced)
+	res, err := a.foldToArchive(ctx, prepared.fold, summaryView, prepared.instructions)
 	summary := res.Text
 	tele := compactionTelemetryFromSummary(trigger, a.cacheState(), result.SourceTokens, res)
 	if err != nil {
@@ -344,11 +349,12 @@ func (a *contextWindow) prepareVisibleCompression(ctx context.Context, trigger s
 	if err != nil {
 		return preparedVisibleCompression{}, "", err
 	}
+	hookReplaced := !sameFold(fold, preparedFold)
 	preparedFold = provider.ModelMessages(preparedFold)
 	if len(preparedFold) == 0 {
 		return preparedVisibleCompression{}, "compaction hook removed the selected range", nil
 	}
-	return preparedVisibleCompression{fold: preparedFold, instructions: preparedInstructions}, "", nil
+	return preparedVisibleCompression{fold: preparedFold, instructions: preparedInstructions, hookReplaced: hookReplaced}, "", nil
 }
 
 func buildVisibleCompressionProjection(visible []provider.Message, plan visibleCompressionPlan, summary string) []provider.Message {
@@ -460,6 +466,7 @@ func (a *contextWindow) compactToProjection(ctx context.Context, trigger, instru
 			instructions += hookInstr
 		}
 	}
+	foldBeforeHook := fold
 	fold, instructions, err = a.interceptCompactionPrepare(ctx, fold, instructions)
 	if err != nil {
 		a.emitCompactionAborted(trigger, compactionFailureCode(err))
@@ -470,7 +477,9 @@ func (a *contextWindow) compactToProjection(ctx context.Context, trigger, instru
 		return CompactionNoop, NoopFoldEmptyAfterHooks, nil
 	}
 
-	res, tele, err := a.foldArchived(ctx, trigger, fold, instructions, sourceTokens)
+	// Ask over the same visible context the sampling request sends, plus the instruction.
+	summaryView := a.summaryViewForFold(msgs, fold, !sameFold(foldBeforeHook, fold))
+	res, tele, err := a.foldArchived(ctx, trigger, fold, summaryView, instructions, sourceTokens)
 	if err != nil {
 		a.emitCompactionTelemetry(tele)
 		a.emitCompactionAborted(trigger, compactionFailureCode(err))

@@ -43,7 +43,7 @@ func TestSummaryRequestPrefixMatchesSamplingRequest(t *testing.T) {
 			if err != nil {
 				t.Fatalf("buildSamplingRequest: %v", err)
 			}
-			fold := a.window().modelVisibleHistory()
+			fold := a.window().modelVisibleMessages()
 			summary, err := a.window().summaryRequest(ctx, fold, "keep the public API")
 			if err != nil {
 				t.Fatalf("summaryRequest: %v", err)

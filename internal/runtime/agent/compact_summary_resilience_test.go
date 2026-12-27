@@ -118,28 +118,22 @@ func TestSummaryProgressIsStreamed(t *testing.T) {
 	}
 }
 
-// A single summary reply truncated at the output limit splits the fold into
-// fragments; the fragment briefings are merged into the final digest.
-func TestSummaryChunkedFallbackRecoversFromTruncation(t *testing.T) {
+// A single summary reply truncated at the output limit is not retried as
+// fragments: the archive pointer stays the fallback after one request.
+func TestSummaryTruncationFallsBackAfterOneRequest(t *testing.T) {
 	prov := &reasoningSummaryProvider{onCall: func(call int) (string, string, string) {
-		if call == 1 {
-			return "## Standing facts", "", "length"
-		}
-		return "## Goal\n- chunk digest", "", "stop"
+		return "## Standing facts", "", "length"
 	}}
 	a := summaryTestAgent(t, prov, event.Discard)
 	if _, err := a.CompactNow(context.Background(), CompactRequest{}); err != nil {
 		t.Fatalf("CompactNow: %v", err)
 	}
 	digest := latestDigest(visibleContext(a))
-	if strings.Contains(digest, noSummaryNotice) {
-		t.Fatalf("chunked fallback did not recover the digest:\n%s", digest)
+	if !strings.Contains(digest, noSummaryNotice) {
+		t.Fatalf("a truncated summary did not fall back to the archive pointer:\n%s", digest)
 	}
-	if !strings.Contains(digest, "chunk digest") {
-		t.Fatalf("merged chunk digest missing:\n%s", digest)
-	}
-	if prov.calls < 3 {
-		t.Fatalf("summary calls = %d, want the failed attempt plus fragments and merge", prov.calls)
+	if prov.calls != 1 {
+		t.Fatalf("summary calls = %d, want exactly one request", prov.calls)
 	}
 }
 
@@ -209,13 +203,5 @@ func TestCompactionUsageKeepsBilledCalls(t *testing.T) {
 	got := compactionUsageOf(foldSummary{Calls: 4, Usage: &provider.Usage{PromptTokens: 10, CompletionTokens: 5, TotalTokens: 15}})
 	if got.Calls != 4 || got.RequestAttempts != 1 {
 		t.Fatalf("usage = %+v, want 4 billed calls and 1 request attempt", got)
-	}
-}
-
-// A zero RequestCount means one request, so two merged records count as two.
-func TestMergeSummaryUsageCountsZeroAsOne(t *testing.T) {
-	merged := mergeSummaryUsage(&provider.Usage{TotalTokens: 1}, &provider.Usage{TotalTokens: 2, RequestCount: 3})
-	if merged.TotalTokens != 3 || merged.RequestCount != 4 {
-		t.Fatalf("merged usage = %+v, want total 3 and 4 request attempts", merged)
 	}
 }

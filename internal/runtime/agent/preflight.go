@@ -42,8 +42,27 @@ func (a *Agent) ModelVisibleMessages() []provider.Message { return a.window().mo
 
 // LocalOnly stripping still happens in prepareSamplingRequest.
 func (a *contextWindow) modelVisibleMessages() []provider.Message {
-	visible := a.withHostContextTail(withAgedToolImages(a.modelVisibleHistory()))
+	return a.withRequestTails(a.modelVisibleHistory())
+}
+
+// withRequestTails adds what the host owes a request to a history view: aged
+// tool images, host context, task identities and the fold progress record.
+// The sampling request and the summary request (the sampling request plus its
+// instruction) share this exact construction, so their prefixes stay equal.
+func (a *contextWindow) withRequestTails(history []provider.Message) []provider.Message {
+	visible := a.withHostContextTail(withAgedToolImages(history))
 	return a.withTodoIdentityTail(a.withFoldProgressTail(visible, a.foldProgress()))
+}
+
+// summaryVisible is the view one summary request is built over: the same
+// request tails as the sampling request, cut where the last finished tool
+// transaction ends. Dropping an unfinished suffix keeps a running tool call
+// from being sent to the summarizer as an interrupted result.
+func (a *contextWindow) summaryVisible(history []provider.Message) []provider.Message {
+	if closed := closedPrefixEnd(history); closed < len(history) {
+		history = history[:closed]
+	}
+	return a.withRequestTails(history)
 }
 
 // modelVisibleHistory is the conversation half of that view: frozen body plus
