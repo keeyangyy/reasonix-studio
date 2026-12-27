@@ -21,7 +21,7 @@ func TestManifestRecordsEveryArtifactWithItsSignature(t *testing.T) {
 		"ReasonixStudio-windows-amd64-installer.exe",
 		"ReasonixStudio-darwin-universal.dmg",
 		"ReasonixStudio-linux-amd64.deb",
-		"ReasonixStudio-windows-amd64.zip",
+		"ReasonixStudio-windows-amd64-portable.zip",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), body, 0o644); err != nil {
 			t.Fatal(err)
@@ -76,7 +76,7 @@ func TestManifestResolvesOnlyWhatCanInstallItself(t *testing.T) {
 	t.Setenv("GITHUB_REPOSITORY", "esengine/DeepSeek-Reasonix")
 	for _, name := range []string{
 		"ReasonixStudio-linux-amd64.tar.gz",
-		"ReasonixStudio-windows-amd64.zip",
+		"ReasonixStudio-windows-amd64-portable.zip",
 		"ReasonixStudio-windows-amd64-installer.exe",
 		"ReasonixStudio-linux-amd64.deb",
 		"ReasonixStudio-darwin-universal.zip",
@@ -197,9 +197,9 @@ func TestWindowsArchitecturesResolveToTheirOwnInstallers(t *testing.T) {
 	t.Setenv("GITHUB_REPOSITORY", "esengine/DeepSeek-Reasonix")
 	for _, name := range []string{
 		"ReasonixStudio-windows-amd64-installer.exe",
-		"ReasonixStudio-windows-amd64.zip",
+		"ReasonixStudio-windows-amd64-portable.zip",
 		"ReasonixStudio-windows-arm64-installer.exe",
-		"ReasonixStudio-windows-arm64.zip",
+		"ReasonixStudio-windows-arm64-portable.zip",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o644); err != nil {
 			t.Fatal(err)

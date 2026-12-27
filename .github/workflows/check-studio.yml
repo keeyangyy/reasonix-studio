@@ -457,7 +457,7 @@ jobs:
             -c.extraMetadata.version=0.0.0-ci -c.directories.output=../../packed-zip
           pnpm exec electron-builder --prepackaged ../../nsis-src --win nsis --${{ matrix.ebarch }} \
             -c.extraMetadata.version=0.0.0-ci -c.directories.output=../../packed
-          mv ../../packed-zip/ReasonixStudio-windows-${{ matrix.arch }}.zip ../../packed/
+          mv ../../packed-zip/ReasonixStudio-windows-${{ matrix.arch }}-portable.zip ../../packed/
           ls -la ../../packed
 
       - name: verify-windows-package.ps1 accepts them
@@ -471,7 +471,7 @@ jobs:
             -PayloadDirectory payload `
             -ExpectedPayloadDigest $digest `
             -InstallerPath "packed/ReasonixStudio-windows-${{ matrix.arch }}-installer.exe" `
-            -PortableArchivePath "packed/ReasonixStudio-windows-${{ matrix.arch }}.zip" `
+            -PortableArchivePath "packed/ReasonixStudio-windows-${{ matrix.arch }}-portable.zip" `
             -OutputPath "$env:RUNNER_TEMP/verify-output.txt" `
             -Architecture ${{ matrix.arch }}
           Get-Content "$env:RUNNER_TEMP/verify-output.txt"

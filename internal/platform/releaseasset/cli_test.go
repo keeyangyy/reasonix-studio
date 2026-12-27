@@ -20,10 +20,10 @@ func TestDownloadCLIFromBaseVerifiesAndExtracts(t *testing.T) {
 	digest := sha256.Sum256(archive)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/v1.2.3/reasonix-linux-arm64.tar.gz":
+		case "/v1.2.3/reasonix-cli-linux-arm64.tar.gz":
 			_, _ = w.Write(archive)
 		case "/v1.2.3/SHA256SUMS":
-			_, _ = fmt.Fprintf(w, "%s  reasonix-linux-arm64.tar.gz\n", hex.EncodeToString(digest[:]))
+			_, _ = fmt.Fprintf(w, "%s  reasonix-cli-linux-arm64.tar.gz\n", hex.EncodeToString(digest[:]))
 		default:
 			http.NotFound(w, r)
 		}
@@ -42,11 +42,11 @@ func TestDownloadCLIFromBaseVerifiesAndExtracts(t *testing.T) {
 func TestDownloadCLIFromBaseRejectsChecksumMismatch(t *testing.T) {
 	archive := testCLIArchive(t, []byte("reasonix-binary"))
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/v1.2.3/reasonix-linux-amd64.tar.gz" {
+		if r.URL.Path == "/v1.2.3/reasonix-cli-linux-amd64.tar.gz" {
 			_, _ = w.Write(archive)
 			return
 		}
-		_, _ = fmt.Fprintf(w, "%064d  reasonix-linux-amd64.tar.gz\n", 0)
+		_, _ = fmt.Fprintf(w, "%064d  reasonix-cli-linux-amd64.tar.gz\n", 0)
 	}))
 	defer server.Close()
 
@@ -97,10 +97,10 @@ func TestDownloadCLIReadsTheWindowsZip(t *testing.T) {
 	digest := sha256.Sum256(archive)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/v1.2.3/reasonix-windows-amd64.zip":
+		case "/v1.2.3/reasonix-cli-windows-amd64.zip":
 			_, _ = w.Write(archive)
 		case "/v1.2.3/SHA256SUMS":
-			_, _ = fmt.Fprintf(w, "%s  reasonix-windows-amd64.zip\n", hex.EncodeToString(digest[:]))
+			_, _ = fmt.Fprintf(w, "%s  reasonix-cli-windows-amd64.zip\n", hex.EncodeToString(digest[:]))
 		default:
 			http.NotFound(w, r)
 		}
@@ -120,7 +120,7 @@ func TestDownloadCLIReadsTheWindowsZip(t *testing.T) {
 // empty: an empty binary uploaded to a remote is a serve that never starts.
 func TestDownloadCLIRefusesAZipWithoutTheExecutable(t *testing.T) {
 	archive := testCLIZip(t, "README.txt", []byte("nothing to run here"))
-	if _, err := extractCLI(archive, "reasonix-windows-amd64.zip", "reasonix.exe"); err == nil {
+	if _, err := extractCLI(archive, "reasonix-cli-windows-amd64.zip", "reasonix.exe"); err == nil {
 		t.Fatal("a zip with no executable was accepted")
 	}
 }
@@ -151,10 +151,10 @@ func TestLineNamesTheReleaseTag(t *testing.T) {
 	digest := sha256.Sum256(archive)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/studio-v2.11.0/reasonix-linux-arm64.tar.gz":
+		case "/studio-v2.11.0/reasonix-cli-linux-arm64.tar.gz":
 			_, _ = w.Write(archive)
 		case "/studio-v2.11.0/SHA256SUMS":
-			_, _ = fmt.Fprintf(w, "%s  reasonix-linux-arm64.tar.gz\n", hex.EncodeToString(digest[:]))
+			_, _ = fmt.Fprintf(w, "%s  reasonix-cli-linux-arm64.tar.gz\n", hex.EncodeToString(digest[:]))
 		default:
 			http.NotFound(w, r)
 		}

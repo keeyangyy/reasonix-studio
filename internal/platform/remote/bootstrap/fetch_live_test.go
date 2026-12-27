@@ -56,7 +56,7 @@ func TestFetchAndProbeInstallARealArchive(t *testing.T) {
 	home := testenv.TempDir(t)
 	bin := uploadedBinPath(home, "reasonix")
 	download := releaseasset.CLIDownload{
-		URL: server.URL + "/reasonix-linux-amd64.tar.gz", Asset: "reasonix-linux-amd64.tar.gz",
+		URL: server.URL + "/reasonix-cli-linux-amd64.tar.gz", Asset: "reasonix-cli-linux-amd64.tar.gz",
 		SHA256: digest, Executable: "reasonix",
 	}
 
@@ -116,7 +116,7 @@ func TestFetchRefusesAnArchiveThatFailsItsDigest(t *testing.T) {
 	home := testenv.TempDir(t)
 	bin := uploadedBinPath(home, "reasonix")
 	download := releaseasset.CLIDownload{
-		URL: server.URL + "/reasonix-linux-amd64.tar.gz", Asset: "reasonix-linux-amd64.tar.gz",
+		URL: server.URL + "/reasonix-cli-linux-amd64.tar.gz", Asset: "reasonix-cli-linux-amd64.tar.gz",
 		SHA256: hex.EncodeToString(make([]byte, sha256.Size)), Executable: "reasonix",
 	}
 	if out, err := runScript(t, FetchCommand(download, dirOf(bin), bin)); err == nil {

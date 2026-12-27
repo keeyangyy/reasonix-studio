@@ -46,7 +46,7 @@ test("the archives the updaters install report the commit and release they were 
       env: { ...process.env, VERSION: "v9.8.7", SHA: sha, PAGE_DIR: page },
       stdio: "pipe",
     });
-    const archive = path.join(out, `reasonix-${goos}-${goarch}.${goos === "windows" ? "zip" : "tar.gz"}`);
+    const archive = path.join(out, `reasonix-cli-${goos}-${goarch}.${goos === "windows" ? "zip" : "tar.gz"}`);
     execFileSync("tar", ["xf", archive, "-C", out]);
     const exe = path.join(out, goos === "windows" ? "reasonix.exe" : "reasonix");
     const report = execFileSync(exe, ["version", "--verbose"], { encoding: "utf8" });

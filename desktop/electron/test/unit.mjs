@@ -2384,7 +2384,7 @@ test("packaging: a Windows installer named for x64 is renamed to amd64", async (
   const hook = require("../packaging/canonical-artifact-names.js");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "win-name-"));
   const installer = path.join(dir, "ReasonixStudio-windows-x64-installer.exe");
-  const zip = path.join(dir, "ReasonixStudio-windows-x64.zip");
+  const zip = path.join(dir, "ReasonixStudio-windows-x64-portable.zip");
   for (const f of [installer, zip]) {
     fs.writeFileSync(f, "x");
     arch.record(f, "x64");
@@ -2392,7 +2392,7 @@ test("packaging: a Windows installer named for x64 is renamed to amd64", async (
   const out = await hook({ artifactPaths: [installer, zip] });
   assert.deepEqual(
     out.map((f) => path.basename(f)),
-    ["ReasonixStudio-windows-amd64-installer.exe", "ReasonixStudio-windows-amd64.zip"],
+    ["ReasonixStudio-windows-amd64-installer.exe", "ReasonixStudio-windows-amd64-portable.zip"],
   );
 });
 

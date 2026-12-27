@@ -13,7 +13,7 @@ const check = path.join(here, "check-cli-archives.py");
 const TARGETS = [
   ["darwin", "amd64"], ["darwin", "arm64"], ["linux", "amd64"], ["linux", "arm64"], ["windows", "amd64"], ["windows", "arm64"],
 ];
-const archiveName = (os, arch) => `reasonix-${os}-${arch}.${os === "windows" ? "zip" : "tar.gz"}`;
+const archiveName = (os, arch) => `reasonix-cli-${os}-${arch}.${os === "windows" ? "zip" : "tar.gz"}`;
 
 function fixture() {
   const root = mkdtempSync(path.join(tmpdir(), "cli-contents-"));
@@ -62,7 +62,7 @@ test("the executable keeps its mode and the page is not executable", () => {
   const f = fixture();
   try {
     build(f, [["linux", "amd64"]]);
-    const verbose = execFileSync("tar", ["tzvf", path.join(f.out, "reasonix-linux-amd64.tar.gz")], { encoding: "utf8" });
+    const verbose = execFileSync("tar", ["tzvf", path.join(f.out, "reasonix-cli-linux-amd64.tar.gz")], { encoding: "utf8" });
     assert.match(verbose, /^-rwxr-xr-x .* reasonix$/m);
     assert.match(verbose, /^-rw-r--r-- .* frontend-next\/dist\/index\.html$/m);
   } finally {

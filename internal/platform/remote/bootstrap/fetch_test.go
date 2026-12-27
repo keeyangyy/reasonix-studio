@@ -56,8 +56,8 @@ func servedRelease(t *testing.T, archive []byte, executable string) releaseasset
 	t.Cleanup(srv.Close)
 	sum := sha256.Sum256(archive)
 	return releaseasset.CLIDownload{
-		URL:        srv.URL + "/reasonix-linux-amd64.tar.gz",
-		Asset:      "reasonix-linux-amd64.tar.gz",
+		URL:        srv.URL + "/reasonix-cli-linux-amd64.tar.gz",
+		Asset:      "reasonix-cli-linux-amd64.tar.gz",
 		SHA256:     hex.EncodeToString(sum[:]),
 		Executable: executable,
 	}

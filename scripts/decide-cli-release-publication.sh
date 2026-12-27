@@ -53,12 +53,12 @@ if [ ! -f "$checksums" ]; then
 fi
 
 required_assets='[
-  "reasonix-darwin-amd64.tar.gz",
-  "reasonix-darwin-arm64.tar.gz",
-  "reasonix-linux-amd64.tar.gz",
-  "reasonix-linux-arm64.tar.gz",
-  "reasonix-windows-amd64.zip",
-  "reasonix-windows-arm64.zip",
+  "reasonix-cli-darwin-amd64.tar.gz",
+  "reasonix-cli-darwin-arm64.tar.gz",
+  "reasonix-cli-linux-amd64.tar.gz",
+  "reasonix-cli-linux-arm64.tar.gz",
+  "reasonix-cli-windows-amd64.zip",
+  "reasonix-cli-windows-arm64.zip",
   "SHA256SUMS"
 ]'
 

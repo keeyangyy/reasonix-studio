@@ -30,7 +30,7 @@ find "$stage/frontend-next" -type d -exec chmod 755 {} +
 find "$stage/frontend-next" -type f -exec chmod 644 {} +
 
 if [ "$os" = windows ]; then
-  (cd "$stage" && zip -qr "$out/reasonix-$os-$arch.zip" "$name" frontend-next)
+  (cd "$stage" && zip -qr "$out/reasonix-cli-$os-$arch.zip" "$name" frontend-next)
 else
-  tar czf "$out/reasonix-$os-$arch.tar.gz" -C "$stage" "$name" frontend-next
+  tar czf "$out/reasonix-cli-$os-$arch.tar.gz" -C "$stage" "$name" frontend-next
 fi
