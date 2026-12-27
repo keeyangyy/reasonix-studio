@@ -237,13 +237,22 @@ api_key_env = "MIXED_API_KEY"
 	}
 }
 
-func TestModelListSaysWhichConnectionsAreNotAdded(t *testing.T) {
+func TestModelListHonorsProviderAccess(t *testing.T) {
 	got := modelsByRef(t, mixedVendorConfig+"\n[desktop]\nprovider_access = [\"mixed\"]\n")
 	if got["mixed/text-only"].NotAdded {
 		t.Fatal("a connection in provider_access is added")
 	}
-	if !got["mixed-anthropic/text-only"].NotAdded {
-		t.Fatal("a connection outside provider_access must be marked not added")
+	if _, ok := got["mixed-anthropic/text-only"]; ok {
+		t.Fatal("a connection outside provider_access must not be offered by /models")
+	}
+	// The session's current model stays listed even when its connection is
+	// outside the access list, so the picker can show it and offer a switch.
+	kept := modelsByRef(t, mixedVendorConfig+"\n[desktop]\nprovider_access = [\"mixed-anthropic\"]\n")
+	if current, ok := kept["mixed/text-only"]; !ok || !current.NotAdded || !current.Active {
+		t.Fatalf("current model outside provider_access = %+v (present %v), want listed, active and notAdded", current, ok)
+	}
+	if listed, ok := kept["mixed-anthropic/text-only"]; !ok || listed.NotAdded {
+		t.Fatalf("mixed-anthropic/text-only = %+v (present %v), want listed as added", listed, ok)
 	}
 	open := modelsByRef(t, mixedVendorConfig)
 	for ref, m := range open {
