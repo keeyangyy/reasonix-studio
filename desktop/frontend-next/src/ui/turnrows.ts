@@ -92,7 +92,7 @@ export function transcriptRows(all: Item[], opts: TranscriptRowsOptions = {}): S
       if (work.length > 0) into.activity = [...work, ...(into.activity ?? [])];
       turn.splice(i, 1);
     }
-    const turnLive = Boolean(opts.running) && end >= items.length;
+    const turnLive = Boolean(opts.running) && !items.slice(end).some((item) => item.t === "user" && !item.steer);
     const grouped = groupSteps(turn, turnLive);
     rows.push(...(opts.foldWork && !turnLive ? foldTurn(grouped) : grouped));
     at = end;

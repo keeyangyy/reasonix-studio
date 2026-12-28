@@ -106,6 +106,14 @@ describe("intermediate steps gathered into one block", () => {
     expect("steps" in block && block.turnLive).toBe(false);
   });
 
+  it("keeps a block live for the running turn when a steer enters it", () => {
+    const steer: Item = { t: "user", id: "st", text: "also", steer: true };
+    const items = [me("u", "go"), thought("a", "one"), ran("t1"), steer, thought("b", "two"), ran("t2")];
+    const blocks = transcriptRows(items, { running: true }).filter((r) => "steps" in r);
+    expect(blocks.length).toBe(2);
+    expect(blocks.every((b) => "steps" in b && b.turnLive)).toBe(true);
+  });
+
   it("says what a block did: calls, failures and thoughts", () => {
     const failed: Item = { t: "tool", id: "bad", tool: { id: "bad", name: "bash", err: "exit 1" } as never, running: false, children: [] };
     const rows = transcriptRows([me("u", "go"), thought("a", "one"), ran("t1"), failed, thought("b", "two")]);

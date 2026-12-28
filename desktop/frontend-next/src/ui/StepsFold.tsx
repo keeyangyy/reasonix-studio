@@ -42,7 +42,7 @@ export function StepsFold({ open, onOpen, calls, failures, thoughts, now, childr
     <details className="activity-group steps-fold" data-failed={failures ? "" : undefined} open={open} onToggle={(e) => {
       if (!picked.current) return;
       picked.current = false;
-      if (e.currentTarget.open !== open) onOpen(e.currentTarget.open);
+      onOpen(e.currentTarget.open);
     }}>
       <summary onClick={() => { picked.current = true; }}>
         <StudioIcon name={failures ? "warning" : "check"} className="activity-status-icon" />

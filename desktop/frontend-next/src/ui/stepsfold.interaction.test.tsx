@@ -85,6 +85,23 @@ describe("intermediate steps under one block", () => {
     expect(blocks()[0].open).toBe(false);
   });
 
+  it("keeps a manual close even when the closed state matches the mode", () => {
+    setFoldModes({ midsteps: "folded" });
+    const { rerender } = render(view(turn));
+    expect(blocks()[0].open).toBe(false);
+    const group = blocks()[0];
+    // A programmatic expansion (find-in-page / landing) is not the reader's choice.
+    group.open = true;
+    fireEvent(group, new Event("toggle"));
+    // The reader then closes it by clicking the summary.
+    fireEvent.click(group.querySelector("summary")!);
+    group.open = false;
+    fireEvent(group, new Event("toggle"));
+    setFoldModes({ midsteps: "open" });
+    rerender(view(turn));
+    expect(blocks()[0].open).toBe(false);
+  });
+
   it("marks what failed on the block line", () => {
     setFoldModes({ midsteps: "folded" });
     render(view([{ t: "user", id: "u1", text: "fix it" }, thought("a", "try"), ran("bad", "exit 1")]));
