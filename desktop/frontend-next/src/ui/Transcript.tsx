@@ -33,7 +33,7 @@ import { NewAnswerLine, useNewAnswerAnchor } from "./NewAnswerLine";
 import { WorkLanes } from "./cards/SubagentGroup";
 import { drawn, eachCall, foldStats, repeatedSpeakers, sameMembers, transcriptRows, type Shown } from "./turnrows";
 import { BroughtResults } from "./BroughtResults";
-import { WorkFold } from "./WorkFold";
+import { StepsBlock, WorkFold } from "./WorkFold";
 import { opensTurn, useBlocks, useBlockKeys } from "./blocks";
 import { useHistoryAnchor, useOlderPageIntent } from "./useHistoryAnchor";
 import { HistoryPageControl } from "./HistoryPageControl";
@@ -559,7 +559,7 @@ const Block = memo(function Block({
 
   // Tool traffic is evidence for the answer, not a stack of equally important
   // messages; transcriptRows folds it and keeps each sentence above its own.
-  const rows = transcriptRows(items, foldWork ? { running: tail } : undefined);
+  const rows = transcriptRows(items, { running: tail, foldWork });
   const newAnswerAt = useNewAnswerAnchor();
   const deliveries = useMemo(() => deliveriesByReply(items), [items]);
   const delivery = (id: string) => deliveries.has(id) ? <DeliveryCard files={deliveries.get(id)!} reply={rowProps.reply} /> : null;
@@ -576,6 +576,7 @@ const Block = memo(function Block({
         </WorkFold>
       );
     }
+    if ("steps" in row) return <StepsBlock key={`steps:${row.id}`} row={row} opened={opened} onOpened={setOpened} draw={drawRows} />;
     return "item" in row ? (
       <Fragment key={row.item.id}>
         {row.item.id === newAnswerAt && <NewAnswerLine />}

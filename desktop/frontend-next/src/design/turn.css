@@ -96,6 +96,7 @@
 .activity-group[open] > summary .activity-fold-icon { transform: none; }
 .activity-group .activity-title { font-weight: var(--w-reg); }
 .activity-group:not([open], [data-failed]) .activity-title { display: none; }
+.steps-fold:not([open], [data-failed]) .activity-title { display: inline; }
 .activity-now {
   display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; white-space: nowrap; font-weight: var(--w-reg); color: transparent;
   background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 40%, var(--text) 50%, var(--muted) 60%, var(--muted) 100%) 150% 0 / 250% 100%;

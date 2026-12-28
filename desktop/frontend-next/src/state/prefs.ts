@@ -277,11 +277,12 @@ export function setLiveGraceMinutes(minutes: number): void {
 }
 
 // Expansion defaults apply until the reader opens or closes a block.
-export type Fold = "thinking" | "activity" | "steps" | "output" | "compaction";
-export type FoldMode = "folded" | "live" | "failed" | "changed" | "open";
+export type Fold = "midsteps" | "thinking" | "activity" | "steps" | "output" | "compaction";
+export type FoldMode = "folded" | "live" | "turn" | "failed" | "changed" | "open";
 export type FoldModes = Readonly<Record<Fold, FoldMode>>;
 
 export const FOLD_CHOICES: Readonly<Record<Fold, readonly FoldMode[]>> = {
+  midsteps: ["open", "live", "turn", "folded"],
   thinking: ["folded", "live", "open"],
   activity: ["folded", "live", "changed", "open"],
   steps: ["folded", "failed", "changed", "open"],
@@ -290,6 +291,7 @@ export const FOLD_CHOICES: Readonly<Record<Fold, readonly FoldMode[]>> = {
 };
 
 export const FOLD_DEFAULTS: FoldModes = {
+  midsteps: "open",
   thinking: "folded",
   activity: "live",
   steps: "failed",

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { t } from "../i18n";
 import { StudioIcon } from "./StudioIcon";
+export { StepsBlock } from "./StepsFold";
 
 /** One turn's intermediate work under a single line. The body is always
  *  rendered, closed or not: find, copy and the graph's landing reach into it,

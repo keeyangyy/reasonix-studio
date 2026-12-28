@@ -45,7 +45,7 @@ export function Bump({ value, children }: { value: number; children: string }) {
   );
 }
 
-function Now({ tool, startedAt }: { tool: Tool; startedAt?: number }) {
+export function Now({ tool, startedAt }: { tool: Tool; startedAt?: number }) {
   const since = useRef(startedAt ?? Date.now()).current;
   const ms = useTicking(since);
   const verb = activityVerb(tool.resolvedName || tool.name);
