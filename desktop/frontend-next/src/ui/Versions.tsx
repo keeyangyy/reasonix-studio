@@ -8,6 +8,7 @@ import { HttpError } from "../port/http_error";
 import { LazyMarkdown } from "./LazyMarkdown";
 import { NOTES_LANGUAGE_NAMES, splitNotes } from "./notesLanguages";
 import { deltaSkippedCopy, failureCopy, releasePage } from "./versionFailure";
+import { isPrerelease, showsBetaTag } from "./versionbadge";
 
 // A shell that declared no install: a build run from source, not a failure.
 const NO_INSTALL = "studio.no_install";
@@ -380,11 +381,14 @@ export function Versions({ port }: { port: Port }) {
             data-action={v.hasNotes ? "versions.notes-close" : undefined}
             onKeyDown={v.hasNotes ? (e) => closeNotes(e, v.version) : undefined}
           >
-            <span className="nm">
+            <span
+              className="nm"
+              title={isPrerelease(v.version, v.channel) && !showsBetaTag(v.version, v.channel) ? t("about.beta_may_be_unstable") : undefined}
+            >
               {v.version}
               {/* The tag lives inside the name cell: as its own grid item it
                   would push the description and actions onto a new row. */}
-              {(v.channel === "beta" || v.version.includes("-")) && (
+              {showsBetaTag(v.version, v.channel) && (
                 <span className="pin" title={t("about.beta_may_be_unstable")}>{t("about.beta")}</span>
               )}
             </span>

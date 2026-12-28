@@ -3620,10 +3620,10 @@
   .vnow .cur { font: var(--w-semi) var(--fs-display)/1 var(--mono); letter-spacing: .01em; color: var(--text) }
 
   .vnow .lb { font: var(--w-reg) var(--fs-ui) var(--ui); color: var(--muted); animation: m-card var(--t-card) var(--ease-out) .07s both }
-  .vnow .pin {
-    font: var(--w-med) var(--fs-micro) var(--ui); letter-spacing: var(--track-cap); color: var(--ok-ink);
-    padding: 2px 6px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--ok);
-  }
+  .vnow .pin, .vrow .nm .pin { font: var(--w-med) var(--fs-micro) var(--ui); letter-spacing: var(--track-cap); border-radius: var(--r-pill) }
+  .vnow .pin { color: var(--ok-ink); padding: 2px 6px; box-shadow: inset 0 0 0 1px var(--ok) }
+  .vrow .nm .pin { display: inline-block; margin-left: 7px; padding: 1px 6px; vertical-align: 1px; text-transform: uppercase; color: var(--warn-ink) }
+  .vrow .nm .pin { background: color-mix(in srgb, var(--warn) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 55%, transparent) }
 
   .vers .find .acts { display: flex; gap: 8px; margin: 8px 0 0; align-items: center }
   .vlist {

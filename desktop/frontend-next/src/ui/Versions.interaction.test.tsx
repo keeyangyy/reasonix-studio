@@ -35,7 +35,7 @@ function portAt(progress: UpdateProgress, restart = vi.fn((_v: string, _force: b
 }
 
 describe("the version panel", () => {
-  it("marks a prerelease as beta and keeps it installable", async () => {
+  it("does not repeat beta on a version whose name already says it, and keeps it installable", async () => {
     const beta: VersionHub = {
       ...hub,
       latest: "2.63.0-beta.1",
@@ -46,8 +46,32 @@ describe("the version panel", () => {
     };
     const port = { ...portAt({ version: "", phase: "idle", received: 0, total: 0 }), versions: () => Promise.resolve(beta) };
     render(<Versions port={port} />);
+    const name = await screen.findByText("2.63.0-beta.1");
+    expect(name).toBeTruthy();
+    expect(screen.queryByText("beta")).toBeNull();
+    expect(name.getAttribute("title")).toBe("预发布版本，可能不稳定。");
+    expect(screen.getByRole("button", { name: "安装这个版本" })).toBeTruthy();
+  });
+
+  it("marks a prerelease the catalog calls beta when its name carries no word", async () => {
+    const beta: VersionHub = {
+      ...hub,
+      latest: "2.63.0-1",
+      versions: [
+        { version: "2.63.0-1", tag: "studio-v2.63.0-1", channel: "beta", publishedAt: "", hasNotes: false, current: false, older: false },
+        { version: "2.62.0", tag: "studio-v2.62.0", publishedAt: "", hasNotes: false, current: true, older: false },
+      ],
+    };
+    const port = { ...portAt({ version: "", phase: "idle", received: 0, total: 0 }), versions: () => Promise.resolve(beta) };
+    render(<Versions port={port} />);
     expect(await screen.findByText("beta")).toBeTruthy();
-    expect(screen.getByText("2.63.0-beta.1")).toBeTruthy();
+    expect(screen.getByText("2.63.0-1")).toBeTruthy();
+  });
+
+  it("shows no beta pill on released versions", async () => {
+    render(<Versions port={portAt({ version: "", phase: "idle", received: 0, total: 0 })} />);
+    expect(await screen.findByText("2.21.0")).toBeTruthy();
+    expect(screen.queryByText("beta")).toBeNull();
   });
 
   it("waits for the person before restarting into a downloaded release", async () => {
