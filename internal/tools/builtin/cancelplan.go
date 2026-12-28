@@ -127,15 +127,20 @@ var errNoActivePlan = fmt.Errorf("there is no unfinished plan to cancel: the tas
 // message and that no plan update came after it: the model may cancel only on
 // a new instruction, never on its own initiative inside a turn.
 func verifyCancelBasis(ctx context.Context, quote string) error {
+	if evidence.PlanUpdatedInTurn(ctx) {
+		return errPlanMovedAfterUser
+	}
 	reader, ok := tool.TranscriptReaderFrom(ctx)
 	if !ok {
 		return fmt.Errorf("cannot verify the user's latest message in this call; continue the plan or ask the user")
 	}
 	msgs := reader.Transcript()
 	userIdx := -1
+	userText := ""
 	for i, msg := range slices.Backward(msgs) {
-		if msg.Role == provider.RoleUser {
+		if msg.Role == provider.RoleUser && !msg.HostAuthored {
 			userIdx = i
+			userText = userMessageText(msg)
 			break
 		}
 	}
@@ -143,13 +148,15 @@ func verifyCancelBasis(ctx context.Context, quote string) error {
 		return fmt.Errorf("there is no user message to justify cancelling the plan; continue the plan or ask the user")
 	}
 	if lastPlanChangeIndex(msgs) > userIdx {
-		return fmt.Errorf("the task list changed after the user's latest message; ask the user before cancelling the plan")
+		return errPlanMovedAfterUser
 	}
-	if !strings.Contains(normalizeCancelText(userMessageText(msgs[userIdx])), quote) {
+	if !strings.Contains(normalizeCancelText(userText), quote) {
 		return fmt.Errorf("quote is not in the user's latest message; cite their exact words or continue the plan")
 	}
 	return nil
 }
+
+var errPlanMovedAfterUser = fmt.Errorf("the task list changed after the user's latest message; ask the user before cancelling the plan")
 
 // userMessageText is what the user actually typed: the raw input when the
 // message carries rendered context alongside it.
@@ -222,7 +229,7 @@ func replayCancelTodos(msgs []provider.Message) []evidence.TodoItem {
 func successfulTranscriptToolCalls(msgs []provider.Message) map[string]bool {
 	successful := map[string]bool{}
 	for _, msg := range msgs {
-		if msg.Role != provider.RoleTool || msg.ToolCallID == "" {
+		if msg.Role != provider.RoleTool || msg.ToolCallID == "" || msg.ToolFailure != nil {
 			continue
 		}
 		if !transcriptToolFailed(msg.Content) {

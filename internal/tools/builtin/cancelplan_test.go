@@ -134,3 +134,31 @@ func TestCancelPlanReplaysThePlanWhilePlanning(t *testing.T) {
 		t.Fatalf("a cancelled plan must not be cancellable again: %v", err)
 	}
 }
+
+func TestCancelPlanRefusesAPlanUpdatedInTheSameTurn(t *testing.T) {
+	ctx := evidence.WithPlanUpdatedInTurn(cancelContext(cancelActiveTodos, []provider.Message{{Role: provider.RoleUser, Content: "please stop the task now"}}))
+	if _, err := (cancelPlan{}).Execute(ctx, cancelArgs(t, "user_abort", "user asked to stop", "stop the task")); err == nil || !strings.Contains(err.Error(), "changed after the user's latest message") {
+		t.Fatalf("err = %v, want the same-turn plan update to block cancellation", err)
+	}
+}
+
+func TestCancelPlanIgnoresHostAuthoredUserMessages(t *testing.T) {
+	msgs := []provider.Message{
+		{Role: provider.RoleUser, Content: "please stop the task now"},
+		{Role: provider.RoleUser, Content: "tools are unavailable", HostAuthored: true},
+	}
+	if _, err := (cancelPlan{}).Execute(cancelContext(cancelActiveTodos, msgs), cancelArgs(t, "user_abort", "user asked to stop", "tools are unavailable")); err == nil || !strings.Contains(err.Error(), "quote is not in the user's latest message") {
+		t.Fatalf("err = %v, a host-authored instruction must not authorize cancellation", err)
+	}
+}
+
+func TestCancelPlanIgnoresSkippedPlanUpdates(t *testing.T) {
+	msgs := []provider.Message{
+		{Role: provider.RoleUser, Content: "please stop the task now"},
+		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "t1", Name: "todo_write", Arguments: `{"todos":[{"content":"x","status":"in_progress"}]}`}}},
+		{Role: provider.RoleTool, ToolCallID: "t1", Name: "todo_write", Content: "cancelled: context cancelled before execution", ToolFailure: &provider.ToolFailure{Blocked: true}},
+	}
+	if _, err := (cancelPlan{}).Execute(cancelContext(cancelActiveTodos, msgs), cancelArgs(t, "user_abort", "user asked to stop", "stop the task")); err != nil {
+		t.Fatalf("a skipped todo_write must not block the cancellation: %v", err)
+	}
+}

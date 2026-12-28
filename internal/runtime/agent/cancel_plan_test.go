@@ -178,3 +178,72 @@ func TestPlanWrittenAfterCancellationIsStillReviewed(t *testing.T) {
 		t.Fatal("an initial plan without a cancellation must stay on the fast path")
 	}
 }
+
+func TestRebuildTodoStateRestoresAPendingCancellation(t *testing.T) {
+	cancelled := []provider.Message{
+		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "t1", Name: "todo_write", Arguments: `{"todos":[{"content":"a","status":"in_progress"}]}`}}},
+		{Role: provider.RoleTool, ToolCallID: "t1", Name: "todo_write", Content: "Todos updated"},
+		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "c1", Name: "cancel_plan", Arguments: `{"cause":"user_abort","reason":"stop","quote":"stop the task"}`}}},
+		{Role: provider.RoleTool, ToolCallID: "c1", Name: "cancel_plan", Content: "Plan cancelled (user_abort): stop"},
+	}
+	a := &Agent{}
+	a.rebuildTodoState(cancelled)
+	if len(a.CanonicalTodoState()) != 0 || !a.task.planCancelled {
+		t.Fatalf("resumed cancelled session: todos=%v planCancelled=%v, want empty and marked", a.CanonicalTodoState(), a.task.planCancelled)
+	}
+	replanned := append(append([]provider.Message(nil), cancelled...),
+		provider.Message{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "t2", Name: "todo_write", Arguments: `{"todos":[{"content":"New work","status":"in_progress"}]}`}}},
+		provider.Message{Role: provider.RoleTool, ToolCallID: "t2", Name: "todo_write", Content: "Todos updated"},
+	)
+	a.rebuildTodoState(replanned)
+	if a.task.planCancelled {
+		t.Fatal("a rebuilt plan after a cancellation left the cancellation marked")
+	}
+}
+
+func TestSkippedCancelPlanDoesNotClearTheRebuiltList(t *testing.T) {
+	msgs := []provider.Message{
+		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "t1", Name: "todo_write", Arguments: `{"todos":[{"content":"a","status":"in_progress"}]}`}}},
+		{Role: provider.RoleTool, ToolCallID: "t1", Name: "todo_write", Content: "Todos updated"},
+		{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: "c1", Name: "cancel_plan", Arguments: `{"cause":"user_abort","reason":"stop","quote":"stop the task"}`}}},
+		{Role: provider.RoleTool, ToolCallID: "c1", Name: "cancel_plan", Content: "cancelled: context cancelled before execution", ToolFailure: &provider.ToolFailure{Blocked: true}},
+	}
+	a := &Agent{}
+	a.rebuildTodoState(msgs)
+	if got := a.CanonicalTodoState(); len(got) != 1 {
+		t.Fatalf("a skipped cancel_plan cleared the list on reload: %+v", got)
+	}
+}
+
+func TestCancellationSurvivesAnUnscopedRunReset(t *testing.T) {
+	a := &Agent{task: newTaskRuntime(TaskBudget{})}
+	a.task.planCancelled = true
+	a.task.restartLedger()
+	if !a.task.planCancelled {
+		t.Fatal("an unscoped Run reset dropped the pending cancellation review")
+	}
+}
+
+func TestTodoWriteThenCancelInTheSameTurnIsRefused(t *testing.T) {
+	a := newCancelPlanAgent(t, event.Discard)
+	first := a.executeOne(context.Background(), &a.turn, provider.ToolCall{
+		ID: "plan-2", Name: "todo_write",
+		Arguments: `{"todos":[{"content":"Implement parser","status":"in_progress","step_id":"plan_step_01"},{"content":"Run tests","status":"pending","step_id":"plan_step_02"},{"content":"Extra work","status":"pending"}]}`,
+	})
+	if first.errMsg != "" {
+		t.Fatalf("todo_write was refused: %+v", first)
+	}
+	if !a.turn.planUpdated {
+		t.Fatal("a successful todo_write did not mark the turn's plan as updated")
+	}
+	out := a.executeOne(context.Background(), &a.turn, provider.ToolCall{
+		ID: "stop-1", Name: "cancel_plan",
+		Arguments: `{"cause":"user_abort","reason":"User asked to stop","quote":"stop the task"}`,
+	})
+	if out.errMsg == "" || !strings.Contains(out.output, "changed after the user's latest message") {
+		t.Fatalf("a cancellation after this turn's todo_write was accepted: %+v", out)
+	}
+	if got := a.CanonicalTodoState(); len(got) != 3 || got[2].Content != "Extra work" {
+		t.Fatalf("canonical todo state = %+v, want the updated plan kept", got)
+	}
+}

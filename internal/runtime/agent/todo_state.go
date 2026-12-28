@@ -134,6 +134,7 @@ func (a *Agent) rebuildTodoState(msgs []provider.Message) {
 	successful := successfulToolCallIDs(msgs)
 	var todos []evidence.TodoItem
 	baseIdx := -1
+	cancelled := false
 	for i, msg := range msgs {
 		for _, tc := range msg.ToolCalls {
 			if !successful[tc.ID] {
@@ -143,6 +144,7 @@ func (a *Agent) rebuildTodoState(msgs []provider.Message) {
 				// A cancelled plan is gone; the next todo_write starts clean.
 				todos = nil
 				baseIdx = i
+				cancelled = true
 				continue
 			}
 			if tc.Name != "todo_write" {
@@ -153,8 +155,10 @@ func (a *Agent) rebuildTodoState(msgs []provider.Message) {
 			// latest base so history reloads do not resurrect an older non-empty list.
 			todos = evidence.NormalizeSerialTodos(rec.Todos)
 			baseIdx = i
+			cancelled = false
 		}
 	}
+	a.task.planCancelled = cancelled
 	if baseIdx < 0 {
 		a.setTodoState(nil)
 		return
@@ -176,7 +180,7 @@ func (a *Agent) rebuildTodoState(msgs []provider.Message) {
 func successfulToolCallIDs(msgs []provider.Message) map[string]bool {
 	successful := map[string]bool{}
 	for _, msg := range msgs {
-		if msg.Role != provider.RoleTool || msg.ToolCallID == "" {
+		if msg.Role != provider.RoleTool || msg.ToolCallID == "" || msg.ToolFailure != nil {
 			continue
 		}
 		if !toolResultFailed(msg.Content) {

@@ -84,6 +84,7 @@ func (t *taskRuntime) restartLedger() {
 		scopeID:       t.scopeID,
 		checkpoint:    t.checkpoint,
 		ledger:        t.ledger,
+		planCancelled: t.planCancelled,
 		origins:       &originLedger{},
 		outcome:       evidence.NewOutcomeTracker(),
 		budget:        runBudget{limit: t.budget.limit},

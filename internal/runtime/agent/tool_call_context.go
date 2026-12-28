@@ -39,6 +39,9 @@ func (a *Agent) toolCallContext(ctx context.Context, plan *toolCallPlan) context
 	if !a.PlanningPhase() {
 		cctx = a.withContractState(cctx)
 	}
+	if a.turn.planUpdated {
+		cctx = evidence.WithPlanUpdatedInTurn(cctx)
+	}
 	if plan.planReplacementAuthorized {
 		cctx = tool.WithPlanReplacementAuthorization(cctx)
 	}

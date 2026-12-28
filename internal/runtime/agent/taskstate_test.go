@@ -18,6 +18,9 @@ var taskCarryOver = map[string]bool{
 	"scopeID":    true,
 	"checkpoint": true,
 	"ledger":     true, // identity, not contents: executeOne hands the pointer to every tool context
+	// A cancelled plan stays pending across a new task's ledger reset: the next
+	// todo_write still needs the reviewer even after an unscoped Run starts.
+	"planCancelled": true,
 }
 
 func TestTaskRuntimeRestartCarriesScopeAndResetsAccounting(t *testing.T) {
@@ -68,8 +71,6 @@ var taskRestarted = map[string]bool{
 	"baselineCriteria": true,
 	// Revisions count one plan's history. A new task plans again from nothing.
 	"todoRevs": true,
-	// A cancellation belonged to the plan whose list it cleared.
-	"planCancelled": true,
 	// What the walk could not finish before this task is not what it cannot
 	// finish during it: an install is what puts a tree over the limit and a
 	// clean is what takes it back under, and both happen inside one task.
