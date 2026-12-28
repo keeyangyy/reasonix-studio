@@ -566,6 +566,8 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   // Dot entries are left out unless hidden is set; VCS stores never appear.
   workspaceFiles(path?: string, query?: string, hidden?: boolean): Promise<WorkspaceFiles>;
   workspaceFile(path: string, root?: string): Promise<WorkspaceFile>;
+  /** Reads a text document outside the workspace read-only (local desktop window only). */
+  workspaceExternalFile?(path: string): Promise<WorkspaceFile>;
   saveWorkspaceFile(file: WorkspaceFile): Promise<WorkspaceFile>;
   // Where an image in the workspace is served, for a rendered document to show.
   /** root names a folder the user granted this workspace; absent means the workspace itself. */

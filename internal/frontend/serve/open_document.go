@@ -46,20 +46,44 @@ func (s *Server) openDocument(w http.ResponseWriter, r *http.Request) {
 		refuse(w, http.StatusBadRequest, "request.bad_body", "path is required", nil)
 		return
 	}
+	raw := strings.TrimSpace(req.Path)
 	workspace := s.ctl().WorkspaceRoot()
-	candidate := req.Path
-	if !filepath.IsAbs(candidate) {
-		candidate = filepath.Join(workspace, candidate)
-	}
 	roots := []string{workspace}
 	if extra, err := s.ctl().ReadableExtraRoots(); err == nil {
 		roots = append(roots, extra...)
 	}
-	named, ok := lexicallyWithin(roots, filepath.Clean(candidate))
-	if !ok {
-		refuse(w, http.StatusForbidden, codeDocumentOutsideRoots, "the file is outside the workspace and its granted folders", nil)
+	candidate := raw
+	if !filepath.IsAbs(candidate) {
+		candidate = filepath.Join(workspace, candidate)
+	}
+	if named, ok := lexicallyWithin(roots, filepath.Clean(candidate)); ok && (!strings.HasPrefix(raw, "~") || pathExists(named)) {
+		s.openRootDocument(w, named, roots)
 		return
 	}
+	if strings.HasPrefix(raw, "~") || filepath.IsAbs(raw) {
+		expanded := expandUserHome(raw)
+		if filepath.IsAbs(expanded) {
+			real, err := filepath.EvalSymlinks(filepath.Clean(expanded))
+			if errors.Is(err, fs.ErrNotExist) {
+				refuse(w, http.StatusNotFound, codeDocumentMissing, "the file does not exist", nil)
+				return
+			}
+			if err != nil {
+				refuse(w, http.StatusForbidden, codeDocumentOutsideRoots, "the file resolves outside the workspace and its granted folders", nil)
+				return
+			}
+			if !withinAny(roots, real) && sensitiveDocumentPath(real) {
+				refuse(w, http.StatusForbidden, codeDocumentOutsideRoots, "the file resolves outside the workspace and its granted folders", nil)
+				return
+			}
+			s.openResolvedDocument(w, real)
+			return
+		}
+	}
+	refuse(w, http.StatusForbidden, codeDocumentOutsideRoots, "the file is outside the workspace and its granted folders", nil)
+}
+
+func (s *Server) openRootDocument(w http.ResponseWriter, named string, roots []string) {
 	real, err := filepath.EvalSymlinks(named)
 	if errors.Is(err, fs.ErrNotExist) {
 		refuse(w, http.StatusNotFound, codeDocumentMissing, "the file does not exist", nil)
@@ -69,6 +93,10 @@ func (s *Server) openDocument(w http.ResponseWriter, r *http.Request) {
 		refuse(w, http.StatusForbidden, codeDocumentOutsideRoots, "the file resolves outside the workspace and its granted folders", nil)
 		return
 	}
+	s.openResolvedDocument(w, real)
+}
+
+func (s *Server) openResolvedDocument(w http.ResponseWriter, real string) {
 	if info, err := os.Stat(real); err != nil {
 		refuse(w, http.StatusNotFound, codeDocumentMissing, "the file does not exist", nil)
 		return
@@ -86,6 +114,11 @@ func (s *Server) openDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]any{"path": real})
+}
+
+func pathExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 // lexicallyWithin is the string-only first gate, run before any file is

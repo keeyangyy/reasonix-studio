@@ -3,6 +3,7 @@ import type { AgentPort } from "../port/port";
 import { host } from "../port/host";
 import type { LocalRefs } from "./Markdown";
 import { GRANTED, conversationFile, isLocalPathShape } from "./filelinks";
+import { externalFileLink, externalKeyFromHref } from "./externalfiles";
 import { GRANTED_FILE, grantedFileKey, grantedFilePath } from "./grantedfiles";
 import { WorkbenchFileMenu, absoluteWorkspacePath, type FileMenu } from "./WorkbenchFileMenu";
 
@@ -63,7 +64,7 @@ export function useConversationFiles(port: AgentPort, root: string, remote: bool
       return held ? image(held) : null;
     }
     // A path in text may become a link when it is in the workspace or in a granted folder.
-    const linkable = (href: string) => path(href) ?? (isLocalPathShape(href) ? grantedFileKey(granted, href) : null);
+    const linkable = (href: string) => path(href) ?? (isLocalPathShape(href) ? grantedFileKey(granted, href) : null) ?? externalFileLink(href);
     return {
       file: (ref) => () => ask(ref.root ? grantedFilePath(ref.root, ref.path) : ref.path),
       path,
@@ -75,7 +76,9 @@ export function useConversationFiles(port: AgentPort, root: string, remote: bool
         const held = href.startsWith(`${GRANTED_FILE}/`) || href.includes(`/${GRANTED_FILE}/`)
           ? decodeURIComponent(href.slice(href.indexOf(GRANTED_FILE)))
           : isLocalPathShape(href) ? grantedFileKey(granted, href) : null;
-        return held ? () => ask(held) : null;
+        if (held) return () => ask(held);
+        const external = externalKeyFromHref(href) ?? externalFileLink(href);
+        return external ? () => ask(external) : null;
       },
       image,
       granted: grantedMark,

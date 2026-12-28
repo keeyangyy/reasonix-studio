@@ -5,6 +5,7 @@ import { locate } from "../state/gittree";
 import { WORKSPACE_FILE_MISSING, reason } from "../i18n/kernel";
 import { HttpError } from "../port/port";
 import { parseGrantedFile } from "./grantedfiles";
+import { parseExternalFile } from "./externalfiles";
 import { t } from "../i18n";
 
 type Entry = {
@@ -52,9 +53,15 @@ export function useWorkbenchFiles({ port, workspaceRoot, repos = [], path, openP
       if (changed) notify();
       try {
         const granted = parseGrantedFile(path);
+        const external = parseExternalFile(path);
+        const reading = external
+          ? (port.workspaceExternalFile
+            ? port.workspaceExternalFile(external.path)
+            : Promise.reject(new Error("external documents are not available in this window")))
+          : granted ? port.workspaceFile(granted.rel, granted.root) : port.workspaceFile(path);
         const [file, patch] = await Promise.all([
-          granted ? port.workspaceFile(granted.rel, granted.root) : port.workspaceFile(path),
-          quiet || granted ? Promise.resolve(null) : diffOf(port, repoList.current, path),
+          reading,
+          quiet || granted || external ? Promise.resolve(null) : diffOf(port, repoList.current, path),
         ]);
         if (!valid() || dirty(entry)) return;
         changed ||= entry.file?.content !== file.content || entry.file?.revision !== file.revision || !!entry.error;

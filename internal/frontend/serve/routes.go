@@ -109,6 +109,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /todos", s.todos)
 	mux.HandleFunc("GET /workspace/files", s.workspaceFiles)
 	mux.HandleFunc("GET /workspace/file", s.workspaceFileRead)
+	mux.HandleFunc("GET /workspace/external-file", s.workspaceExternalFile)
 	s.workspacePreviewRoutes(mux)
 	mux.HandleFunc("GET /workspace/image", s.workspaceImage)
 	mux.HandleFunc("PUT /workspace/file", s.workspaceFileWrite)

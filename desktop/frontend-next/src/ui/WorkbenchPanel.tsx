@@ -31,6 +31,7 @@ import type { LocalRefs } from "./Markdown";
 import { useGlance } from "./glance";
 import { useWorkbenchFiles } from "./useWorkbenchFiles";
 import { documentRefs, parseGrantedFile } from "./grantedfiles";
+import { parseExternalFile } from "./externalfiles";
 import { keyOf, labelOf, type Surface } from "./workbench_tabs";
 import { useTabNames } from "./useTabNames";
 import { useTabClose } from "./useTabClose";
@@ -339,10 +340,12 @@ export function WorkbenchPanel({
     onQuote: onQuoteSelection, onError: setFailed,
   });
   const grantedFile = parseGrantedFile(filePath);
-  const readable = /\.(md|markdown|mdx)$/i.test(grantedFile?.rel ?? filePath);
-  const hasDocument = documentView(grantedFile?.rel ?? filePath);
-  const source = sourceView(grantedFile?.rel ?? filePath);
-  const previewable = !!filePath && !grantedFile && preview.can(filePath);
+  const externalFile = parseExternalFile(filePath);
+  const shownPath = grantedFile ? grantedFile.rel : externalFile ? externalFile.path : filePath;
+  const readable = /\.(md|markdown|mdx)$/i.test(shownPath);
+  const hasDocument = documentView(shownPath);
+  const source = sourceView(shownPath);
+  const previewable = !!filePath && !grantedFile && !externalFile && preview.can(filePath);
   useEffect(() => {
     setMode((m) => {
       return m === "diff" && source ? m : hasDocument ? "document" : readable ? "read" : "file";
@@ -644,18 +647,18 @@ export function WorkbenchPanel({
           {active?.kind === "file" && (
             <>
               <WorkbenchFileBar
-                path={grantedFile ? `${grantedFile.root.replace(/[\\/]+$/, "")}/${grantedFile.rel}` : active.path}
+                path={grantedFile ? `${grantedFile.root.replace(/[\\/]+$/, "")}/${grantedFile.rel}` : externalFile ? externalFile.path : active.path}
                 mode={mode}
                 onMode={setMode}
                 readable={readable}
                 previewable={previewable}
                 document={hasDocument}
                 source={source}
-                canSave={!busy && !file?.readOnly && file?.path === (grantedFile?.rel ?? active.path) && draft !== file.content}
+                canSave={!busy && !file?.readOnly && file?.path === (grantedFile?.rel ?? externalFile?.path ?? active.path) && draft !== file.content}
                 readOnlyIn={grantedFile?.root ?? file?.root}
                 onSave={() => void save()}
                 openWith={hub && !remote ? <OpenWithMenu hub={hub} root={workspaceRoot} platform={platform} onError={(e) => setFailed(reason(e))} /> : undefined}
-                onMore={grantedFile ? undefined : (anchor) => {
+                onMore={grantedFile || externalFile ? undefined : (anchor) => {
                   const r = anchor.getBoundingClientRect();
                   setMenu({ path: active.path, folder: false, scope, id: ++menuId.current, anchor, x: r.right - 220, y: r.bottom + 4, fromBar: true });
                 }}
@@ -673,8 +676,8 @@ export function WorkbenchPanel({
                   <DocumentPreview key={filePath} port={port} path={filePath} shown={shown && !launcher}
                     view={documentState(documentStates, filePath)}
                     refresh={JSON.stringify([changeKey, glance, running, wrote])}
-                    onOpenExternal={!remote && port.opensFiles() && /\.(pdf|html?|svg|docx?|xlsx?|pptx?)$/i.test(filePath) ? () => {
-                      const path = grantedFile ? `${grantedFile.root}/${grantedFile.rel}` : filePath;
+                    onOpenExternal={!remote && port.opensFiles() && /\.(pdf|html?|svg|docx?|xlsx?|pptx?)$/i.test(shownPath) ? () => {
+                      const path = grantedFile ? `${grantedFile.root}/${grantedFile.rel}` : externalFile ? externalFile.path : filePath;
                       void port.openDocument(path).catch((e) => setFailed(reason(e)));
                     } : undefined} onSettings={onSettings} />
                   {failed && <div className="workbench-error" role="alert">{failed}</div>}
@@ -691,20 +694,20 @@ export function WorkbenchPanel({
                 <div className="workbench-diff" tabIndex={0}>
                   <UnifiedDiff diff={diff} label={active.path} target={active.path} onLine={() => setMode("file")} />
                 </div>
-              ) : mode === "read" && file && file.path === (grantedFile?.rel ?? active.path) ? (
+              ) : mode === "read" && file && file.path === (grantedFile?.rel ?? externalFile?.path ?? active.path) ? (
                 <div className="workbench-read" tabIndex={0}>
                   <LazyMarkdown text={draft} local={docRefs} />
                 </div>
-              ) : file && file.path === (grantedFile?.rel ?? active.path) ? (
+              ) : file && file.path === (grantedFile?.rel ?? externalFile?.path ?? active.path) ? (
                 <Suspense fallback={<div className="workbench-empty">{t("common.loading")}</div>}>
                   <CodeEditor
                     key={active.path}
-                    path={grantedFile?.rel ?? active.path}
+                    path={grantedFile?.rel ?? externalFile?.path ?? active.path}
                     value={draft}
                     dark={scheme === "dark"}
                     onChange={setDraft}
                     onSave={() => void save()}
-                    readOnly={!!grantedFile || !!file.readOnly}
+                    readOnly={!!grantedFile || !!externalFile || !!file.readOnly}
                     onTextContextMenu={textMenu.offer}
                     onLine={(n) => setCursor([active.path, n])}
                     onQuote={onQuoteSelection ? (text) => onQuoteSelection(text, active.path) : undefined}
