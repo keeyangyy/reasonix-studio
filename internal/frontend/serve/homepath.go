@@ -21,7 +21,8 @@ func expandUserHome(raw string) string {
 	if path == "~" {
 		return home
 	}
-	return filepath.Join(home, path[2:])
+	rest := strings.ReplaceAll(path[2:], `\`, string(filepath.Separator))
+	return filepath.Join(home, rest)
 }
 
 // pathWithin reports whether target is root itself or below it, lexically.
