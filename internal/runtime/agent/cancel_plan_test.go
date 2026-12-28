@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -18,12 +19,7 @@ type cancelEventSink struct{ events []event.Event }
 func (s *cancelEventSink) Emit(e event.Event) { s.events = append(s.events, e) }
 
 func (s *cancelEventSink) saw(pred func(event.Event) bool) bool {
-	for _, e := range s.events {
-		if pred(e) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(s.events, pred)
 }
 
 func newCancelPlanAgent(t *testing.T, sink event.Sink) *Agent {

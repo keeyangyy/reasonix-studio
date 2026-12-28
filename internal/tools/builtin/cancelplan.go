@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -132,8 +133,8 @@ func verifyCancelBasis(ctx context.Context, quote string) error {
 	}
 	msgs := reader.Transcript()
 	userIdx := -1
-	for i := len(msgs) - 1; i >= 0; i-- {
-		if msgs[i].Role == provider.RoleUser {
+	for i, msg := range slices.Backward(msgs) {
+		if msg.Role == provider.RoleUser {
 			userIdx = i
 			break
 		}
