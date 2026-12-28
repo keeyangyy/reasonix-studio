@@ -69,7 +69,7 @@ func TestAFoldIsSummarizedAndPointsAtItsFile(t *testing.T) {
 	if !strings.Contains(summary, "a summarizer was asked") {
 		t.Fatalf("the compaction text dropped the generated summary:\n%s", summary)
 	}
-	if !strings.Contains(summary, "archived verbatim: the record is complete.") || !strings.Contains(summary, "read_file") {
+	if !strings.Contains(summary, "archived verbatim; the digest stays in context and is not repeated in the archive") || !strings.Contains(summary, "read_file") {
 		t.Fatalf("the pointer does not tell the model to read the archive:\n%s", summary)
 	}
 	if !strings.Contains(summary, "the API contract") {
@@ -161,5 +161,81 @@ func TestAFoldRetainsNothingButThePointer(t *testing.T) {
 		if !strings.Contains(string(body), word) {
 			t.Fatalf("the archive lost %q", word)
 		}
+	}
+}
+
+// A later fold carries the previous digest in its projection; that digest must
+// not be repeated in the new archive file (its originals are already there or
+// in the older archive), and the earlier archive stays untouched.
+func TestSecondArchiveOmitsThePreviousSummary(t *testing.T) {
+	sess := foldableSessionOverForce(40)
+	for i := range sess.Messages {
+		if sess.Messages[i].Role == provider.RoleAssistant && sess.Messages[i].Content != "" {
+			sess.Messages[i].Content = "original marker alpha " + strings.Repeat("word ", 400)
+		}
+	}
+	a, _, dir := archiveAgent(t, sess, event.Discard)
+	if verdict, err := a.CompactNow(context.Background(), CompactRequest{}); err != nil || !verdict.Compacted() {
+		t.Fatalf("first CompactNow = %+v, %v; want a fold", verdict, err)
+	}
+	first, _ := filepath.Glob(filepath.Join(dir, "session.outputs", "fold-*.md"))
+	if len(first) != 1 {
+		t.Fatalf("first archive files = %v, want one", first)
+	}
+	firstBody, err := os.ReadFile(first[0])
+	if err != nil {
+		t.Fatalf("read first archive: %v", err)
+	}
+	for range 3 {
+		a.sess.conversation.Add(provider.Message{Role: provider.RoleAssistant, Content: "original marker beta " + strings.Repeat("word ", 120)})
+		a.sess.conversation.Add(provider.Message{Role: provider.RoleUser, Content: "continue"})
+	}
+	if verdict, err := a.CompactNow(context.Background(), CompactRequest{}); err != nil || !verdict.Compacted() {
+		t.Fatalf("second CompactNow = %+v, %v; want a fold", verdict, err)
+	}
+	all, _ := filepath.Glob(filepath.Join(dir, "session.outputs", "fold-*.md"))
+	if len(all) != 2 {
+		t.Fatalf("archive files = %v, want two", all)
+	}
+	second := ""
+	for _, f := range all {
+		if f != first[0] {
+			second = f
+		}
+	}
+	secondBody, err := os.ReadFile(second)
+	if err != nil {
+		t.Fatalf("read second archive: %v", err)
+	}
+	if strings.Contains(string(secondBody), "<compaction-summary>") {
+		t.Fatalf("the second archive repeats a compaction summary:\n%s", secondBody)
+	}
+	if !strings.Contains(string(secondBody), "original marker beta") {
+		t.Fatalf("the second archive lost its original messages")
+	}
+	again, err := os.ReadFile(first[0])
+	if err != nil || string(again) != string(firstBody) {
+		t.Fatalf("the first archive changed after the second fold (%v)", err)
+	}
+}
+
+// A fold that contains only an earlier digest has no original messages to
+// archive: it must not write a summary back into an archive file.
+func TestArchiveOfOnlyAnEarlierSummaryWritesNoFile(t *testing.T) {
+	a, prov, _ := archiveAgent(t, foldableSessionOverForce(4), event.Discard)
+	fold := []provider.Message{formatSummaryMessage("old digest alpha")}
+	visible := a.window().modelVisibleMessages()
+	res, err := a.window().foldToArchive(context.Background(), fold, visible, "")
+	if err != nil {
+		t.Fatalf("foldToArchive: %v", err)
+	}
+	if len(prov.got) != 1 {
+		t.Fatalf("summary requests = %d, want exactly one", len(prov.got))
+	}
+	if archivedFolds(a) != 0 {
+		t.Fatalf("archive files = %d, want none for a summary-only fold", archivedFolds(a))
+	}
+	if res.Text == "" || strings.Contains(res.Text, "Archive:") || strings.Contains(res.Text, "<compaction-summary>") {
+		t.Fatalf("summary-only fold text should be the digest without a pointer: %q", res.Text)
 	}
 }
