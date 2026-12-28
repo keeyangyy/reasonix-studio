@@ -135,7 +135,20 @@ export function App({ hub }: { hub: HubPort }) {
   // false = closed, true = open at its last section, a string = open there.
   const [settings, setSettings] = useState<string | boolean>(false);
   const find = useFindAsk(settings, setSettings);
-  const [browser, setBrowser] = useState(false);
+  const [browsers, setBrowsers] = useState<Record<string, boolean>>({});
+  // One callback per pane, stable across renders so the pane's memo holds.
+  const browserSetters = useRef(new Map<string, (on: boolean) => void>());
+  const setBrowserFor = useCallback((id: string, on: boolean) => {
+    setBrowsers((all) => (Boolean(all[id]) === on ? all : { ...all, [id]: on }));
+  }, []);
+  const browserSetterFor = useCallback((id: string) => {
+    let setter = browserSetters.current.get(id);
+    if (!setter) {
+      setter = (on: boolean) => setBrowserFor(id, on);
+      browserSetters.current.set(id, setter);
+    }
+    return setter;
+  }, [setBrowserFor]);
   const [setup, setSetup] = useState<ProviderSetup | null | undefined>(undefined);
   // undefined until asked; false means the opening sequence is still owed.
   const [welcomed, setWelcomed] = useState<boolean | undefined>(undefined);
@@ -363,6 +376,12 @@ export function App({ hub }: { hub: HubPort }) {
   const closePanes = useCallback(
     async (ids: string[]) => {
       for (const id of ids) await hub.close(id);
+      setBrowsers((all) => {
+        if (!ids.some((id) => id in all)) return all;
+        const next = { ...all };
+        for (const id of ids) delete next[id];
+        return next;
+      });
       await reloadPanes();
     },
     [hub, reloadPanes],
@@ -389,7 +408,7 @@ export function App({ hub }: { hub: HubPort }) {
   const onRailW = useCallback((w: number) => { setRailW(w); keepWidth(RAIL, w); }, []);
   const onDockW = useCallback((w: number) => { setDockW(w); keepWidth(DOCK, w); }, []);
 
-  useLinkRouting(activePort, useCallback(() => setBrowser(true), []), fail);
+  useLinkRouting(activePort, useCallback(() => setBrowserFor(active, true), [active, setBrowserFor]), fail);
 
   // The window's shortcuts, named by the action each one performs — the same
   // identity the control on screen carries, because they are the same thing
@@ -409,11 +428,11 @@ export function App({ hub }: { hub: HubPort }) {
     ],
     [showPrefs, find.open, showView, openTerminal, zoomKeys],
   );
-  const closeBrowser = useCallback(() => setBrowser(false), []);
+  const closeBrowser = useCallback(() => setBrowserFor(active, false), [active, setBrowserFor]);
   const stopTurn = useCallback(() => activePort?.cancel(), [activePort]);
   const escMode = useEscStop();
   const [stopArmed, setStopArmed] = useState(false);
-  useWindowKeys(shortcuts, { browser, settings: !!settings, running, confirm: escMode === "confirm", closeBrowser, stop: stopTurn, onArm: setStopArmed });
+  useWindowKeys(shortcuts, { browser: Boolean(browsers[active]), settings: !!settings, running, confirm: escMode === "confirm", closeBrowser, stop: stopTurn, onArm: setStopArmed });
 
   // A setting changed in the pane is a fact about the session behind it, and
   // the pane is what holds that fact. Without a nudge it keeps polling only
@@ -536,7 +555,7 @@ export function App({ hub }: { hub: HubPort }) {
       data-run={report.run}
       data-rail={rail ? "on" : "off"}
       data-nav={navRail.shown ? "on" : "off"}
-      data-browser={browser ? "on" : "off"}
+      data-browser={browsers[active] ? "on" : "off"}
       data-plan={report.status?.plan ? "on" : "off"}
       data-apv={report.status?.toolApprovalMode ?? "ask"}
       data-prefs={settings ? "" : undefined}
@@ -689,8 +708,8 @@ export function App({ hub }: { hub: HubPort }) {
                   dockW={shownDockW}
                   dockMax={dockLimit}
                   onDockW={onDockW}
-                  manualBrowser={rt.id === active && browser}
-                  onManualBrowser={setBrowser}
+                  manualBrowser={Boolean(browsers[rt.id])}
+                  onManualBrowser={browserSetterFor(rt.id)}
                 />
               ) : null;
             })}
