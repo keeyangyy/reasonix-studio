@@ -22,6 +22,13 @@ export function useStartsOpen(kind: Fold, live = false, failed = false, changed 
   return startsOpen(useFoldModes()[kind], live, failed, changed);
 }
 
+/** Whether an intermediate-step block starts open under its own mode. `live` is
+ *  true while the step after it has not ended, `turnLive` while its turn is
+ *  still running. */
+export function startsOpenSteps(mode: FoldMode, live: boolean, turnLive: boolean): boolean {
+  return mode === "open" || (mode === "live" && live) || (mode === "turn" && turnLive);
+}
+
 const NONE: ReadonlySet<string> = new Set();
 
 /** Ids of the work items in the turn that is still running, which is what a

@@ -40,7 +40,7 @@ try {
       }
       window.__feed({ kind: "turn_done" });
     }, calls);
-    const group = page.locator("details.activity-group");
+    const group = page.locator("details.activity-group:not(.steps-fold)");
     await group.locator(":scope > summary").click();
     const card = (id) => page.locator(`[data-call="${id}"]`);
     for (const call of calls) await card(call.id).locator("summary.hl").click();

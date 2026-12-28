@@ -6,6 +6,7 @@ import { ApplyNote } from "./Group";
 import { Switch } from "./Switch";
 
 const PARTS: [Fold, string, string][] = [
+  ["midsteps", "chat.midsteps", "chat.midsteps_desc"],
   ["thinking", "chat.thinking_2", "chat.the_models_reasoning_before_it"],
   ["activity", "chat.activity", "chat.a_run_of_tool_calls"],
   ["steps", "chat.step_details", "chat.each_steps_arguments_output_and"],
@@ -16,19 +17,23 @@ const PARTS: [Fold, string, string][] = [
 const MODE: Record<FoldMode, string> = {
   folded: "common.collapse",
   live: "chat.open_while_running",
+  turn: "chat.open_this_turn",
   failed: "chat.open_on_failure",
   changed: "chat.open_on_file_change",
   open: "common.expand",
 };
 
+// The intermediate-step row says 折叠 for its folded mode, as the owner named it.
+const MIDSTEPS_MODE: Partial<Record<FoldMode, string>> = { folded: "chat.midsteps_folded" };
+
 // Long output is clipped rather than folded, so its two answers say so.
 const OUTPUT_MODE: Partial<Record<FoldMode, string>> = { folded: "chat.clipped", open: "look.full" };
 
 const PRESETS: [string, string, FoldModes][] = [
-  ["compact", "chat.compact", { thinking: "folded", activity: "folded", steps: "failed", output: "folded", compaction: "folded" }],
+  ["compact", "chat.compact", { midsteps: "folded", thinking: "folded", activity: "folded", steps: "failed", output: "folded", compaction: "folded" }],
   ["standard", "look.standard", FOLD_DEFAULTS],
-  ["changes", "chat.changes_only", { thinking: "folded", activity: "changed", steps: "changed", output: "folded", compaction: "folded" }],
-  ["full", "chat.detailed", { thinking: "open", activity: "open", steps: "open", output: "open", compaction: "open" }],
+  ["changes", "chat.changes_only", { midsteps: "folded", thinking: "folded", activity: "changed", steps: "changed", output: "folded", compaction: "folded" }],
+  ["full", "chat.detailed", { midsteps: "open", thinking: "open", activity: "open", steps: "open", output: "open", compaction: "open" }],
 ];
 
 const same = (a: FoldModes, b: FoldModes) => PARTS.every(([k]) => a[k] === b[k]);
@@ -73,7 +78,7 @@ export function Folding() {
                 {FOLD_CHOICES[kind].map((mode) => (
                   <button key={mode} role="radio" data-action="transcript.fold" data-value={`${kind}:${mode}`}
                     aria-checked={modes[kind] === mode} onClick={() => setFoldModes({ [kind]: mode })}>
-                    {t((kind === "output" && OUTPUT_MODE[mode]) || MODE[mode])}
+                    {t((kind === "output" && OUTPUT_MODE[mode]) || (kind === "midsteps" && MIDSTEPS_MODE[mode]) || MODE[mode])}
                   </button>
                 ))}
               </div>

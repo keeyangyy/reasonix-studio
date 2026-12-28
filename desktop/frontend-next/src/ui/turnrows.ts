@@ -4,8 +4,16 @@ import { chartOfTool } from "./chart/spec";
 import { isPlanGate } from "./planLive";
 
 export type Row = { item: Item; activity?: Item[] } | { activity: Item[] };
-export type FoldRow = { fold: Row[]; id: string };
-export type Shown = Row | FoldRow;
+export type StepsRow = { steps: Row[]; id: string; live: boolean; turnLive: boolean };
+export type FoldRow = { fold: Shown[]; id: string };
+export type Shown = Row | StepsRow | FoldRow;
+
+export interface TranscriptRowsOptions {
+  /** The last turn of these items is still running. */
+  running?: boolean;
+  /** Fold a settled turn's work under one line (the kernel's [ui] fold_turn_work). */
+  foldWork?: boolean;
+}
 
 /** drawn reports whether a sentence has anything to show. One that does not
  *  draws nothing, so it cannot host work either. */
@@ -55,7 +63,7 @@ export function sameMembers(a: ReadonlySet<string>, b: ReadonlySet<string>): boo
  *  message and everything done about it, consecutive tool steps fold into one
  *  disclosure, and each run of work sits under the sentence it followed — a turn
  *  that answers several times keeps each answer with its own work. */
-export function transcriptRows(all: Item[], foldWork?: { running: boolean }): Shown[] {
+export function transcriptRows(all: Item[], opts: TranscriptRowsOptions = {}): Shown[] {
   // A queued line has not happened yet, so it is the composer's to show and not
   // this list's. Leaving it here also split the running turn at the moment of
   // typing and handed its work to a line the model had not read.
@@ -84,10 +92,57 @@ export function transcriptRows(all: Item[], foldWork?: { running: boolean }): Sh
       if (work.length > 0) into.activity = [...work, ...(into.activity ?? [])];
       turn.splice(i, 1);
     }
-    rows.push(...(foldWork && !(foldWork.running && end >= items.length) ? foldTurn(turn) : turn));
+    const turnLive = Boolean(opts.running) && !items.slice(end).some((item) => item.t === "user" && !item.steer);
+    const grouped = groupSteps(turn, turnLive);
+    rows.push(...(opts.foldWork && !turnLive ? foldTurn(grouped) : grouped));
     at = end;
   }
   return rows;
+}
+
+/** A row that is only process — thinking with no visible text, or work with no
+ *  host sentence — and can join its neighbours into one intermediate-step block. */
+const isStepRow = (row: Row): boolean =>
+  "item" in row
+    ? row.item.t === "say" && row.item.text.trim() === "" && (Boolean(row.item.reasoning?.trim()) || (row.activity?.length ?? 0) > 0)
+    : "activity" in row;
+
+/** Whether a non-step item has finished what it was producing. */
+function itemSettled(item: Item): boolean {
+  switch (item.t) {
+    case "say": return item.done;
+    case "tool": return !item.running;
+    case "compaction": return item.done;
+    case "approval": return item.verdict !== undefined;
+    case "ask": return item.answered !== undefined || item.answeredElsewhere === true || item.timedOut === true;
+    default: return true;
+  }
+}
+
+function rowSettled(row: Row): boolean {
+  if (!("item" in row) || !itemSettled(row.item)) return false;
+  return !(row.activity ?? []).some((entry) => entry.t === "tool" && entry.running);
+}
+
+/** groupSteps gathers consecutive intermediate rows into one block. A block is
+ *  live while the non-intermediate step right after it has not finished; it is
+ *  turnLive while its turn is the running one. */
+function groupSteps(rows: Row[], turnLive: boolean): (Row | StepsRow)[] {
+  const out: (Row | StepsRow)[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    if (!isStepRow(rows[i])) {
+      out.push(rows[i]);
+      continue;
+    }
+    const steps: Row[] = [rows[i]];
+    let j = i + 1;
+    while (j < rows.length && isStepRow(rows[j])) steps.push(rows[j++]);
+    const next = j < rows.length ? rows[j] : undefined;
+    const live = turnLive && (next === undefined || !rowSettled(next));
+    out.push({ steps, id: rowIds(steps[0])[0] ?? `steps-${i}`, live, turnLive });
+    i = j - 1;
+  }
+  return out;
 }
 
 /** foldTurn gathers the work a turn did on the way to its last sentence (one with
@@ -96,12 +151,12 @@ export function transcriptRows(all: Item[], foldWork?: { running: boolean }): Sh
  *  tool work and the sentences before the last; a question, an approval, a plan,
  *  a steer or a notice is something to read or act on and stays where it was. A
  *  turn still running, or with no sentence to leave out, is left as it is. */
-function foldTurn(rows: Row[]): Shown[] {
-  const answers = (row: Row) => "item" in row && row.item.t === "say" && row.item.text.trim() !== "";
+function foldTurn(rows: (Row | StepsRow)[]): Shown[] {
+  const answers = (row: Row | StepsRow) => "item" in row && row.item.t === "say" && row.item.text.trim() !== "";
   const last = lastIndex(rows, answers);
   if (last < 0) return rows;
   // Work a card hosts is process like any other; the card itself stays.
-  const turn = rows.flatMap((row, i): Row[] => (i < last && "item" in row && row.activity && !foldable(row) ? [{ item: row.item }, { activity: row.activity }] : [row]));
+  const turn = rows.flatMap((row, i): (Row | StepsRow)[] => (i < last && "item" in row && row.activity && !foldable(row) ? [{ item: row.item }, { activity: row.activity }] : [row]));
   const final = lastIndex(turn, answers);
   const out: Shown[] = [];
   for (let i = 0; i < turn.length; i++) {
@@ -110,14 +165,14 @@ function foldTurn(rows: Row[]): Shown[] {
       out.push(row);
       continue;
     }
-    const run: Row[] = [row];
+    const run: (Row | StepsRow)[] = [row];
     while (i + 1 < final && foldable(turn[i + 1])) run.push(turn[++i]);
     out.push({ fold: run, id: rowIds(run[0])[0] ?? `fold-${i}` });
   }
   return out;
 }
 
-const foldable = (row: Row) => !("item" in row) ? "activity" in row : row.item.t === "say";
+const foldable = (row: Row | StepsRow) => "steps" in row ? true : !("item" in row) ? "activity" in row : row.item.t === "say";
 
 function lastIndex<T>(list: T[], fits: (x: T) => boolean): number {
   for (let i = list.length - 1; i >= 0; i--) if (fits(list[i])) return i;
@@ -127,17 +182,25 @@ function lastIndex<T>(list: T[], fits: (x: T) => boolean): number {
 /** rowIds names every item a row draws, work hosted under its sentence included. */
 export function rowIds(row: Shown): string[] {
   if ("fold" in row) return row.fold.flatMap(rowIds);
+  if ("steps" in row) return row.steps.flatMap(rowIds);
   const own = "item" in row ? [row.item.id] : [];
   return [...own, ...(row.activity ?? []).map((item) => item.id)];
 }
 
 /** foldStats is what a folded line says about its contents. */
-export function foldStats(rows: Row[], failed: (item: Item) => number): { calls: number; failures: number; words: number } {
+export function foldStats(rows: readonly Shown[], failed: (item: Item) => number): { calls: number; failures: number; words: number } {
   let calls = 0;
   let failures = 0;
   let words = 0;
   for (const row of rows) {
     if ("fold" in row) continue;
+    if ("steps" in row) {
+      const inner = foldStats(row.steps, failed);
+      calls += inner.calls;
+      failures += inner.failures;
+      words += inner.words;
+      continue;
+    }
     if ("item" in row && row.item.t === "say") words++;
     for (const item of row.activity ?? []) {
       calls += item.t === "reads" ? item.tools.length : 1;
@@ -145,6 +208,21 @@ export function foldStats(rows: Row[], failed: (item: Item) => number): { calls:
     }
   }
   return { calls, failures, words };
+}
+
+/** stepStats is what an intermediate-step block's header says about its contents. */
+export function stepStats(rows: readonly Row[], failed: (item: Item) => number): { calls: number; failures: number; thoughts: number } {
+  let calls = 0;
+  let failures = 0;
+  let thoughts = 0;
+  for (const row of rows) {
+    if ("item" in row && row.item.t === "say" && (row.item.reasoning ?? "").trim() !== "") thoughts++;
+    for (const item of row.activity ?? []) {
+      calls += item.t === "reads" ? item.tools.length : 1;
+      failures += failed(item);
+    }
+  }
+  return { calls, failures, thoughts };
 }
 
 function nearest(turn: Row[], i: number, fits: (item: Item) => boolean): number | undefined {

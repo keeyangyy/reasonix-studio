@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../state/session_types";
-import { foldStats, repeatedSpeakers, sameMembers, transcriptRows } from "./turnrows";
+import { foldStats, repeatedSpeakers, sameMembers, stepStats, transcriptRows } from "./turnrows";
 
 const me = (id: string, text: string, pending?: boolean): Item => ({ t: "user", id, text, pending });
 const said = (id: string, text: string): Item => ({ t: "say", id, text, done: true });
+const thought = (id: string, reasoning: string, done = true): Item => ({ t: "say", id, text: "", reasoning, done });
 const ran = (id: string): Item => ({ t: "tool", id, tool: { id, name: "bash" } as never, running: false, children: [] });
 
 const shape = (items: Item[]) =>
-  transcriptRows(items).map((r) => ("fold" in r ? `fold:${r.fold.length}` : "item" in r ? `${r.item.t}${r.activity ? `+${r.activity.length}` : ""}` : `work:${r.activity.length}`));
+  transcriptRows(items).map((r) => ("fold" in r ? `fold:${r.fold.length}` : "steps" in r ? `steps:${r.steps.length}` : "item" in r ? `${r.item.t}${r.activity ? `+${r.activity.length}` : ""}` : `work:${r.activity.length}`));
 
 describe("what a turn looks like once it is laid out", () => {
   it("files each run of work under the sentence it followed", () => {
@@ -57,13 +58,78 @@ describe("what a turn looks like once it is laid out", () => {
 
   it("keeps work under the model that did it while no sentence has come yet", () => {
     const blank: Item = { t: "say", id: "s0", text: "", reasoning: "\n", done: true };
-    expect(shape([me("u1", "go"), blank, ran("t1"), ran("t2")])).toEqual(["user", "say+2"]);
+    expect(shape([me("u1", "go"), blank, ran("t1"), ran("t2")])).toEqual(["user", "steps:1"]);
+  });
+});
+
+describe("intermediate steps gathered into one block", () => {
+  const folded = (items: Item[], running = false) =>
+    transcriptRows(items, { running, foldWork: true }).map((r) => ("fold" in r ? `fold(${r.fold.length})` : "steps" in r ? `steps(${r.steps.length})` : "item" in r ? r.item.t : "work"));
+
+  it("gathers consecutive thinking-and-tool steps, and breaks at a sentence with words", () => {
+    expect(shape([
+      me("u", "go"),
+      thought("a", "weighing it"), ran("t1"),
+      thought("b", "more"), ran("t2"),
+      said("s1", "found it"),
+      thought("c", "changing"), ran("t3"),
+      said("s2", "done"),
+    ])).toEqual(["user", "steps:2", "say", "steps:1", "say"]);
+  });
+
+  it("breaks the block at an ask, an approval, a notice or a surface tool", () => {
+    const notice: Item = { t: "notice", id: "n1", level: "info", text: "note" };
+    const ask: Item = { t: "ask", id: "k1", ask: { id: "a", questions: [] } as never };
+    expect(shape([me("u", "go"), thought("a", "one"), ran("t1"), notice, thought("b", "two"), ask])).toEqual(["user", "steps:1", "notice", "steps:1", "ask"]);
+  });
+
+  it("gathers work that has no sentence above it into a step too", () => {
+    expect(shape([me("u", "go"), ran("t1"), ran("t2")])).toEqual(["user", "steps:1"]);
+  });
+
+  it("marks a block live while the non-intermediate step right after it has not ended", () => {
+    const items = [me("u", "go"), thought("a", "one"), ran("t1"), { ...said("s1", "found it"), done: false } as Item];
+    const block = transcriptRows(items, { running: true }).find((r) => "steps" in r)!;
+    expect("steps" in block && block.turnLive).toBe(true);
+    expect("steps" in block && block.live).toBe(true);
+
+    const settled = [me("u", "go"), thought("a", "one"), ran("t1"), said("s1", "found it")];
+    const done = transcriptRows(settled, { running: true }).find((r) => "steps" in r)!;
+    expect("steps" in done && done.live).toBe(false);
+    expect("steps" in done && done.turnLive).toBe(true);
+  });
+
+  it("marks a block not live once its turn is no longer the running one", () => {
+    const items = [me("u", "go"), thought("a", "one"), ran("t1")];
+    const block = transcriptRows(items).find((r) => "steps" in r)!;
+    expect("steps" in block && block.live).toBe(false);
+    expect("steps" in block && block.turnLive).toBe(false);
+  });
+
+  it("keeps a block live for the running turn when a steer enters it", () => {
+    const steer: Item = { t: "user", id: "st", text: "also", steer: true };
+    const items = [me("u", "go"), thought("a", "one"), ran("t1"), steer, thought("b", "two"), ran("t2")];
+    const blocks = transcriptRows(items, { running: true }).filter((r) => "steps" in r);
+    expect(blocks.length).toBe(2);
+    expect(blocks.every((b) => "steps" in b && b.turnLive)).toBe(true);
+  });
+
+  it("says what a block did: calls, failures and thoughts", () => {
+    const failed: Item = { t: "tool", id: "bad", tool: { id: "bad", name: "bash", err: "exit 1" } as never, running: false, children: [] };
+    const rows = transcriptRows([me("u", "go"), thought("a", "one"), ran("t1"), failed, thought("b", "two")]);
+    const block = rows.find((r) => "steps" in r)!;
+    expect("steps" in block && stepStats(block.steps, (item) => (item.t === "tool" && item.tool.err ? 1 : 0))).toEqual({ calls: 2, failures: 1, thoughts: 2 });
+  });
+
+  it("folds a turn's work including the step blocks when fold_turn_work is on", () => {
+    const items = [me("u", "q"), thought("a", "looking"), ran("t1"), said("s1", "the answer")];
+    expect(folded(items)).toEqual(["user", "fold(1)", "say"]);
   });
 });
 
 describe("folding a turn's work under one line", () => {
   const folded = (items: Item[], running = false) =>
-    transcriptRows(items, { running }).map((r) => ("fold" in r ? `fold(${r.fold.length})` : "item" in r ? r.item.t : "work"));
+    transcriptRows(items, { running, foldWork: true }).map((r) => ("fold" in r ? `fold(${r.fold.length})` : "steps" in r ? `steps:${r.steps.length}` : "item" in r ? r.item.t : "work"));
 
   it("leaves only the last sentence outside, with the work and the earlier sentences folded", () => {
     expect(folded([me("u", "q"), said("s1", "let me look"), ran("t1"), said("s2", "found it"), ran("t2"), said("s3", "done")])).toEqual(["user", "fold(2)", "say"]);
@@ -96,21 +162,21 @@ describe("folding a turn's work under one line", () => {
   });
 
   it("counts calls and failures for the line that stands in for the work", () => {
-    const rows = transcriptRows([me("u", "q"), said("s1", "a"), ran("t1"), ran("t2"), said("s2", "done")], { running: false });
+    const rows = transcriptRows([me("u", "q"), said("s1", "a"), ran("t1"), ran("t2"), said("s2", "done")], { running: false, foldWork: true });
     const fold = rows.find((r) => "fold" in r)!;
     expect("fold" in fold && foldStats(fold.fold, () => 0)).toEqual({ calls: 2, failures: 0, words: 1 });
   });
 
   it("keeps the last message that has words outside when the turn ends on thinking alone, as a cancelled turn does", () => {
     const thinking: Item = { t: "say", id: "th", text: "", reasoning: "weighing it", done: true };
-    expect(folded([me("u", "q"), said("s1", "looking"), ran("t1"), said("s2", "the answer"), thinking])).toEqual(["user", "fold(1)", "say", "say"]);
+    expect(folded([me("u", "q"), said("s1", "looking"), ran("t1"), said("s2", "the answer"), thinking])).toEqual(["user", "fold(1)", "say", "steps:1"]);
   });
 
   it("folds nothing when the turn never got to words (cancelled while thinking, or failed before answering)", () => {
     const thinking: Item = { t: "say", id: "th", text: "", reasoning: "weighing it", done: true };
-    expect(folded([me("u", "q"), ran("t1"), thinking])).toEqual(["user", "say"]);
+    expect(folded([me("u", "q"), ran("t1"), thinking])).toEqual(["user", "steps:1"]);
     const notice: Item = { t: "notice", id: "n", level: "error", text: "request failed" } as never;
-    expect(folded([me("u", "q"), ran("t1"), notice])).toEqual(["user", "work", "notice"]);
+    expect(folded([me("u", "q"), ran("t1"), notice])).toEqual(["user", "steps:1", "notice"]);
   });
 
   it("is off unless asked for, so an unconfigured transcript reads as it always did", () => {
@@ -150,5 +216,5 @@ it("keeps a completed dashboard visible and leaves failed publications as tools"
  const item: Item = { t: "tool", id: "dashboard", running: false, children: [], tool: { name: "render_surface", readOnly: true, args: JSON.stringify({ spec_version: 1, body: [{ kind: "dashboard", dataset: { categories: ["Jan"], series: [{ id: "sales", label: "Sales", values: [10] }] } } ] }), output: "Displayed" } };
  expect(transcriptRows([item])).toEqual([{ item }]);
  const failed = { ...item, tool: { ...item.tool, err: "refused" } };
- expect(transcriptRows([failed])).toEqual([{ activity: [failed] }]);
+ expect(transcriptRows([failed])).toEqual([{ steps: [{ activity: [failed] }], id: "dashboard", live: false, turnLive: false }]);
 });
