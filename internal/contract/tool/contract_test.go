@@ -125,6 +125,7 @@ var acceptsDefaultSnip = map[string]bool{
 	"browser_act":      true, // step results lead; the page changes after them are the part a head keeps
 	"browser_open":     true, // a snapshot reads top-down, so the head is the top of the page
 	"browser_read":     true, // same shape as browser_open, and paged by offset when longer
+	"cancel_plan":      true,
 	"code_index":       true,
 	"complete_step":    true,
 	"import_web_image": true, // a small JSON receipt (path, dimensions, hash); never large enough to snip

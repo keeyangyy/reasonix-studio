@@ -23,6 +23,7 @@ func (a *Agent) recordToolReceipts(ctx context.Context, plan *toolCallPlan, resu
 		a.task.ledger.Record(rec)
 		if err == nil {
 			a.advanceCanonicalTodo(rec.Step)
+			a.turn.planUpdated = true
 		}
 	case plan.evidenceName != call.Name:
 		a.task.ledger.Record(evidence.ReceiptFromToolCall(call.Name, args, err == nil, evidence.ToolFacts{ReadOnly: true}))
@@ -47,9 +48,14 @@ func (a *Agent) recordToolReceipts(ctx context.Context, plan *toolCallPlan, resu
 			before := a.CanonicalTodoState()
 			a.setTodoState(rec.Todos)
 			a.observeTodoTransition(before, a.CanonicalTodoState())
+			a.task.planCancelled = false
+			a.turn.planUpdated = true
 			if len(rec.Todos) > 0 {
 				a.turn.deliveryCriteriaEstablished = true
 			}
+		}
+		if err == nil && call.Name == "cancel_plan" {
+			a.cancelCanonicalTodo()
 		}
 	}
 }

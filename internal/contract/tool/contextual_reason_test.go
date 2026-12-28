@@ -48,6 +48,7 @@ func TestContextualToolsExplainThemselves(t *testing.T) {
 func TestContextualBuiltinRefusalCodesArePinned(t *testing.T) {
 	want := map[string]string{
 		"bash_output":   "jobs.no_job_context",
+		"cancel_plan":   "plan.cancel_unavailable",
 		"kill_shell":    "jobs.no_job_context",
 		"wait":          "jobs.no_job_context",
 		"complete_step": "plan.mode_active",

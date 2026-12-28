@@ -18,6 +18,9 @@ var taskCarryOver = map[string]bool{
 	"scopeID":    true,
 	"checkpoint": true,
 	"ledger":     true, // identity, not contents: executeOne hands the pointer to every tool context
+	// A cancelled plan stays pending across a new task's ledger reset: the next
+	// todo_write still needs the reviewer even after an unscoped Run starts.
+	"planCancelled": true,
 }
 
 func TestTaskRuntimeRestartCarriesScopeAndResetsAccounting(t *testing.T) {

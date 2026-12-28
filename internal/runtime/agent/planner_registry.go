@@ -12,6 +12,7 @@ import (
 // stapled onto a finished one.
 var plannerNonResearchTools = []string{
 	"bash_output",
+	"cancel_plan",
 	"complete_step",
 	"slash_command",
 	"todo_write",

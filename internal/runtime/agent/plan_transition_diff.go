@@ -1,6 +1,8 @@
 package agent
 
 import (
+	"encoding/json"
+
 	"reasonix/internal/runtime/plancontract"
 	"reasonix/internal/safety/evidence"
 )
@@ -70,4 +72,33 @@ func (a *Agent) recoveryProposal(plan *toolCallPlan, episodeID, subject, preview
 		PlanAfter:     plan.planAfter,
 		PlanDiff:      plan.planDiff,
 	}
+}
+
+// recoveryPlanTransition detects structural rewrites of an active canonical
+// task list. Initial plans and progress-only status updates stay on the fast
+// path; changing step identity, order, or hierarchy while work remains is a
+// semantic transition for the independent Auto reviewer.
+func (a *Agent) recoveryPlanTransition(toolName string, args json.RawMessage) (bool, string, string, string) {
+	if a == nil || toolName != "todo_write" || a.PlanningPhase() {
+		return false, "", "", ""
+	}
+	before := a.CanonicalTodoState()
+	after := evidence.ReceiptFromToolCall("todo_write", args, true, evidence.ToolFacts{ReadOnly: true}).Todos
+	if len(before) == 0 || len(evidence.IncompleteTodos(before)) == 0 {
+		// A plan written after cancel_plan is still a new plan for the reviewer:
+		// the cancelled list left no unfinished item to compare against.
+		if !a.task.planCancelled || len(after) == 0 || evidence.ValidateSerialTodos(after) != nil {
+			return false, "", "", ""
+		}
+		return true, "", planReviewText(after), ""
+	}
+	if len(after) == 0 || evidence.ValidateSerialTodos(after) != nil || !evidence.PreservesCompletedTodoPositions(before, after) {
+		// Let todo_write report malformed or invalid state directly; an invalid
+		// task list is not a meaningful plan proposal for the reviewer.
+		return false, "", "", ""
+	}
+	if samePlanStructure(before, after) {
+		return false, "", "", ""
+	}
+	return true, planReviewText(before), planReviewText(after), planTransitionDiff(before, after)
 }

@@ -58,6 +58,10 @@ type turnRuntime struct {
 	// jobSession scopes which background jobs count as this turn's writers.
 	jobSession string
 
+	// planUpdated marks a successful todo_write or complete_step earlier in this
+	// turn, so cancel_plan cannot cite a user message the plan already moved past.
+	planUpdated bool
+
 	// watch counts rounds since this run last did something observable.
 	watch progressRun
 	// perseverationStrikes counts the cut-and-retry attempts this Run has spent

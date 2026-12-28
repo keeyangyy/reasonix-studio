@@ -933,66 +933,6 @@ func (a *Agent) RebuildTodoState() {
 	a.rebuildTodoState(a.Session().Snapshot())
 }
 
-// rebuildTodoState reconstructs the canonical task list from a transcript: the
-// latest successful todo_write is the base, then every complete_step after it
-// advances an item. Deterministic from persisted messages, so it survives a
-// fresh load or a rewind (the truncated history yields the historical state).
-// Empty after compaction drops the todo_write — no worse than no canonical list.
-func (a *Agent) rebuildTodoState(msgs []provider.Message) {
-	successful := successfulToolCallIDs(msgs)
-	var todos []evidence.TodoItem
-	baseIdx := -1
-	for i, msg := range msgs {
-		for _, tc := range msg.ToolCalls {
-			if tc.Name != "todo_write" || !successful[tc.ID] {
-				continue
-			}
-			rec := evidence.ReceiptFromToolCall(tc.Name, json.RawMessage(tc.ExecutionArguments()), true, evidence.ToolFacts{ReadOnly: true})
-			// A successful empty todo_write is an explicit clear. Preserve it as the
-			// latest base so history reloads do not resurrect an older non-empty list.
-			todos = evidence.NormalizeSerialTodos(rec.Todos)
-			baseIdx = i
-		}
-	}
-	if baseIdx < 0 {
-		a.setTodoState(nil)
-		return
-	}
-	for i := baseIdx; i < len(msgs); i++ {
-		for _, tc := range msgs[i].ToolCalls {
-			if tc.Name != "complete_step" || !successful[tc.ID] {
-				continue
-			}
-			rec := evidence.ReceiptFromToolCall(tc.Name, json.RawMessage(tc.ExecutionArguments()), true, evidence.ToolFacts{ReadOnly: true})
-			if m, ok := evidence.MatchStep(rec.Step, todos); ok {
-				evidence.AdvanceSerialTodo(todos, m.Index-1)
-			}
-		}
-	}
-	a.setTodoState(todos)
-}
-
-func successfulToolCallIDs(msgs []provider.Message) map[string]bool {
-	successful := map[string]bool{}
-	for _, msg := range msgs {
-		if msg.Role != provider.RoleTool || msg.ToolCallID == "" {
-			continue
-		}
-		if !toolResultFailed(msg.Content) {
-			successful[msg.ToolCallID] = true
-		}
-	}
-	return successful
-}
-
-func toolResultFailed(content string) bool {
-	content = strings.TrimSpace(content)
-	return strings.HasPrefix(content, "error:") ||
-		strings.HasPrefix(content, "blocked:") ||
-		strings.HasPrefix(content, "Error:") ||
-		strings.HasPrefix(content, "[error")
-}
-
 // shouldNudgeExecutorHandoff reports whether an executor that finished a
 // planner handoff without touching a tool owes another attempt. The caller has
 // already established the hard part — no tool ran — so the only question left
@@ -1483,30 +1423,6 @@ func completedMCPConnect(reg *tool.Registry, name string) (string, bool) {
 		}
 	}
 	return "", false
-}
-
-// recoveryPlanTransition detects structural rewrites of an active canonical
-// task list. Initial plans and progress-only status updates stay on the fast
-// path; changing step identity, order, or hierarchy while work remains is a
-// semantic transition for the independent Auto reviewer.
-func (a *Agent) recoveryPlanTransition(toolName string, args json.RawMessage) (bool, string, string, string) {
-	if a == nil || toolName != "todo_write" || a.PlanningPhase() {
-		return false, "", "", ""
-	}
-	before := a.CanonicalTodoState()
-	if len(before) == 0 || len(evidence.IncompleteTodos(before)) == 0 {
-		return false, "", "", ""
-	}
-	after := evidence.ReceiptFromToolCall("todo_write", args, true, evidence.ToolFacts{ReadOnly: true}).Todos
-	if len(after) == 0 || evidence.ValidateSerialTodos(after) != nil || !evidence.PreservesCompletedTodoPositions(before, after) {
-		// Let todo_write report malformed or invalid state directly; an invalid
-		// task list is not a meaningful plan proposal for the reviewer.
-		return false, "", "", ""
-	}
-	if samePlanStructure(before, after) {
-		return false, "", "", ""
-	}
-	return true, planReviewText(before), planReviewText(after), planTransitionDiff(before, after)
 }
 
 func samePlanStructure(a, b []evidence.TodoItem) bool {

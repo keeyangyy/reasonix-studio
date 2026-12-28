@@ -34,6 +34,9 @@ type taskRuntime struct {
 	// todoRevs counts what the task list did, on three axes because they answer
 	// different questions and one number for all three reads a rewrite as work.
 	todoRevs todoRevisions
+	// planCancelled marks a cancelled task list: the next todo_write is still a
+	// new plan for the reviewer, though nothing unfinished is left to compare.
+	planCancelled bool
 	// overScanLimit remembers that the effect walk cannot finish here, so later
 	// calls do not pay to be told again. A pointer because taskRuntime is
 	// assigned wholesale, which an atomic cannot be.
@@ -81,6 +84,7 @@ func (t *taskRuntime) restartLedger() {
 		scopeID:       t.scopeID,
 		checkpoint:    t.checkpoint,
 		ledger:        t.ledger,
+		planCancelled: t.planCancelled,
 		origins:       &originLedger{},
 		outcome:       evidence.NewOutcomeTracker(),
 		budget:        runBudget{limit: t.budget.limit},
