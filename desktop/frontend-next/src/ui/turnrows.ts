@@ -103,7 +103,9 @@ export function transcriptRows(all: Item[], opts: TranscriptRowsOptions = {}): S
 /** A row that is only process — thinking with no visible text, or work with no
  *  host sentence — and can join its neighbours into one intermediate-step block. */
 const isStepRow = (row: Row): boolean =>
-  "item" in row ? row.item.t === "say" && row.item.text.trim() === "" : "activity" in row;
+  "item" in row
+    ? row.item.t === "say" && row.item.text.trim() === "" && (Boolean(row.item.reasoning?.trim()) || (row.activity?.length ?? 0) > 0)
+    : "activity" in row;
 
 /** Whether a non-step item has finished what it was producing. */
 function itemSettled(item: Item): boolean {

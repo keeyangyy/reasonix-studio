@@ -49,6 +49,7 @@ describe("intermediate steps under one block", () => {
     const { rerender } = render(view(turn));
     expect(blocks()[0].open).toBe(false);
     const group = blocks()[0];
+    fireEvent.click(group.querySelector("summary")!);
     group.open = true;
     fireEvent(group, new Event("toggle"));
     expect(blocks()[0].open).toBe(true);
@@ -60,10 +61,26 @@ describe("intermediate steps under one block", () => {
     const { rerender } = render(view(turn));
     expect(blocks()[0].open).toBe(true);
     const group = blocks()[0];
+    fireEvent.click(group.querySelector("summary")!);
     group.open = false;
     fireEvent(group, new Event("toggle"));
     expect(blocks()[0].open).toBe(false);
     setFoldModes({ midsteps: "open" });
+    rerender(view(turn));
+    expect(blocks()[0].open).toBe(false);
+  });
+
+  it("does not keep a browser-driven expansion as the reader's own choice", () => {
+    setFoldModes({ midsteps: "folded" });
+    const { rerender } = render(view(turn));
+    expect(blocks()[0].open).toBe(false);
+    const group = blocks()[0];
+    group.open = true;
+    fireEvent(group, new Event("toggle"));
+    setFoldModes({ midsteps: "open" });
+    rerender(view(turn));
+    expect(blocks()[0].open).toBe(true);
+    setFoldModes({ midsteps: "folded" });
     rerender(view(turn));
     expect(blocks()[0].open).toBe(false);
   });

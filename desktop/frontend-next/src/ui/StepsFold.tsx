@@ -1,4 +1,4 @@
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { useRef, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { t } from "../i18n";
 import { startsOpenSteps, useFoldModes } from "../state/foldpref";
 import type { Item } from "../state/session";
@@ -35,12 +35,19 @@ export function StepsFold({ open, onOpen, calls, failures, thoughts, now, childr
   now?: ToolItem;
   children: ReactNode;
 }) {
+  // A find-in-page or other browser-driven expansion fires `toggle` without a
+  // user click; only a summary activation becomes the reader's own choice.
+  const picked = useRef(false);
   return (
-    <details className="activity-group steps-fold" data-failed={failures ? "" : undefined} open={open} onToggle={(e) => e.currentTarget.open !== open && onOpen(e.currentTarget.open)}>
-      <summary>
+    <details className="activity-group steps-fold" data-failed={failures ? "" : undefined} open={open} onToggle={(e) => {
+      if (!picked.current) return;
+      picked.current = false;
+      if (e.currentTarget.open !== open) onOpen(e.currentTarget.open);
+    }}>
+      <summary onClick={() => { picked.current = true; }}>
         <StudioIcon name={failures ? "warning" : "check"} className="activity-status-icon" />
         <span className="activity-title">{t("chat.midsteps")}</span>
-        {now && !open && <Now tool={now.tool} startedAt={now.tool.startedAt} />}
+        {now && !open && <Now key={now.id} tool={now.tool} startedAt={now.tool.startedAt} />}
         {failures > 0 && <span className="activity-errors">{t("chat.n_failed", { n: failures })}</span>}
         <span className="activity-count">{t("chat.count_actions", { count: calls })}</span>
         {thoughts > 0 && <span className="activity-count">{t("chat.count_thoughts", { count: thoughts })}</span>}

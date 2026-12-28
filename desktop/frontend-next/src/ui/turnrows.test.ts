@@ -35,7 +35,7 @@ describe("what a turn looks like once it is laid out", () => {
   it("files work under the sentence that is drawn, not a blank one before it", () => {
     const blank: Item = { t: "say", id: "s0", text: "", reasoning: "\n", done: true };
     expect(shape([me("u1", "go"), blank, ran("t1"), ran("t2"), said("s1", "found it"), ran("t3"), said("s2", "done")]))
-      .toEqual(["user", "steps:1", "say+3", "say"]);
+      .toEqual(["user", "say", "say+3", "say"]);
   });
 
   it("files a started plan's work under its card, and a proposal's nowhere but its sentence", () => {
