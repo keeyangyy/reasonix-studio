@@ -170,6 +170,7 @@ func (a *contextWindow) compressVisibleRange(
 ) (tool.CompressResult, error) {
 	a.sess.win.compactionRunMu.Lock()
 	defer a.sess.win.compactionRunMu.Unlock()
+	ctx = a.withAgentContext(ctx)
 	if !a.explicitCompressionSnapshotCurrent(snap) {
 		return tool.CompressResult{}, errCompressStaleContext
 	}

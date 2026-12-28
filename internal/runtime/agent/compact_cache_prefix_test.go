@@ -39,7 +39,7 @@ func TestSummaryRequestPrefixMatchesSamplingRequest(t *testing.T) {
 			a.SetRequestMode("plan")
 			a.sess.effort.set("high")
 			ctx := context.Background()
-			normal, err := a.buildSamplingRequest(ctx, CompactionTriggerPressure)
+			normal, err := a.buildSamplingRequest(a.withAgentContext(ctx), CompactionTriggerPressure)
 			if err != nil {
 				t.Fatalf("buildSamplingRequest: %v", err)
 			}

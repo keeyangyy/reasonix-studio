@@ -91,6 +91,7 @@ func (m ContextManager) prepareOnce(ctx context.Context, policy ContextPreparePo
 	if a == nil || a.sess.conversation == nil {
 		return PreparedContext{}, nil
 	}
+	ctx = a.withAgentContext(ctx)
 	visible := a.modelVisibleMessages()
 	// Threshold uses the stable pre-interceptor request shape (messages + tools
 	// + role projection). Extension interceptors run only on the real sampling

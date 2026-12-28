@@ -90,7 +90,7 @@ func TestCompactionSummaryRequestIsTheSamplingRequestPlusInstruction(t *testing.
 	a.sess.effort.set("high")
 	ctx := context.Background()
 
-	normal, err := a.buildSamplingRequest(ctx, CompactionTriggerPressure)
+	normal, err := a.buildSamplingRequest(a.withAgentContext(ctx), CompactionTriggerPressure)
 	if err != nil {
 		t.Fatalf("buildSamplingRequest: %v", err)
 	}
@@ -175,7 +175,7 @@ func TestSecondCompactionSummaryRequestIsTheSamplingRequestPlusInstruction(t *te
 		a.sess.conversation.Add(provider.Message{Role: provider.RoleAssistant, Content: strings.Repeat("word ", 120)})
 		a.sess.conversation.Add(provider.Message{Role: provider.RoleUser, Content: "continue"})
 	}
-	normal, err := a.buildSamplingRequest(ctx, CompactionTriggerPressure)
+	normal, err := a.buildSamplingRequest(a.withAgentContext(ctx), CompactionTriggerPressure)
 	if err != nil {
 		t.Fatalf("buildSamplingRequest: %v", err)
 	}
