@@ -133,7 +133,7 @@ func normalizedTriggers(in []string) []string {
 func isBuiltinOrMetaTool(name string) bool {
 	switch name {
 	case "bash", "read_file", "write_file", "edit_file", "grep", "glob", "ls",
-		"todo_write", "complete_step", "ask", "task", "read_only_task",
+		"todo_write", "complete_step", "cancel_plan", "ask", "task", "read_only_task",
 		"parallel_tasks", "fleet",
 		"run_skill", "read_skill", "read_only_skill", "explore", "locate", "research",
 		"review", "security_review", "web_fetch", "multi_edit", "move_file",

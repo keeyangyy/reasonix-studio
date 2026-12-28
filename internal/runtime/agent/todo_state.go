@@ -5,8 +5,11 @@ package agent
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 
+	"reasonix/internal/contract/event"
+	"reasonix/internal/contract/provider"
 	"reasonix/internal/safety/evidence"
 )
 
@@ -70,6 +73,34 @@ func (a *Agent) advanceCanonicalTodo(step string) {
 	a.observeTodoTransition(before, snapshot)
 }
 
+// cancelCanonicalTodo drops the task list after a successful cancel_plan. The
+// ledger's latest todo_write becomes the empty list, so the next todo_write
+// starts from no baseline, and the transition is observed as a replan: a
+// cancelled plan moved nothing forward.
+func (a *Agent) cancelCanonicalTodo() {
+	before := a.CanonicalTodoState()
+	a.setTodoState(nil)
+	a.recordTodoState([]evidence.TodoItem{})
+	a.observeTodoTransition(before, nil)
+	a.emitTodoCancel()
+	a.task.planCancelled = true
+}
+
+// emitTodoCancel emits a synthetic empty todo_write so every surface that
+// mirrors todo_write drops the cancelled plan: the desktop reads todo_progress
+// (already sent by observeTodoTransition) and ACP mirrors todo_write calls.
+func (a *Agent) emitTodoCancel() {
+	args, err := json.Marshal(map[string]any{"todos": []evidence.TodoItem{}})
+	if err != nil {
+		return
+	}
+	id := fmt.Sprintf("host-cancel-%d", a.hostAdvanceSeq.Add(1))
+	t := event.Tool{ID: id, Name: "todo_write", Args: string(args), ReadOnly: true, Issuer: event.IssuedByHost}
+	a.svc.sink.Emit(event.Event{Kind: event.ToolDispatch, Tool: t})
+	t.Output = "plan cancelled; the task list is now empty"
+	a.svc.sink.Emit(event.Event{Kind: event.ToolResult, Tool: t})
+}
+
 // recordTodoState logs the host-advanced list as a synthetic todo_write receipt
 // so the per-turn final gate (which reads the ledger's latest todo_write) sees
 // the advance — the model no longer has to re-send a todo_write to mark the
@@ -92,4 +123,73 @@ func canonicalTodoStatus(s string) string {
 		return "pending"
 	}
 	return s
+}
+
+// rebuildTodoState reconstructs the canonical task list from a transcript: the
+// latest successful todo_write is the base, then every complete_step after it
+// advances an item. Deterministic from persisted messages, so it survives a
+// fresh load or a rewind (the truncated history yields the historical state).
+// Empty after compaction drops the todo_write — no worse than no canonical list.
+func (a *Agent) rebuildTodoState(msgs []provider.Message) {
+	successful := successfulToolCallIDs(msgs)
+	var todos []evidence.TodoItem
+	baseIdx := -1
+	for i, msg := range msgs {
+		for _, tc := range msg.ToolCalls {
+			if !successful[tc.ID] {
+				continue
+			}
+			if tc.Name == "cancel_plan" {
+				// A cancelled plan is gone; the next todo_write starts clean.
+				todos = nil
+				baseIdx = i
+				continue
+			}
+			if tc.Name != "todo_write" {
+				continue
+			}
+			rec := evidence.ReceiptFromToolCall(tc.Name, json.RawMessage(tc.ExecutionArguments()), true, evidence.ToolFacts{ReadOnly: true})
+			// A successful empty todo_write is an explicit clear. Preserve it as the
+			// latest base so history reloads do not resurrect an older non-empty list.
+			todos = evidence.NormalizeSerialTodos(rec.Todos)
+			baseIdx = i
+		}
+	}
+	if baseIdx < 0 {
+		a.setTodoState(nil)
+		return
+	}
+	for i := baseIdx; i < len(msgs); i++ {
+		for _, tc := range msgs[i].ToolCalls {
+			if tc.Name != "complete_step" || !successful[tc.ID] {
+				continue
+			}
+			rec := evidence.ReceiptFromToolCall(tc.Name, json.RawMessage(tc.ExecutionArguments()), true, evidence.ToolFacts{ReadOnly: true})
+			if m, ok := evidence.MatchStep(rec.Step, todos); ok {
+				evidence.AdvanceSerialTodo(todos, m.Index-1)
+			}
+		}
+	}
+	a.setTodoState(todos)
+}
+
+func successfulToolCallIDs(msgs []provider.Message) map[string]bool {
+	successful := map[string]bool{}
+	for _, msg := range msgs {
+		if msg.Role != provider.RoleTool || msg.ToolCallID == "" {
+			continue
+		}
+		if !toolResultFailed(msg.Content) {
+			successful[msg.ToolCallID] = true
+		}
+	}
+	return successful
+}
+
+func toolResultFailed(content string) bool {
+	content = strings.TrimSpace(content)
+	return strings.HasPrefix(content, "error:") ||
+		strings.HasPrefix(content, "blocked:") ||
+		strings.HasPrefix(content, "Error:") ||
+		strings.HasPrefix(content, "[error")
 }

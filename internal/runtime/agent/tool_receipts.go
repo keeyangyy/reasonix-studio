@@ -47,9 +47,13 @@ func (a *Agent) recordToolReceipts(ctx context.Context, plan *toolCallPlan, resu
 			before := a.CanonicalTodoState()
 			a.setTodoState(rec.Todos)
 			a.observeTodoTransition(before, a.CanonicalTodoState())
+			a.task.planCancelled = false
 			if len(rec.Todos) > 0 {
 				a.turn.deliveryCriteriaEstablished = true
 			}
+		}
+		if err == nil && call.Name == "cancel_plan" {
+			a.cancelCanonicalTodo()
 		}
 	}
 }

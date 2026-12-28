@@ -34,7 +34,7 @@ func stableBootToolNames() []string {
 // contextualBootToolNames may come and go with what the turn carries, and only
 // ever after the stable segment, so an absence is a byte prefix of a presence.
 func contextualBootToolNames() []string {
-	return []string{"bash_output", "complete_step", "kill_shell", "update_goal", "wait"}
+	return []string{"bash_output", "cancel_plan", "complete_step", "kill_shell", "update_goal", "wait"}
 }
 
 // assertSegmentedSurface holds the shape both cache and contract depend on: the

@@ -503,11 +503,11 @@ func buildClaudeToolNames() map[string]string {
 		"ask":             "AskUserQuestion",
 		"run_skill":       "Skill",
 		"read_only_skill": "Skill",
-		"todo_write":      "TodoWrite",
-		"notebook_edit":   "NotebookEdit",
-		"bash_output":     "TaskOutput",
-		"wait":            "TaskOutput",
-		"kill_shell":      "TaskStop",
+		"todo_write":      "TodoWrite", "cancel_plan": "TodoWrite",
+		"notebook_edit": "NotebookEdit",
+		"bash_output":   "TaskOutput",
+		"wait":          "TaskOutput",
+		"kill_shell":    "TaskStop",
 	}
 	for _, name := range claudeAgentSpawningTools {
 		out[name] = "Agent"
