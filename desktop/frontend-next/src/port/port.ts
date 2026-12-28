@@ -378,7 +378,9 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   storage(query?: StorageQuery): Promise<StorageState>;
   planStorageMove(root: string, dir: string): Promise<StoragePlan>;
   moveStorage(root: string, dir: string): Promise<StoragePlan>;
-  providers(): Promise<ProviderEntry[]>;
+  // The settings list follows the desktop's access list. "all" lists every
+  // configured source wherever provider_access leaves it, for the usage page.
+  providers(scope?: "all"): Promise<ProviderEntry[]>;
   // The wire formats a source may be saved as. Read from the kernel so a
   // protocol added there reaches this panel without a frontend release.
   protocols(): Promise<Protocol[]>;
