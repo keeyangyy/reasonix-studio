@@ -19,6 +19,13 @@ func Active(ctx context.Context) bool {
 	return active
 }
 
+// ActiveFrom reports the stamped plan-mode value and whether ctx carried one.
+// Active cannot tell an absent stamp from an explicit false.
+func ActiveFrom(ctx context.Context) (bool, bool) {
+	active, ok := ctx.Value(activeCtxKey{}).(bool)
+	return active, ok
+}
+
 type authorityCtxKey struct{}
 
 // WithAuthority stamps ctx with the lifecycle state a provider round was

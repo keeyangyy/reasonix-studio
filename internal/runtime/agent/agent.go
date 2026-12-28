@@ -141,7 +141,7 @@ func (a *Agent) withAgentContext(ctx context.Context) context.Context {
 	} else {
 		ctx = memory.WithoutQueue(ctx)
 	}
-	return planmode.WithActive(ctx, a.PlanningPhase())
+	return preservePlanMode(ctx, a.PlanningPhase())
 }
 
 // WithParentSession stamps the active parent session ID onto a turn context so

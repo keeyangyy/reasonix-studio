@@ -9,6 +9,7 @@ import (
 
 	"reasonix/internal/base/testenv"
 	"reasonix/internal/contract/event"
+	"reasonix/internal/contract/planmode"
 	"reasonix/internal/contract/tool"
 	"reasonix/internal/tools/jobs"
 )
@@ -102,5 +103,20 @@ func TestWithAgentContextIsIdempotentForToolSchemas(t *testing.T) {
 	twice := a.withAgentContext(once)
 	if !reflect.DeepEqual(a.svc.tools.ProviderSchemas(once), a.svc.tools.ProviderSchemas(twice)) {
 		t.Fatal("wrapping the agent context twice changed the provider tool schemas")
+	}
+}
+
+// A sampling turn captures its plan-mode value at runToolLoop entry. Wrapping
+// the context again for a summary request must keep that snapshot rather than
+// reading a live phase that may have changed mid-turn.
+func TestWithAgentContextPreservesStampedPlanMode(t *testing.T) {
+	a := summaryPrefixAgent(t, &summaryRecordingProvider{}, summaryPrefixSession())
+	stamped := planmode.WithActive(context.Background(), true)
+	if !planmode.Active(a.withAgentContext(stamped)) {
+		t.Fatal("withAgentContext overwrote the stamped plan-mode value")
+	}
+	fresh := planmode.WithActive(context.Background(), false)
+	if planmode.Active(a.withAgentContext(fresh)) {
+		t.Fatal("withAgentContext overwrote an explicit false plan-mode stamp")
 	}
 }
