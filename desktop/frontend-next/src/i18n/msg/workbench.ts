@@ -96,6 +96,7 @@ export const WORKBENCH: Messages = {
   "workbench.pushing": { zh: "正在推送…", en: "Pushing…" },
   "workbench.read": { zh: "阅读", en: "Read" },
   "workbench.read_only_from_a_folder": { zh: "只读 · 来自你授权的文件夹", en: "Read-only · from a folder you granted" },
+  "workbench.read_only_outside_the_workspace": { zh: "只读 · 工作区外的文档", en: "Read-only · outside the workspace" },
   "workbench.reading_folders": { zh: "正在读取文件夹…", en: "Reading folders…" },
   "workbench.reading_history_summaries": { zh: "正在读取历史摘要…", en: "Reading history summaries…" },
   "workbench.reading_the_staged_changes_and": { zh: "读取暂存区，起草提交说明…", en: "Reading the staged changes and drafting a message…" },

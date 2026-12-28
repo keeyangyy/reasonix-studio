@@ -2,9 +2,11 @@ export const EXTERNAL_FILE = ".external-file";
 
 const TEXT_DOCUMENT = /\.(md|markdown|mdx|txt|log)$/i;
 
-/** Whether path names a document Studio previews read-only from outside the workspace. */
+/** Whether path names a document Studio previews read-only from outside the workspace.
+ *  Callers strip query/fragment from the raw href before decoding: a '#' or '?'
+ *  that was percent-encoded in the href is part of the filename. */
 export function isExternalDocument(path: string): boolean {
-  return TEXT_DOCUMENT.test(path.replace(/[?#].*$/, ""));
+  return TEXT_DOCUMENT.test(path);
 }
 
 /** The workbench key for one outside document. Path segments stay raw here; link

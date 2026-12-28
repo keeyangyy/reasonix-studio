@@ -56,11 +56,11 @@ func (s *Server) openDocument(w http.ResponseWriter, r *http.Request) {
 	if !filepath.IsAbs(candidate) {
 		candidate = filepath.Join(workspace, candidate)
 	}
-	if named, ok := lexicallyWithin(roots, filepath.Clean(candidate)); ok && (!strings.HasPrefix(raw, "~") || pathExists(named)) {
+	if named, ok := lexicallyWithin(roots, filepath.Clean(candidate)); ok && (!isUserHomePath(raw) || pathExists(named)) {
 		s.openRootDocument(w, named, roots)
 		return
 	}
-	if strings.HasPrefix(raw, "~") || filepath.IsAbs(raw) {
+	if isUserHomePath(raw) || filepath.IsAbs(raw) {
 		expanded := expandUserHome(raw)
 		if filepath.IsAbs(expanded) {
 			real, err := filepath.EvalSymlinks(filepath.Clean(expanded))

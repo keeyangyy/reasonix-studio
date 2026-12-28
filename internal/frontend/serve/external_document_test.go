@@ -20,6 +20,7 @@ type externalFileResp struct {
 	Revision        string `json:"revision"`
 	ObservedVersion string `json:"observedVersion"`
 	ReadOnly        bool   `json:"readOnly"`
+	RealPath        string `json:"realPath"`
 }
 
 func getExternalFile(f *documentFixture, path string) (int, externalFileResp) {
@@ -59,6 +60,13 @@ func TestExternalFileServesTextDocumentsReadOnly(t *testing.T) {
 	if resp.Revision == "" || resp.ObservedVersion == "" {
 		t.Fatalf("resp missing revision/version: %+v", resp)
 	}
+	real, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.RealPath != filepath.ToSlash(real) {
+		t.Fatalf("realPath %q, want %q", resp.RealPath, filepath.ToSlash(real))
+	}
 
 	fakeHome := testenv.TempDir(t)
 	writeTestFile(t, filepath.Join(fakeHome, "docs", "home.md"), "home note")
@@ -67,6 +75,13 @@ func TestExternalFileServesTextDocumentsReadOnly(t *testing.T) {
 	code, resp = getExternalFile(f, "~/docs/home.md")
 	if code != http.StatusOK || resp.Content != "home note" || !resp.ReadOnly || resp.Path != "~/docs/home.md" {
 		t.Fatalf("~ path: status %d resp %+v", code, resp)
+	}
+	homeReal, err := filepath.EvalSymlinks(filepath.Join(fakeHome, "docs", "home.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.RealPath != filepath.ToSlash(homeReal) {
+		t.Fatalf("~ realPath %q, want %q", resp.RealPath, filepath.ToSlash(homeReal))
 	}
 }
 
@@ -92,6 +107,7 @@ func TestExternalFileRefusesInvalidOrProtectedPaths(t *testing.T) {
 		{filepath.Join(f.other, "notes", "data.json"), http.StatusBadRequest, "workspace.file_unreadable"},
 		{filepath.Join(f.other, "notes", "big.md"), http.StatusBadRequest, "workspace.file_unreadable"},
 		{filepath.Join(f.other, "notes", "missing.md"), http.StatusNotFound, "workspace.file_missing"},
+		{filepath.Join(f.other, "notes", "guide.md", "child.md"), http.StatusNotFound, "workspace.file_missing"},
 		{"~/.ssh/key.md", http.StatusForbidden, "workspace.preview_denied"},
 	}
 	if cfgHome := (config.Roots{}).Home(); cfgHome != "" && cfgHome != "." {
@@ -106,6 +122,24 @@ func TestExternalFileRefusesInvalidOrProtectedPaths(t *testing.T) {
 		if code != tc.code || resp.Code != tc.why {
 			t.Errorf("%s: status %d code %q, want %d %s", tc.path, code, resp.Code, tc.code, tc.why)
 		}
+	}
+}
+
+func TestExternalFileRefusesAProtectedDirectoryInAnotherCase(t *testing.T) {
+	f := newDocumentFixture(t, true)
+	fakeHome := testenv.TempDir(t)
+	t.Setenv("HOME", fakeHome)
+	t.Setenv("USERPROFILE", fakeHome)
+	writeTestFile(t, filepath.Join(fakeHome, ".ssh", "key.md"), "secret")
+	if err := os.Mkdir(filepath.Join(fakeHome, "probe"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(fakeHome, "PROBE")); err != nil {
+		t.Skip("this volume is case-sensitive")
+	}
+	code, resp := getExternalFile(f, filepath.Join(fakeHome, ".SSH", "key.md"))
+	if code != http.StatusForbidden || resp.Code != "workspace.preview_denied" {
+		t.Fatalf("status %d code %q, want 403 workspace.preview_denied", code, resp.Code)
 	}
 }
 

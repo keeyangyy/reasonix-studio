@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"reasonix/internal/contract/config"
 )
@@ -47,8 +48,30 @@ func sensitiveDocumentPath(real string) bool {
 		if resolved, err := filepath.EvalSymlinks(root); err == nil && pathWithin(resolved, real) {
 			return true
 		}
+		// A case-insensitive volume can spell the same directory with other
+		// letters (~/.SSH/notes.md); compare the directory itself with each
+		// ancestor of the resolved file, never just their spellings.
+		if info, err := os.Stat(root); err == nil && ancestorMatches(info, real) {
+			return true
+		}
 	}
 	return false
+}
+
+// ancestorMatches reports whether dir is path itself or one of its ancestors,
+// compared by file identity so a different spelling on a case-insensitive
+// volume still matches.
+func ancestorMatches(dir os.FileInfo, path string) bool {
+	for at := filepath.Clean(path); ; {
+		if info, err := os.Stat(at); err == nil && os.SameFile(dir, info) {
+			return true
+		}
+		parent := filepath.Dir(at)
+		if parent == at {
+			return false
+		}
+		at = parent
+	}
 }
 
 // workspaceExternalFile serves one text document outside the workspace to the
@@ -70,7 +93,7 @@ func (s *Server) workspaceExternalFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	real, err := filepath.EvalSymlinks(filepath.Clean(expanded))
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
 		refuse(w, http.StatusNotFound, "workspace.file_missing", "the file does not exist", nil)
 		return
 	}
@@ -80,6 +103,16 @@ func (s *Server) workspaceExternalFile(w http.ResponseWriter, r *http.Request) {
 	}
 	if sensitiveDocumentPath(real) {
 		refuse(w, http.StatusForbidden, "workspace.preview_denied", "this location is not readable here", nil)
+		return
+	}
+	// Refuse a path that is not a regular file before opening it: opening a FIFO
+	// waits for a writer, and a directory is never a document. The descriptor is
+	// checked again below because the pathname may change between the two.
+	if named, err := os.Stat(real); err != nil {
+		refuseOpen(w, err)
+		return
+	} else if !named.Mode().IsRegular() {
+		refuse(w, http.StatusBadRequest, "workspace.file_unreadable", "only a file can be opened", nil)
 		return
 	}
 	f, err := os.Open(real)
@@ -120,5 +153,6 @@ func (s *Server) workspaceExternalFile(w http.ResponseWriter, r *http.Request) {
 		Revision:        fileRevision(data),
 		ObservedVersion: fmt.Sprintf("%d-%d", info.Size(), info.ModTime().UnixNano()),
 		ReadOnly:        true,
+		RealPath:        filepath.ToSlash(real),
 	})
 }

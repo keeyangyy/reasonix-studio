@@ -15,6 +15,12 @@ describe("external documents", () => {
     expect(externalFileLink("file:///C:/notes/c.md")).toBe(".external-file/C:/notes/c.md");
   });
 
+  it("keeps an encoded # or ? inside a document filename", () => {
+    expect(externalFileLink("~/notes/c%231.md")).toBe(".external-file/~/notes/c#1.md");
+    expect(externalFileLink("~/notes/a.md#part")).toBe(".external-file/~/notes/a.md");
+    expect(externalRelativePath("D:/docs/guide.md", "a%3Fb.md")).toBe(".external-file/D:/docs/a?b.md");
+  });
+
   it("leaves workspace-relative paths, images and non-text documents alone", () => {
     expect(externalFileLink("docs/a.md")).toBeNull();
     expect(externalFileLink("/docs/a.md")).toBeNull();

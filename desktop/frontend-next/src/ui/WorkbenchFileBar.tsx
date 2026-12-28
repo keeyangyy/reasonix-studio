@@ -16,6 +16,7 @@ export function WorkbenchFileBar({
   previewable,
   canSave,
   readOnlyIn,
+  readOnlyNote,
   onSave,
   openWith,
   onMore,
@@ -30,6 +31,9 @@ export function WorkbenchFileBar({
   canSave: boolean;
   // Set for a file read from a granted folder: the folder, shown as why it cannot be saved.
   readOnlyIn?: string;
+  // Shown for a file that is read-only for another reason, such as a document
+  // outside the workspace; it disables editing and diff just as readOnlyIn does.
+  readOnlyNote?: string;
   onSave: () => void;
   openWith?: ReactNode;
   // Opens the file's menu (add to the conversation, copy, reveal) under the "…" button.
@@ -42,6 +46,8 @@ export function WorkbenchFileBar({
       {label}
     </button>
   );
+  const readOnly = !!readOnlyIn || !!readOnlyNote;
+  const readOnlyTitle = readOnlyIn ?? readOnlyNote;
   return (
     <div className="workbench-filebar">
       <strong title={path}>
@@ -52,12 +58,12 @@ export function WorkbenchFileBar({
         {readable && view("read", t("workbench.read"))}
         {document && view("document", t("common.preview"))}
         {previewable && view("preview", t("workbench.run_interactively"))}
-        {source && view("file", !readOnlyIn && (readable || previewable || document) ? t("common.edit") : t("common.files"))}
-        {source && !readOnlyIn && view("diff", "Diff")}
+        {source && view("file", !readOnly && (readable || previewable || document) ? t("common.edit") : t("common.files"))}
+        {source && !readOnly && view("diff", "Diff")}
       </div>
       {openWith}
-      {readOnlyIn ? (
-        <span className="workbench-readonly" title={readOnlyIn}>{t("workbench.read_only_from_a_folder")}</span>
+      {readOnly ? (
+        <span className="workbench-readonly" title={readOnlyTitle}>{readOnlyIn ? t("workbench.read_only_from_a_folder") : readOnlyNote}</span>
       ) : source ? (
         <button className="workbench-save" data-action="workbench.save" data-target={path} disabled={!canSave} onClick={onSave}>
           <StudioIcon name="check" />

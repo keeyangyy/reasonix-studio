@@ -31,7 +31,7 @@ import type { LocalRefs } from "./Markdown";
 import { useGlance } from "./glance";
 import { useWorkbenchFiles } from "./useWorkbenchFiles";
 import { documentRefs, parseGrantedFile } from "./grantedfiles";
-import { parseExternalFile } from "./externalfiles";
+import { externalFilePath, parseExternalFile } from "./externalfiles";
 import { keyOf, labelOf, type Surface } from "./workbench_tabs";
 import { useTabNames } from "./useTabNames";
 import { useTabClose } from "./useTabClose";
@@ -347,9 +347,9 @@ export function WorkbenchPanel({
   const source = sourceView(shownPath);
   const previewable = !!filePath && !grantedFile && !externalFile && preview.can(filePath);
   useEffect(() => {
-    setMode((m) => {
-      return m === "diff" && source ? m : hasDocument ? "document" : readable ? "read" : "file";
-    });
+    const outside = !!parseExternalFile(filePath);
+    // An outside document has no diff; an inherited diff view yields to it.
+    setMode((m) => (m === "diff" && source && !outside ? m : hasDocument ? "document" : readable ? "read" : "file"));
   }, [filePath, readable, hasDocument, source]);
   const previewTab = previewable ? preview.tabFor(filePath) : undefined;
   const { open: openPreview, sync: syncPreview } = preview;
@@ -405,11 +405,11 @@ export function WorkbenchPanel({
     pick(`file:${path}`);
   }, [pick, workspaceRoot]);
   useEffect(() => { if (fileRequest) { openFile(fileRequest.path); fileRequest.consumed?.(); } }, [fileRequest, openFile]);
-  // A rendered document's own links open beside it and its images load from the
-  // tree. Held stable per document, so typing re-renders the text alone.
+  // A rendered document's own links open beside it and its images load from the tree.
   const openRef = useRef(openFile);
   openRef.current = openFile;
-  const docRefs = useMemo<LocalRefs>(() => documentRefs(filePath, port, (path) => openRef.current(path)), [filePath, port]);
+  const docBase = externalFile && file?.realPath ? externalFilePath(file.realPath) : filePath;
+  const docRefs = useMemo<LocalRefs>(() => documentRefs(docBase, port, (path) => openRef.current(path)), [docBase, port]);
   const toggleFolder = async (path: string) => {
     if (listedScope.current !== scope) return;
     const ticket = Symbol();
@@ -656,6 +656,7 @@ export function WorkbenchPanel({
                 source={source}
                 canSave={!busy && !file?.readOnly && file?.path === (grantedFile?.rel ?? externalFile?.path ?? active.path) && draft !== file.content}
                 readOnlyIn={grantedFile?.root ?? file?.root}
+                readOnlyNote={externalFile ? t("workbench.read_only_outside_the_workspace") : undefined}
                 onSave={() => void save()}
                 openWith={hub && !remote ? <OpenWithMenu hub={hub} root={workspaceRoot} platform={platform} onError={(e) => setFailed(reason(e))} /> : undefined}
                 onMore={grantedFile || externalFile ? undefined : (anchor) => {
@@ -696,7 +697,7 @@ export function WorkbenchPanel({
                 </div>
               ) : mode === "read" && file && file.path === (grantedFile?.rel ?? externalFile?.path ?? active.path) ? (
                 <div className="workbench-read" tabIndex={0}>
-                  <LazyMarkdown text={draft} local={docRefs} />
+                  <LazyMarkdown text={draft} local={docRefs} images={!externalFile} />
                 </div>
               ) : file && file.path === (grantedFile?.rel ?? externalFile?.path ?? active.path) ? (
                 <Suspense fallback={<div className="workbench-empty">{t("common.loading")}</div>}>

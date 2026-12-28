@@ -217,6 +217,19 @@ func TestOpenDocumentJudgesTheResolvedFileNotTheLinksName(t *testing.T) {
 	}
 }
 
+func TestOpenDocumentKeepsOtherTildeNamesInTheWorkspace(t *testing.T) {
+	f := newDocumentFixture(t, true)
+	if err := os.WriteFile(filepath.Join(f.work, "~draft.html"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code, why := f.open(t, "~missing.md"); code != http.StatusNotFound || why != codeDocumentMissing {
+		t.Errorf("a missing ~ name: status %d code %q, want 404 %s", code, why, codeDocumentMissing)
+	}
+	if code, why := f.open(t, "~draft.html"); code != http.StatusOK || len(f.launched) != 1 {
+		t.Errorf("a ~ name in the workspace: status %d code %q launched %v, want 200", code, why, f.launched)
+	}
+}
+
 func TestOpenDocumentReportsAFailedLaunch(t *testing.T) {
 	f := newDocumentFixture(t, true)
 	f.launchErr = os.ErrPermission
