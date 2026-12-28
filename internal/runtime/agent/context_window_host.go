@@ -13,6 +13,7 @@ import (
 // whole of that dependency: anything else the window reads is its own state,
 // the session, the configuration or the services it was built with.
 type windowHost interface {
+	withAgentContext(ctx context.Context) context.Context
 	withTodoIdentityTail(visible []provider.Message) []provider.Message
 	withFoldProgressTail(visible []provider.Message, p *foldProgress) []provider.Message
 	withHostContextTail(visible []provider.Message) []provider.Message

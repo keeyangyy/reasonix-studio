@@ -93,6 +93,10 @@ func summaryInstruction(instructions string) string {
 // The request is therefore the provider's cached prefix plus one new message:
 // the summary is the model's normal reply to a normal conversation turn.
 func (a *contextWindow) summaryRequest(ctx context.Context, visible []provider.Message, instructions string) (provider.Request, error) {
+	// The sampling request runs over the agent context (jobs manager, memory
+	// queue, plan mode); manual compaction arrives with a plain caller context
+	// and would otherwise drop contextual tools from its prefix.
+	ctx = a.withAgentContext(ctx)
 	messages := append([]provider.Message(nil), provider.ModelMessages(visible)...)
 	messages = a.providerProjectionMessages(messages)
 	for i := range messages {
