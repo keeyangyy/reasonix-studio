@@ -26,6 +26,9 @@ type workspaceFile struct {
 	// may be written through this route.
 	Root     string `json:"root,omitempty"`
 	ReadOnly bool   `json:"readOnly,omitempty"`
+	// RealPath is where an outside document actually lives once links are
+	// followed; a relative link beside it resolves from here.
+	RealPath string `json:"realPath,omitempty"`
 }
 
 func fileRevision(data []byte) string {

@@ -36,7 +36,7 @@ func newDocumentFixtureAt(t *testing.T, granted, aliased bool) *documentFixture 
 	for dir, names := range map[string][]string{
 		f.work:    {"site/index.html", "site/app.js", "site/run.exe", "site/note.txt", "page.HTML", "pdf/a.pdf", "pic.svg"},
 		f.library: {"docs/guide.html"},
-		f.other:   {"secret.html"},
+		f.other:   {"secret.html", "script.js", "notes/guide.md"},
 	} {
 		for _, name := range names {
 			path := filepath.Join(dir, filepath.FromSlash(name))
@@ -115,19 +115,54 @@ func TestOpenDocumentStartsAnAllowedFileInsideTheWorkspaceOrAGrantedFolder(t *te
 	}
 }
 
-func TestOpenDocumentRefusesWhatIsOutsideTheRoots(t *testing.T) {
+func TestOpenDocumentRefusesRelativeEscapePaths(t *testing.T) {
 	f := newDocumentFixture(t, true)
-	for _, path := range []string{
-		filepath.Join(f.other, "secret.html"),
-		filepath.Join(f.work, "..", filepath.Base(f.other), "secret.html"),
-		"../" + filepath.Base(f.other) + "/secret.html",
-	} {
-		if code, why := f.open(t, path); code != http.StatusForbidden || why != codeDocumentOutsideRoots {
-			t.Errorf("%s: status %d code %q, want 403 %s", path, code, why, codeDocumentOutsideRoots)
-		}
+	path := "../" + filepath.Base(f.other) + "/secret.html"
+	if code, why := f.open(t, path); code != http.StatusForbidden || why != codeDocumentOutsideRoots {
+		t.Errorf("%s: status %d code %q, want 403 %s", path, code, why, codeDocumentOutsideRoots)
 	}
 	if len(f.launched) != 0 {
-		t.Fatalf("something outside the roots was started: %v", f.launched)
+		t.Fatalf("a relative escape was started: %v", f.launched)
+	}
+}
+
+func TestOpenDocumentOpensDocumentsOutsideTheRoots(t *testing.T) {
+	f := newDocumentFixture(t, true)
+	fakeHome := testenv.TempDir(t)
+	if err := os.MkdirAll(filepath.Join(fakeHome, "docs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fakeHome, "docs", "home.md"), []byte("home"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(fakeHome, ".ssh"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fakeHome, ".ssh", "key.md"), []byte("secret"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", fakeHome)
+	t.Setenv("USERPROFILE", fakeHome)
+
+	for _, path := range []string{
+		filepath.Join(f.other, "notes", "guide.md"),
+		filepath.Join(f.other, "secret.html"),
+		"~/docs/home.md",
+	} {
+		before := len(f.launched)
+		if code, why := f.open(t, path); code != http.StatusOK || len(f.launched) != before+1 {
+			t.Errorf("%s: status %d code %q launched %v, want 200 and one launch", path, code, why, f.launched)
+		}
+	}
+	if code, why := f.open(t, filepath.Join(f.other, "script.js")); code != http.StatusBadRequest || why != codeDocumentType {
+		t.Errorf("external non-document: status %d code %q, want 400 %s", code, why, codeDocumentType)
+	}
+	before := len(f.launched)
+	if code, why := f.open(t, "~/.ssh/key.md"); code != http.StatusForbidden || why != codeDocumentOutsideRoots {
+		t.Errorf("credential document: status %d code %q, want 403 %s", code, why, codeDocumentOutsideRoots)
+	}
+	if len(f.launched) != before {
+		t.Fatalf("a refused external document was started: %v", f.launched)
 	}
 }
 
@@ -182,6 +217,19 @@ func TestOpenDocumentJudgesTheResolvedFileNotTheLinksName(t *testing.T) {
 	}
 }
 
+func TestOpenDocumentKeepsOtherTildeNamesInTheWorkspace(t *testing.T) {
+	f := newDocumentFixture(t, true)
+	if err := os.WriteFile(filepath.Join(f.work, "~draft.html"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code, why := f.open(t, "~missing.md"); code != http.StatusNotFound || why != codeDocumentMissing {
+		t.Errorf("a missing ~ name: status %d code %q, want 404 %s", code, why, codeDocumentMissing)
+	}
+	if code, why := f.open(t, "~draft.html"); code != http.StatusOK || len(f.launched) != 1 {
+		t.Errorf("a ~ name in the workspace: status %d code %q launched %v, want 200", code, why, f.launched)
+	}
+}
+
 func TestOpenDocumentReportsAFailedLaunch(t *testing.T) {
 	f := newDocumentFixture(t, true)
 	f.launchErr = os.ErrPermission
@@ -210,7 +258,7 @@ func TestOpenDocumentAcceptsAPathSpelledThroughALinkedWorkspace(t *testing.T) {
 			t.Errorf("%s: status %d code %q launched %v, want 200 and one launch", path, code, why, f.launched)
 		}
 	}
-	if code, why := f.open(t, filepath.Join(f.other, "secret.html")); code != http.StatusForbidden || why != codeDocumentOutsideRoots {
-		t.Errorf("outside the roots with an aliased workspace: status %d code %q", code, why)
+	if code, why := f.open(t, "../"+filepath.Base(f.other)+"/secret.html"); code != http.StatusForbidden || why != codeDocumentOutsideRoots {
+		t.Errorf("a relative escape with an aliased workspace: status %d code %q", code, why)
 	}
 }

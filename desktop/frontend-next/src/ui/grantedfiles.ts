@@ -1,5 +1,6 @@
 import type { AgentPort } from "../port/port";
 import { docRef } from "./docrefs";
+import { externalFileLink, externalRelativePath, parseExternalFile } from "./externalfiles";
 import { conversationFile } from "./filelinks";
 import type { LocalRefs } from "./Markdown";
 
@@ -40,13 +41,21 @@ export function grantedFileKey(folders: string[], href: string): string | null {
  *  and a picture loads from the same folder; beside a workspace file, as before. */
 export function documentRefs(filePath: string, port: AgentPort, open: (path: string) => void): LocalRefs {
   const held = parseGrantedFile(filePath);
-  const resolve = (href: string) => docRef(held ? held.rel : filePath, href);
+  const outside = parseExternalFile(filePath);
+  const resolve = (href: string) => docRef(held ? held.rel : outside ? outside.path : filePath, href);
   return {
     link: (href) => {
+      const external = externalFileLink(href);
+      if (external) return () => open(external);
+      if (outside) {
+        const relative = externalRelativePath(outside.path, href);
+        return relative ? () => open(relative) : null;
+      }
       const to = resolve(href);
       return to ? () => open(held ? grantedFilePath(held.root, to) : to) : null;
     },
     image: (src) => {
+      if (outside) return null;
       const at = resolve(src);
       return at ? port.workspaceImageURL(at, held?.root) : null;
     },

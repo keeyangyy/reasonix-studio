@@ -97,6 +97,9 @@ export interface WorkspaceFile {
   root?: string;
   // True for a file read from a granted folder: it can be read here, never saved.
   readOnly?: boolean;
+  // Where an outside document lives after links are followed; its own relative
+  // links resolve from here.
+  realPath?: string;
 }
 
 export interface FileRef {

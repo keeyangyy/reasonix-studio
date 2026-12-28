@@ -3,6 +3,7 @@ import type { AgentPort } from "../port/port";
 import { host } from "../port/host";
 import type { LocalRefs } from "./Markdown";
 import { GRANTED, conversationFile, isLocalPathShape } from "./filelinks";
+import { externalFileLink, externalKeyFromHref } from "./externalfiles";
 import { GRANTED_FILE, grantedFileKey, grantedFilePath } from "./grantedfiles";
 import { WorkbenchFileMenu, absoluteWorkspacePath, type FileMenu } from "./WorkbenchFileMenu";
 
@@ -62,20 +63,30 @@ export function useConversationFiles(port: AgentPort, root: string, remote: bool
       const held = grantedMark(src);
       return held ? image(held) : null;
     }
+    // A home reference is never a workspace-relative path: "~/notes/a.md" names
+    // the user's home, even though docRef would happily resolve it inside the tree.
+    const home = (href: string) => {
+      const raw = href.trim();
+      return raw === "~" || raw.startsWith("~/") || raw.startsWith("~\\") ? externalFileLink(href) : null;
+    };
     // A path in text may become a link when it is in the workspace or in a granted folder.
-    const linkable = (href: string) => path(href) ?? (isLocalPathShape(href) ? grantedFileKey(granted, href) : null);
+    const linkable = (href: string) => home(href) ?? path(href) ?? (isLocalPathShape(href) ? grantedFileKey(granted, href) : null) ?? externalFileLink(href);
     return {
       file: (ref) => () => ask(ref.root ? grantedFilePath(ref.root, ref.path) : ref.path),
       path,
       linkable,
-      title: (href) => { const file = path(href); return file ? absoluteWorkspacePath(root, file) : ""; },
+      title: (href) => { const file = home(href) ? null : path(href); return file ? absoluteWorkspacePath(root, file) : ""; },
       link: (href) => {
+        const outside = home(href);
+        if (outside) return () => ask(outside);
         const file = path(href);
         if (file) return () => ask(file);
         const held = href.startsWith(`${GRANTED_FILE}/`) || href.includes(`/${GRANTED_FILE}/`)
           ? decodeURIComponent(href.slice(href.indexOf(GRANTED_FILE)))
           : isLocalPathShape(href) ? grantedFileKey(granted, href) : null;
-        return held ? () => ask(held) : null;
+        if (held) return () => ask(held);
+        const external = externalKeyFromHref(href) ?? externalFileLink(href);
+        return external ? () => ask(external) : null;
       },
       image,
       granted: grantedMark,

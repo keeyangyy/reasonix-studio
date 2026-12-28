@@ -428,6 +428,10 @@ export class SsePort extends SseTerminal implements AgentPort {
     return this.get<WorkspaceFile>(`/workspace/file?path=${encodeURIComponent(path)}${root ? `&root=${encodeURIComponent(root)}` : ""}`);
   }
 
+  workspaceExternalFile(path: string) {
+    return this.get<WorkspaceFile>(`/workspace/external-file?path=${encodeURIComponent(path)}`);
+  }
+
   async workspacePreviewInfo(ref: import("./workspace").FileRef, signal?: AbortSignal) {
     const query = new URLSearchParams({ path: ref.path, ...(ref.root ? { root: ref.root } : {}) });
     const res = await fetch(`${this.base}/workspace/preview/info?${query}`, { credentials: "same-origin", signal });
