@@ -89,7 +89,7 @@ export class MockProvider extends MockBoundary {
   // the form's own values is not.
   private readonly lastChecks = new Map<string, NonNullable<ProviderEntry["lastCheck"]>>();
 
-  async providers(): Promise<ProviderEntry[]> {
+  async providers(_scope?: "all"): Promise<ProviderEntry[]> {
     return this.sources.map((s) => (this.lastChecks.has(s.name) ? { ...s, lastCheck: this.lastChecks.get(s.name) } : s));
   }
 

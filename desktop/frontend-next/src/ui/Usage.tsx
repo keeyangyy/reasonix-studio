@@ -162,14 +162,14 @@ export function Usage({ port }: { port: AgentPort }) {
   useEffect(() => {
     let live = true;
     Promise.all([
-      port.providers().catch(() => []),
+      port.providers("all").catch(() => []),
       port.models().catch(() => []),
     ]).then(([providers, models]) => {
       if (!live) return;
       const labels: Record<string, string> = {};
-      // A source can be absent from providers() while still being reachable
-      // through the model catalog. Fill those first, then let providers()
-      // override them with the connection panel's canonical metadata.
+      // The usage page names every source the records carry, including one
+      // outside provider_access, so the list is read in full. Fill from the
+      // model catalog first, then let the connection panel's metadata override.
       for (const m of models) {
         const label = m.displayName?.trim() || providerFallback(m.kind, m.vendor);
         if (label) labels[m.provider] = label;

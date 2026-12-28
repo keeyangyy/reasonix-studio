@@ -159,16 +159,26 @@ type providerView struct {
 	LastCheck *providerLastCheck `json:"lastCheck,omitempty"`
 }
 
-func (s *Server) providers(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) providers(w http.ResponseWriter, r *http.Request) {
 	cfg, err := config.Load()
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, err)
 		return
 	}
-	current, _, _ := strings.Cut(currentModelRef(s.ctl()), "/")
+	ctrl := s.ctl()
+	currentRef := currentModelRef(ctrl)
+	current, _, _ := strings.Cut(currentRef, "/")
+	label := ctrl.Label()
+	all := r.URL.Query().Get("scope") == "all"
 	out := make([]providerView, 0, len(cfg.Providers))
 	for i := range cfg.Providers {
 		p := &cfg.Providers[i]
+		// The settings list follows provider_access as /models does: a source
+		// outside the list is not offered, unless it holds the conversation's
+		// current model, which stays listed so the panel can show it.
+		if !all && !providerVisibleInModelList(cfg, p, providerListedModels(p), currentRef, label) {
+			continue
+		}
 		settable := visionSettableOf(cfg, p)
 		out = append(out, providerView{
 			LastCheck:            lastCheckOf(p),

@@ -3,6 +3,7 @@ package serve
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"reasonix/internal/contract/config"
@@ -42,6 +43,11 @@ func storeProviderEntries(w http.ResponseWriter, known *config.Config, entries [
 		if err := cfg.UpsertProvider(entry); err != nil {
 			writeErr(w, http.StatusBadRequest, err)
 			return false
+		}
+		// A saved source has to stay visible after saving: when the desktop
+		// declares an access list, the new entry joins it. No list shows all.
+		if cfg.Desktop.ProviderAccess != nil && !slices.Contains(cfg.Desktop.ProviderAccess, entry.Name) {
+			cfg.Desktop.ProviderAccess = append(cfg.Desktop.ProviderAccess, entry.Name)
 		}
 	}
 	if err := cfg.SaveTo(config.UserConfigPath()); err != nil {

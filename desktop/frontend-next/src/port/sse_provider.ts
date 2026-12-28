@@ -14,8 +14,8 @@ export class SseProvider extends SseBoundary {
   providerHealth(name: string): Promise<ProviderHealth> {
     return this.post0<ProviderHealth>("/providers/health", { name });
   }
-  providers() {
-    return this.get<ProviderEntry[]>("/providers");
+  providers(scope?: "all") {
+    return this.get<ProviderEntry[]>(scope === "all" ? "/providers?scope=all" : "/providers");
   }
   protocols() {
     return this.get<Protocol[]>("/providers/protocols");
