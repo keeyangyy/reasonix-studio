@@ -138,8 +138,13 @@ func TestForcedCompactWaivesEconomicsOnly(t *testing.T) {
 	if err != nil && !IsCompactionDeclined(err) {
 		t.Fatalf("forced CompactNow: %v", err)
 	}
-	if archivedFolds(a) == first {
-		t.Error("a forced request over the same context made no fold")
+	if !verdict.Compacted() {
+		t.Errorf("a forced request over the same context made no fold: %+v", verdict)
+	}
+	// Only the earlier digest was foldable; it is rewritten in place without
+	// writing a duplicate archive file.
+	if archivedFolds(a) != first {
+		t.Errorf("a summary-only fold wrote a new archive file: files=%d, want %d", archivedFolds(a), first)
 	}
 	// Whatever it bought, the projection stays a projection: a candidate that
 	// is not smaller than what it replaces is still refused.

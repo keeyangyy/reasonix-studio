@@ -31,13 +31,44 @@ func (a *contextWindow) outputsDir() string {
 	return sessionstore.ScratchOutputsDir()
 }
 
+// archiveOriginalMessages drops earlier compaction summaries from the fold:
+// a digest already condenses content the archive holds, so repeating it would
+// duplicate the record.
+func archiveOriginalMessages(msgs []provider.Message) []provider.Message {
+	out := make([]provider.Message, 0, len(msgs))
+	for _, m := range msgs {
+		if !isCompactionSummary(m) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
 // foldToArchive asks one summary of the visible context (the sampling request
-// plus the instruction), then writes the fold verbatim to its content-named
-// archive file. The returned text stands in for the fold: the summary followed
-// by the pointer, or the pointer alone with a note that no summary was produced.
+// plus the instruction), then writes the fold's original messages verbatim to
+// a content-named archive file. Earlier digests are not written to the archive
+// (the originals are already there); the returned text stands in for the fold.
 func (a *contextWindow) foldToArchive(ctx context.Context, fold, visible []provider.Message, instructions string) (foldSummary, error) {
 	res := foldSummary{Mode: CompactionModeArchived, Spans: 1, FoldTokens: a.summaryInputTokens(fold)}
-	body := renderTranscriptVerbatim(fold)
+	archived := archiveOriginalMessages(fold)
+	if len(archived) == 0 {
+		// The fold held only an earlier digest: there is no original message
+		// to archive, so the new digest stands alone without an archive file.
+		summary, usage, calls, err := a.summarizeFold(ctx, visible, instructions)
+		res.Usage = usage
+		if err != nil {
+			if ctx.Err() != nil {
+				return res, ctx.Err()
+			}
+			res.Text = noSummaryNotice
+			return res, nil
+		}
+		res.Mode = CompactionModeSummarized
+		res.Calls = calls
+		res.Text = summary
+		return res, nil
+	}
+	body := renderTranscriptVerbatim(archived)
 	if strings.TrimSpace(body) == "" {
 		return res, fmt.Errorf("archive: nothing to archive")
 	}
@@ -67,17 +98,17 @@ func (a *contextWindow) foldToArchive(ctx context.Context, fold, visible []provi
 	}
 	if err != nil {
 		if ctx.Err() != nil {
-			res.Text = archivePointer(path, len(fold), instructions, false)
+			res.Text = archivePointer(path, len(archived), instructions, false)
 			return res, ctx.Err()
 		}
 		// No retry: a failed or over-limit summary leaves the verbatim archive
 		// pointer as the whole interface, with a note that no summary exists.
-		res.Text = noSummaryNotice + "\n\n" + archivePointer(path, len(fold), instructions, false)
+		res.Text = noSummaryNotice + "\n\n" + archivePointer(path, len(archived), instructions, false)
 		return res, nil
 	}
 	res.Mode = CompactionModeSummarized
 	res.Calls = calls
-	res.Text = summary + "\n\n" + archivePointer(path, len(fold), instructions, true)
+	res.Text = summary + "\n\n" + archivePointer(path, len(archived), instructions, true)
 	return res, nil
 }
 
@@ -85,9 +116,9 @@ func archivePointer(path string, n int, instructions string, summarized bool) st
 	var b strings.Builder
 	record := "They were archived, not summarized: the record is complete and verbatim."
 	if summarized {
-		record = "They were archived verbatim: the record is complete."
+		record = "They were archived verbatim; the digest stays in context and is not repeated in the archive: the original record is complete."
 	}
-	fmt.Fprintf(&b, "%d earlier message(s) were moved out of this conversation to free context. %s\n\n", n, record)
+	fmt.Fprintf(&b, "%d earlier original message(s) were moved out of this conversation to free context. %s\n\n", n, record)
 	fmt.Fprintf(&b, "Archive: %s\n\n", path)
 	b.WriteString("Read it with read_file (a window at a time when it is long) or search it with grep for a name, path or keyword. Before you continue, recover from it the goal, the decisions made, the files touched and what remains, and say what you will do next. Do not guess what it contains.")
 	if focus := strings.TrimSpace(instructions); focus != "" {
