@@ -60,12 +60,12 @@ func (a *contextWindow) foldToArchive(ctx context.Context, fold, visible []provi
 			if ctx.Err() != nil {
 				return res, ctx.Err()
 			}
-			res.Text = noSummaryNotice
+			res.Text = legacySummaryHeading + "\n" + noSummaryNoticeLegacy
 			return res, nil
 		}
 		res.Mode = CompactionModeSummarized
 		res.Calls = calls
-		res.Text = summary
+		res.Text = legacySummaryHeading + "\n" + summary
 		return res, nil
 	}
 	body := renderTranscriptVerbatim(archived)
@@ -103,12 +103,13 @@ func (a *contextWindow) foldToArchive(ctx context.Context, fold, visible []provi
 		}
 		// No retry: a failed or over-limit summary leaves the verbatim archive
 		// pointer as the whole interface, with a note that no summary exists.
-		res.Text = noSummaryNotice + "\n\n" + archivePointer(path, len(archived), instructions, false)
+		res.Text = archivePointer(path, len(archived), instructions, false) + "\n\n" + noSummaryNotice
 		return res, nil
 	}
 	res.Mode = CompactionModeSummarized
 	res.Calls = calls
-	res.Text = summary + "\n\n" + archivePointer(path, len(archived), instructions, true)
+	res.Text = archivePointer(path, len(archived), instructions, true) + "\n\n" +
+		summaryHeading + "\n" + summaryArchiveNote + "\n" + summary
 	return res, nil
 }
 
@@ -120,7 +121,10 @@ func archivePointer(path string, n int, instructions string, summarized bool) st
 	}
 	fmt.Fprintf(&b, "%d earlier original message(s) were moved out of this conversation to free context. %s\n\n", n, record)
 	fmt.Fprintf(&b, "Archive: %s\n\n", path)
-	b.WriteString("Read it with read_file (a window at a time when it is long) or search it with grep for a name, path or keyword. Before you continue, recover from it the goal, the decisions made, the files touched and what remains, and say what you will do next. Do not guess what it contains.")
+	b.WriteString("Read it with read_file (a window at a time when it is long) or search it with grep for a name, path or keyword. " +
+		"The archive records the whole transcript: [user] and [assistant] are the conversation text; [assistant calls <name>] <arguments> lines are the tool calls the assistant made, and each [tool <name> result] block is that call's output. " +
+		"To recover context, read the [user] and [assistant] text first, and consult the tool results only where you need the commands, files or errors. " +
+		"Before you continue, recover from it the goal, the decisions made, the files touched and what remains, and say what you will do next. Do not guess what it contains.")
 	if focus := strings.TrimSpace(instructions); focus != "" {
 		b.WriteString("\n\nWhat the user asked you to keep in focus: " + focus)
 	}

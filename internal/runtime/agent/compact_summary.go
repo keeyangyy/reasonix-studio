@@ -21,6 +21,21 @@ const (
 	summaryOutputMaxTokens   = 32768 // max digest output; shared windows shrink it
 	minSummaryOutputTokens   = 512
 	summaryReasoningMaxBytes = 32768 // byte cap for a surfaced reasoning-only digest
+	// summaryHeading opens the stand-in message a fold leaves in context; it
+	// stays stable so a digest is recognizable wherever it was made.
+	summaryHeading = "Summary of the earlier conversation (older messages were compacted to save context):"
+	// summaryArchiveNote sits between the heading and the digest when the
+	// archive pointer leads the message.
+	summaryArchiveNote = "This summary condenses the archive above; consult the archive for the details."
+	// legacySummaryHeading keeps the older wrapper for a fold that only held an
+	// earlier digest and therefore has no archive file to point at.
+	legacySummaryHeading = "Summary of earlier conversation (older messages were compacted to save context):"
+	// noSummaryNotice follows the archive pointer when the summarizer produced
+	// nothing: the archive is then the whole stand-in.
+	noSummaryNotice = "No summary was produced for this compaction. The archive above is the complete verbatim record — read it to recover the information you need before continuing."
+	// noSummaryNoticeLegacy is the no-archive wording: nothing was moved out,
+	// so the pointer to read is the earlier digest itself.
+	noSummaryNoticeLegacy = "No summary was produced for this compaction; read the archive below if you need details from before this point."
 )
 
 var (
@@ -58,8 +73,6 @@ What is still in progress or unstarted, and the single most concrete next action
 Rules: be terse — bullet points and fragments, not prose. Preserve identifiers, paths, and numbers exactly. Merge valid facts from any existing <compaction-summary> and remove facts superseded by later messages. The summary may end with a "## Folded work index" section whose lines start "- #n"; those lines are host-written addresses, not facts: do not merge, rewrite, renumber, or cite them, and do not copy the section into your output. Do NOT invent anything not present in the messages; if something is unknown, leave it out rather than guessing. Output only the structured Markdown briefing. Do not call tools. Do not output reasoning.
 
 Write the summary body in Simplified Chinese. Keep the seven section headings above in English, and keep identifiers, file paths, commands, and numbers exactly as written.`
-
-const noSummaryNotice = "No summary was produced for this compaction; read the archive below if you need details from before this point."
 
 // summaryOutputBudget is the digest's output token cap: 32768 normally, capped
 // by the configured total output budget when one is set, and at most a quarter

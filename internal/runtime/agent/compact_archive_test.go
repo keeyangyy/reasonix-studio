@@ -75,6 +75,15 @@ func TestAFoldIsSummarizedAndPointsAtItsFile(t *testing.T) {
 	if !strings.Contains(summary, "the API contract") {
 		t.Fatalf("the pointer dropped the requested focus:\n%s", summary)
 	}
+	if pointerAt, headAt, digestAt := strings.Index(summary, "earlier original message(s) were moved out of this conversation"), strings.Index(summary, summaryHeading), strings.Index(summary, "a summarizer was asked"); pointerAt < 0 || headAt < 0 || digestAt < 0 || pointerAt > headAt || headAt > digestAt {
+		t.Fatalf("the archive pointer must lead and the digest follow its heading:\n%s", summary)
+	}
+	if !strings.Contains(summary, summaryArchiveNote) {
+		t.Fatalf("the digest is missing the archive note:\n%s", summary)
+	}
+	if !strings.Contains(summary, "[assistant calls <name>] <arguments>") || !strings.Contains(summary, "read the [user] and [assistant] text first") {
+		t.Fatalf("the archive guide is missing from the pointer:\n%s", summary)
+	}
 
 	files, err := filepath.Glob(filepath.Join(dir, "session.outputs", "fold-*.md"))
 	if err != nil || len(files) != 1 {
@@ -94,6 +103,9 @@ func TestAFoldIsSummarizedAndPointsAtItsFile(t *testing.T) {
 	carried := false
 	for _, m := range visible {
 		if isCompactionSummary(m) && strings.Contains(m.Content, "a summarizer was asked") && strings.Contains(m.Content, files[0]) {
+			if strings.Index(m.Content, "Archive: ") > strings.Index(m.Content, summaryHeading) {
+				t.Fatalf("the model-visible message must lead with its archive pointer:\n%s", m.Content)
+			}
 			carried = true
 		}
 	}
@@ -237,5 +249,8 @@ func TestArchiveOfOnlyAnEarlierSummaryWritesNoFile(t *testing.T) {
 	}
 	if res.Text == "" || strings.Contains(res.Text, "Archive:") || strings.Contains(res.Text, "<compaction-summary>") {
 		t.Fatalf("summary-only fold text should be the digest without a pointer: %q", res.Text)
+	}
+	if !strings.HasPrefix(res.Text, legacySummaryHeading+"\n") {
+		t.Fatalf("summary-only fold text should keep the legacy heading: %q", res.Text)
 	}
 }
