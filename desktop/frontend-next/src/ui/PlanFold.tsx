@@ -120,7 +120,10 @@ export function PlanFold({ plan, goal, goalStatus, goalRuntime, shown, running, 
       )}
       {mounted && (
         <div className="studio-todo-body" ref={list} data-closing={leaving ? "" : undefined}>
-          <div className="studio-todo-head">
+          <div
+            className="studio-todo-head"
+            onClick={(e) => { if (!(e.target as Element).closest("button")) put(); }}
+          >
             {moving && plan.length > 0 ? <RMark className="plan-spin" /> : goalOnly && <StudioIcon name="target" />}
             <b>{title}</b>
             {status}
