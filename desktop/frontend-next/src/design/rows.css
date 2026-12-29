@@ -90,7 +90,7 @@
 :root { --recent: #b9bcbf; }
 :root[data-theme="dark"] { --recent: #6d7173; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --recent: #6d7173; } }
-.dot { width: 7px; height: 7px; border-radius: 50%; flex: none; display: inline-block; }
+.dot[data-s] { width: 7px; height: 7px; border-radius: 50%; flex: none; display: inline-block; }
 .dot[data-s="waiting"] { background: #e8c76a; animation: dot-blink 1s steps(1, end) infinite; }
 .dot[data-s="running"] { background: #36c08a; animation: dot-ring 1.5s ease-out infinite; }
 .dot[data-s="unread"] { background: #2f8cff; box-shadow: 0 0 0 2px rgb(47 140 255 / 16%); }

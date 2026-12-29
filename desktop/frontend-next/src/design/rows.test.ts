@@ -17,7 +17,7 @@ describe("session and project rows follow the board", () => {
   });
 
   it("marks state with one 7px dot shared by tabs and rows: waiting yellow, running green, unread blue, recent grey, read clear", () => {
-    expect(rule(".dot")).toMatch(/width:\s*7px[^}]*height:\s*7px/);
+    expect(rule(".dot[data-s]")).toMatch(/width:\s*7px[^}]*height:\s*7px/);
     expect(rule('.dot[data-s="waiting"]')).toMatch(/#e8c76a/);
     expect(rule('.dot[data-s="running"]')).toMatch(/#36c08a/);
     expect(rule('.dot[data-s="unread"]')).toMatch(/#2f8cff/);
