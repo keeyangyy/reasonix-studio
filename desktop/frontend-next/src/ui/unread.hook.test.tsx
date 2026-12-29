@@ -66,4 +66,26 @@ describe("useViewed", () => {
     await act(async () => {});
     expect(port.markSessionViewed).toHaveBeenCalledTimes(1);
   });
+
+  it("reads the list again when another pane's turn ends, without marking it viewed", async () => {
+    const reload = vi.fn(() => Promise.resolve());
+    const first = { markSessionViewed: vi.fn(() => Promise.resolve()) } as unknown as AgentPort;
+    const second = { markSessionViewed: vi.fn(() => Promise.resolve()) } as unknown as AgentPort;
+    const ports = new Map([["r1", first], ["r2", second]]);
+    const runtimes: RuntimeView[] = [rt, { id: "r2", base: "", root: "/w", name: "w", sessionPath: "/b" }];
+    const { result } = renderHook(() => useViewed({ runtimes, ports, active: "r1", tree: book(false), remote: {}, reload }));
+    await act(async () => result.current.turnDone("r2"));
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(first.markSessionViewed).not.toHaveBeenCalled();
+    expect(second.markSessionViewed).not.toHaveBeenCalled();
+  });
+
+  it("reads the list again without marking it when the active pane ends while the window is unfocused", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    const reload = vi.fn(() => Promise.resolve());
+    const { port, view } = setup(() => Promise.resolve(), reload);
+    await act(async () => view.result.current.turnDone("r1"));
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(port.markSessionViewed).not.toHaveBeenCalled();
+  });
 });

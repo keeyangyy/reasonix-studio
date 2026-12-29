@@ -96,7 +96,11 @@ export function useViewed({ runtimes, ports, active, tree, remote, reload }: Inp
   const view = useCallback((id: string) => mark(id, false), [mark]);
   const turnDone = useCallback(
     (id: string) => {
+      // A turn ending anywhere changes what the session list should show, so
+      // every pane reads it again; only the pane the person is looking at is
+      // marked viewed.
       if (id === now.current.active && document.hasFocus()) mark(id, true);
+      else void now.current.reload().catch(() => {});
     },
     [mark],
   );
@@ -142,7 +146,23 @@ export function useViewed({ runtimes, ports, active, tree, remote, reload }: Inp
   return { view, turnDone, tree: local, remote: far };
 }
 
+// One count across the local tree and every remote one, keyed by host and
+// path so the same session is never counted twice.
+export function unreadCount(tree: TreeWorkspace[], remote: Trees): number {
+  const keys = new Set<string>();
+  const add = (host: string, book: TreeWorkspace[] | null | undefined) => {
+    for (const ws of book ?? []) {
+      for (const s of ws.sessions) {
+        if (s.unread && !s.archived) keys.add(keyOf(host, s.path));
+      }
+    }
+  };
+  add("", tree);
+  for (const [host, book] of Object.entries(remote)) add(host, book);
+  return keys.size;
+}
+
 export function useUnreadBadge(tree: TreeWorkspace[], remote: Trees) {
-  const unread = useMemo(() => [tree, ...Object.values(remote)].some((book) => book?.some((ws) => ws.sessions.some((s) => s.unread && !s.archived))), [tree, remote]);
-  useEffect(() => { void host().setUnreadBadge(unread).catch(() => {}); }, [unread]);
+  const count = useMemo(() => unreadCount(tree, remote), [tree, remote]);
+  useEffect(() => { void host().setUnreadBadge(count).catch(() => {}); }, [count]);
 }

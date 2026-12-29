@@ -193,7 +193,7 @@ describe("opening a session clears its mark", () => {
     await waitFor(() => expect(dotIn(screen.getByRole("treeitem", { name: /Release notes/ }))).toBeTruthy());
     expect(screen.getByRole("treeitem", { name: /Release notes/ }).querySelector("time")).not.toBeNull();
     expect(document.querySelector('[role="alert"]')).toBeNull();
-    await waitFor(() => expect(badge).toHaveBeenLastCalledWith(true));
+    await waitFor(() => expect(badge).toHaveBeenLastCalledWith(1));
   });
 
   it("clears a session that is already the active pane when its row is clicked again", async () => {
@@ -342,12 +342,12 @@ describe("the application icon follows unread task completions", () => {
     const badge = vi.spyOn(host(), "setUnreadBadge").mockResolvedValue();
     const k = kernel([RELEASE, DOCS]);
     render(<App hub={k.hub} />);
-    await waitFor(() => expect(badge).toHaveBeenLastCalledWith(true));
+    await waitFor(() => expect(badge).toHaveBeenLastCalledWith(2));
     await userEvent.click(await row(/Release notes/));
     await waitFor(() => expect(k.viewed).toContain(RELEASE));
-    expect(badge).toHaveBeenLastCalledWith(true);
+    expect(badge).toHaveBeenLastCalledWith(1);
     await userEvent.click(await row(/Docs sweep/));
-    await waitFor(() => expect(badge).toHaveBeenLastCalledWith(false));
+    await waitFor(() => expect(badge).toHaveBeenLastCalledWith(0));
   });
 
   it("marks a background completion and clears only the active conversation on window focus", async () => {
@@ -359,10 +359,10 @@ describe("the application icon follows unread task completions", () => {
     k.unread.add(MAIN);
     await k.emit(MAIN, { kind: "turn_started" });
     await k.emit(MAIN, { kind: "turn_done" });
-    await waitFor(() => expect(badge).toHaveBeenLastCalledWith(true));
+    await waitFor(() => expect(badge).toHaveBeenLastCalledWith(1));
     focused(true);
     act(() => window.dispatchEvent(new Event("focus")));
-    await waitFor(() => expect(badge).toHaveBeenLastCalledWith(false));
+    await waitFor(() => expect(badge).toHaveBeenLastCalledWith(0));
     expect(k.viewed).toContain(MAIN);
   });
 });
@@ -379,15 +379,15 @@ it("does not clear a completion when focus returns to settings covering the conv
   k.unread.add(MAIN);
   await k.emit(MAIN, { kind: "turn_started" });
   await k.emit(MAIN, { kind: "turn_done" });
-  await waitFor(() => expect(badge).toHaveBeenLastCalledWith(true));
+  await waitFor(() => expect(badge).toHaveBeenLastCalledWith(1));
   focused(true);
   act(() => window.dispatchEvent(new Event("focus")));
   await act(async () => {});
   expect(k.viewed).not.toContain(MAIN);
-  expect(badge).toHaveBeenLastCalledWith(true);
+  expect(badge).toHaveBeenLastCalledWith(1);
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "设置" })).toBeNull());
-  await waitFor(() => expect(badge).toHaveBeenLastCalledWith(false));
+  await waitFor(() => expect(badge).toHaveBeenLastCalledWith(0));
   expect(k.viewed).toContain(MAIN);
 });
 

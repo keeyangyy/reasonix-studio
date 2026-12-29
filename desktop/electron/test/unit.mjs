@@ -3221,9 +3221,11 @@ const { setUnreadBadge } = require("../src/badge.js");
 test("macOS marks and clears the application Dock badge", () => {
   const badges = [];
   const app = { dock: { setBadge: (text) => badges.push(text) } };
-  setUnreadBadge(true, {}, { app }, "darwin");
-  setUnreadBadge(false, {}, { app }, "darwin");
-  assert.deepEqual(badges, ["•", ""]);
+  setUnreadBadge(1, {}, { app }, "darwin");
+  setUnreadBadge(0, {}, { app }, "darwin");
+  setUnreadBadge(3, {}, { app }, "darwin");
+  setUnreadBadge(12, {}, { app }, "darwin");
+  assert.deepEqual(badges, ["•", "", "3", "9+"]);
 });
 
 test("Windows uses a red dot overlay and removes it when all sessions are read", () => {
@@ -3231,8 +3233,8 @@ test("Windows uses a red dot overlay and removes it when all sessions are read",
   const win = { setOverlayIcon: (...args) => calls.push(args) };
   let pixels;
   const nativeImage = { createFromBitmap: (buffer, size) => { pixels = buffer; assert.deepEqual(size, { width: 16, height: 16 }); return "dot"; } };
-  setUnreadBadge(true, win, { nativeImage }, "win32");
-  setUnreadBadge(false, win, { nativeImage }, "win32");
+  setUnreadBadge(1, win, { nativeImage }, "win32");
+  setUnreadBadge(0, win, { nativeImage }, "win32");
   const at = (x, y) => [...pixels.subarray((y * 16 + x) * 4, (y * 16 + x) * 4 + 4)];
   assert.equal(pixels[3], 0);
   assert.deepEqual(at(8, 8), [64, 64, 224, 255]);
@@ -3242,12 +3244,36 @@ test("Windows uses a red dot overlay and removes it when all sessions are read",
   assert.deepEqual(calls, [["dot", "Reasonix Studio"], [null, ""]]);
 });
 
+test("Windows draws a white digit inside a larger red disc for several unread sessions", () => {
+  const calls = [];
+  const win = { setOverlayIcon: (...args) => calls.push(args) };
+  let pixels;
+  const nativeImage = { createFromBitmap: (buffer) => { pixels = buffer; return "count"; } };
+  setUnreadBadge(2, win, { nativeImage }, "win32");
+  const at = (x, y) => [...pixels.subarray((y * 16 + x) * 4, (y * 16 + x) * 4 + 4)];
+  let white = 0;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (at(x, y).every((v) => v === 255)) white++;
+  assert.ok(white > 10, "the digit strokes are white");
+  assert.deepEqual(at(5, 3), [255, 255, 255, 255], "the top-left stroke of the 2");
+  assert.deepEqual(at(1, 8), [64, 64, 224, 255], "the disc fills the canvas");
+  assert.deepEqual(calls, [["count", "Reasonix Studio"]]);
+});
+
+test("Windows caps counts at 9+ on the overlay", () => {
+  const win = { setOverlayIcon: () => {} };
+  let pixels;
+  const nativeImage = { createFromBitmap: (buffer) => { pixels = buffer; return "plus"; } };
+  setUnreadBadge(12, win, { nativeImage }, "win32");
+  const at = (x, y) => [...pixels.subarray((y * 16 + x) * 4, (y * 16 + x) * 4 + 4)];
+  assert.deepEqual(at(2, 3), [255, 255, 255, 255], "a narrow 9 leads the 9+ label");
+});
+
 test("Linux clears its launcher badge without requiring Dock APIs", () => {
   const counts = [];
   const app = { setBadgeCount: (count) => counts.push(count) };
-  setUnreadBadge(true, {}, { app }, "linux");
-  setUnreadBadge(false, {}, { app }, "linux");
-  assert.deepEqual(counts, [1, 0]);
+  setUnreadBadge(3, {}, { app }, "linux");
+  setUnreadBadge(0, {}, { app }, "linux");
+  assert.deepEqual(counts, [3, 0]);
 });
 
 test("CUA readiness refuses a different process, host or driver version", () => {
