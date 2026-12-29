@@ -1,0 +1,59 @@
+name: PR metadata
+
+# Validate PR declarations in a separate workflow so body edits never cancel
+# the expensive CI workflow. The job uses a read-only token and checks out the
+# pull request merge ref so newly added scripts are available on first landing.
+#
+# Uses pull_request, not pull_request_target: GitHub blocks pull_request_target
+# on public repositories by default (workflow execution policy).
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-metadata-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-metadata:
+    name: pr-metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout pull request merge ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Collect PR changed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/${REPOSITORY}/pulls/${PR_NUMBER}/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/changed-files.txt"
+
+      - name: Check documentation impact declaration
+        env:
+          PR_BODY: ${{ github.event.pull_request.body || '' }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          DOCS_IMPACT_CHANGED_FILES_FILE: ${{ runner.temp }}/changed-files.txt
+        run: bash scripts/check-docs-impact.sh
+
+      - name: Check cache impact declaration
+        env:
+          PR_BODY: ${{ github.event.pull_request.body || '' }}
+          CACHE_IMPACT_CHANGED_FILES_FILE: ${{ runner.temp }}/changed-files.txt
+        run: bash scripts/check-cache-impact.sh
+
+      - name: Check Blast Radius declaration
+        env:
+          PR_BODY: ${{ github.event.pull_request.body || '' }}
+        run: bash scripts/check-blast-radius.sh
