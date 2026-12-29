@@ -22,16 +22,18 @@ function runningStepTool(steps: readonly Row[]): ToolItem | undefined {
 
 const failureCount = (item: Item) => (item.t === "tool" ? Number(toolFailed(item.tool)) : item.t === "reads" ? item.tools.filter(toolFailed).length : 0);
 
-/** A block of consecutive intermediate steps under one line: what the block
- *  did (operations, thoughts, failures) and, while it runs folded, the call
- *  still in flight. The body is always rendered, closed or not: find, copy and
- *  the graph's landing reach into it. */
-export function StepsFold({ open, onOpen, calls, failures, thoughts, now, children }: {
+/** A block of consecutive process rows under one line: what the block did
+ *  (operations, thoughts, failures, process notices) and, while it runs folded,
+ *  the call still in flight. The body is always rendered, closed or not: find,
+ *  copy and the graph's landing reach into it. */
+export function StepsFold({ open, onOpen, calls, failures, thoughts, notices, warns, now, children }: {
   open: boolean;
   onOpen: (next: boolean) => void;
   calls: number;
   failures: number;
   thoughts: number;
+  notices: number;
+  warns: number;
   now?: ToolItem;
   children: ReactNode;
 }) {
@@ -39,18 +41,19 @@ export function StepsFold({ open, onOpen, calls, failures, thoughts, now, childr
   // user click; only a summary activation becomes the reader's own choice.
   const picked = useRef(false);
   return (
-    <details className="activity-group steps-fold" data-failed={failures ? "" : undefined} open={open} onToggle={(e) => {
+    <details className="activity-group steps-fold" data-failed={failures ? "" : undefined} data-warn={warns > 0 && failures === 0 ? "" : undefined} open={open} onToggle={(e) => {
       if (!picked.current) return;
       picked.current = false;
       onOpen(e.currentTarget.open);
     }}>
       <summary onClick={() => { picked.current = true; }}>
-        <StudioIcon name={failures ? "warning" : "check"} className="activity-status-icon" />
+        <StudioIcon name={failures || warns ? "warning" : "check"} className="activity-status-icon" />
         <span className="activity-title">{t("chat.midsteps")}</span>
         {now && !open && <Now key={now.id} tool={now.tool} startedAt={now.tool.startedAt} />}
         {failures > 0 && <span className="activity-errors">{t("chat.n_failed", { n: failures })}</span>}
         <span className="activity-count">{t("chat.count_actions", { count: calls })}</span>
         {thoughts > 0 && <span className="activity-count">{t("chat.count_thoughts", { count: thoughts })}</span>}
+        {notices > 0 && <span className="activity-count">{t("chat.count_notices", { count: notices })}</span>}
         <StudioIcon name="down" className="activity-fold-icon" />
       </summary>
       <div className="activity-body steps-fold-body">{children}</div>

@@ -101,11 +101,30 @@ export function transcriptRows(all: Item[], opts: TranscriptRowsOptions = {}): S
 }
 
 /** A row that is only process — thinking with no visible text, or work with no
- *  host sentence — and can join its neighbours into one intermediate-step block. */
+ *  host sentence — and can join its neighbours into one process block. */
 const isStepRow = (row: Row): boolean =>
   "item" in row
     ? row.item.t === "say" && row.item.text.trim() === "" && (Boolean(row.item.reasoning?.trim()) || (row.activity?.length ?? 0) > 0)
     : "activity" in row;
+
+/** The notices that are process, not something a person has to answer. The
+ *  agent or the host carries on by itself, so they belong inside the process
+ *  block instead of splitting it; a new notice code stays a boundary until it
+ *  is named here. */
+export const STEP_NOTICES: ReadonlySet<string> = new Set([
+  "job_started", "job_finished", "job_killed", "job_failed", "job_stalled",
+  "workspace_lease", "workspace_lease_resumed", "workspace_lease_abandoned",
+  "checkpoint_recording_failed", "empty_final", "executor_handoff",
+  "permission_saved", "permission_covered", "permission_save_failed",
+  "web_search_backend_fallback", "web_fetch_backend_fallback",
+  "input_refused", "subagent_waiting",
+]);
+
+const isStepNotice = (row: Row): boolean =>
+  "item" in row && row.item.t === "notice" && STEP_NOTICES.has(row.item.code ?? "");
+
+/** A row that joins the process block: intermediate work or a process notice. */
+export const joinsSteps = (row: Row): boolean => isStepRow(row) || isStepNotice(row);
 
 /** Whether a non-step item has finished what it was producing. */
 function itemSettled(item: Item): boolean {
@@ -124,19 +143,19 @@ function rowSettled(row: Row): boolean {
   return !(row.activity ?? []).some((entry) => entry.t === "tool" && entry.running);
 }
 
-/** groupSteps gathers consecutive intermediate rows into one block. A block is
- *  live while the non-intermediate step right after it has not finished; it is
+/** groupSteps gathers consecutive process rows into one block. A block is
+ *  live while the non-process step right after it has not finished; it is
  *  turnLive while its turn is the running one. */
 function groupSteps(rows: Row[], turnLive: boolean): (Row | StepsRow)[] {
   const out: (Row | StepsRow)[] = [];
   for (let i = 0; i < rows.length; i++) {
-    if (!isStepRow(rows[i])) {
+    if (!joinsSteps(rows[i])) {
       out.push(rows[i]);
       continue;
     }
     const steps: Row[] = [rows[i]];
     let j = i + 1;
-    while (j < rows.length && isStepRow(rows[j])) steps.push(rows[j++]);
+    while (j < rows.length && joinsSteps(rows[j])) steps.push(rows[j++]);
     const next = j < rows.length ? rows[j] : undefined;
     const live = turnLive && (next === undefined || !rowSettled(next));
     out.push({ steps, id: rowIds(steps[0])[0] ?? `steps-${i}`, live, turnLive });
@@ -210,19 +229,25 @@ export function foldStats(rows: readonly Shown[], failed: (item: Item) => number
   return { calls, failures, words };
 }
 
-/** stepStats is what an intermediate-step block's header says about its contents. */
-export function stepStats(rows: readonly Row[], failed: (item: Item) => number): { calls: number; failures: number; thoughts: number } {
+/** stepStats is what a process block's header says about its contents. */
+export function stepStats(rows: readonly Row[], failed: (item: Item) => number): { calls: number; failures: number; thoughts: number; notices: number; warns: number } {
   let calls = 0;
   let failures = 0;
   let thoughts = 0;
+  let notices = 0;
+  let warns = 0;
   for (const row of rows) {
     if ("item" in row && row.item.t === "say" && (row.item.reasoning ?? "").trim() !== "") thoughts++;
+    if ("item" in row && row.item.t === "notice" && STEP_NOTICES.has(row.item.code ?? "")) {
+      notices++;
+      if (row.item.level === "warn" || row.item.level === "error") warns++;
+    }
     for (const item of row.activity ?? []) {
       calls += item.t === "reads" ? item.tools.length : 1;
       failures += failed(item);
     }
   }
-  return { calls, failures, thoughts };
+  return { calls, failures, thoughts, notices, warns };
 }
 
 function nearest(turn: Row[], i: number, fits: (item: Item) => boolean): number | undefined {
