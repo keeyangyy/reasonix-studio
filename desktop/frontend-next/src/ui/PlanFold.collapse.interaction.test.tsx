@@ -70,4 +70,26 @@ describe("putting the open plan away", () => {
     await userEvent.click(screen.getByRole("button", { name: "别处" }));
     expect(bar.getAttribute("aria-expanded")).toBe("false");
   });
+
+  it("collapses when the open list's header is pressed outside its buttons", async () => {
+    render(<PlanFold plan={plan} shown />);
+    const bar = screen.getByRole("button", { expanded: false });
+    await userEvent.click(bar);
+    const head = document.querySelector(".studio-todo-head")!;
+    await userEvent.click(head.querySelector("b")!);
+    expect(bar.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "收起计划" })).toBeNull();
+    expect(document.activeElement).toBe(bar);
+  });
+
+  it("lets the header's own buttons keep their action without folding through the header handler", async () => {
+    const onJump = vi.fn();
+    render(<PlanFold plan={plan} shown onJump={onJump} />);
+    const bar = screen.getByRole("button", { expanded: false });
+    await userEvent.click(bar);
+    await userEvent.click(screen.getByRole("button", { name: "跳到卡片 ↑" }));
+    expect(onJump).toHaveBeenCalledTimes(1);
+    expect(bar.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).not.toBe(bar);
+  });
 });
