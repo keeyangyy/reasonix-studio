@@ -4,11 +4,11 @@ name: Auto-label PRs
 # Complements the AI-based issue labeler (issue-auto-label.yml). Version (v1/v2)
 # labels are handled separately by pr-version-label.yml.
 #
-# pull_request_target runs in the base repo context so it has the write token
-# needed to label PRs from forks; actions/labeler only reads the diff file list
-# (it never checks out or runs PR code), so this is safe.
+# Uses pull_request (not pull_request_target: public repositories block that
+# event by default). Same-repo PRs can label with the declared write permission;
+# fork PRs get a read-only token and will not be labeled.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:

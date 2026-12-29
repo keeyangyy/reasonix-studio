@@ -3,8 +3,10 @@ name: Close linked issues
 # GitHub closes an issue named by "Fixes #N" only when the pull request merges
 # into the default branch. This does the same for this line. It reads the
 # merged pull request's description and never checks out its code.
+# Uses pull_request (not pull_request_target, which public repositories block
+# by default); fork PRs get a read-only token and will not close issues.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
     branches: [main]
 
