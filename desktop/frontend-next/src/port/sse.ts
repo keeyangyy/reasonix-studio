@@ -616,6 +616,9 @@ export class SsePort extends SseTerminal implements AgentPort {
   compaction() {
     return this.get<CompactionSettings>("/compaction");
   }
+  saveCompactionRatio(ratio: number) {
+    return this.post0<CompactionSettings>("/compaction", { ratio });
+  }
   setGoal(text: string) {
     return this.post("/goal", { goal: text });
   }

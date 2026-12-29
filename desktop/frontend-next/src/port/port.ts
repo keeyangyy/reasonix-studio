@@ -717,5 +717,8 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   // "" turns the session's model mode off.
   setModelMode(mode: string): Promise<void>;
   compaction(): Promise<CompactionSettings>;
+  // Stores the compaction threshold (30%–90% of the window) and rebuilds the
+  // runtime; mid-turn the save lands and applies once the running work ends.
+  saveCompactionRatio(ratio: number): Promise<CompactionSettings>;
   setGoal(text: string): Promise<void>;
 }
