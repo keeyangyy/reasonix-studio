@@ -12,7 +12,7 @@
 - `gate` 绿后执行 `gh pr ready`，CodeRabbit 自动评审一次；后续 push 不再自动重审。
 - 逐条处理这一轮意见：成立就修，不成立就回复理由并手动 `Resolve conversation`（不重审时 CodeRabbit 不会自动处理旧线程）；不要反复请求重审。
 - 后续 push 只重跑 CI；最终 `gate` 绿且所有 review thread 已 resolve 后 squash 合并。
-- **完整合并条件**：`gate` 绿 + 所有 review thread 已 resolve + 没有 `CHANGES_REQUESTED` 状态的 review。若出现 `CHANGES_REQUESTED`（旧配置或外部设置变化时），thread 全部 resolve 后还需 dismiss 该 review 才能恢复 `CLEAN`；日常组织默认关闭 Automatic approvals，预期不会出现。
+- **完整合并条件**：`gate` 绿 + `CodeRabbit` check 已成功完成（success/neutral/skipped）+ 所有 review thread 已 resolve + 没有 `CHANGES_REQUESTED` 状态的 review。若出现 `CHANGES_REQUESTED`（旧配置或外部设置变化时），thread 全部 resolve 后还需 dismiss 该 review 才能恢复 `CLEAN`；日常组织默认关闭 Automatic approvals，预期不会出现。
 
 ## CodeRabbit 规则
 
