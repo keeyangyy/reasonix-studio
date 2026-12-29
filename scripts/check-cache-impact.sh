@@ -27,6 +27,11 @@ body="${CACHE_IMPACT_PR_BODY:-${PR_BODY:-}}"
 if [[ -n "${CACHE_IMPACT_PR_BODY_FILE:-}" ]]; then
   body="$(cat "$CACHE_IMPACT_PR_BODY_FILE")"
 fi
+# Strip CR and HTML comments so template guidance cannot satisfy declarations.
+body="$(printf '%s' "$body" | tr -d '\r')"
+if command -v perl >/dev/null 2>&1; then
+  body="$(printf '%s' "$body" | perl -0777 -pe 's/<!--.*?-->//gs')"
+fi
 
 changed_input=""
 if [[ "$#" -gt 0 ]]; then
@@ -45,7 +50,7 @@ else
   if merge_base="$(git merge-base "$base" "$head" 2>/dev/null)"; then
     diff_base="$merge_base"
   fi
-  changed_input="$(git diff --name-only "$diff_base" "$head")"
+  changed_input="$(git diff --name-only --no-renames "$diff_base" "$head")"
 fi
 
 changed_files=()
@@ -75,8 +80,10 @@ for file in "${changed_files[@]:-}"; do
     internal/ext/skill/*|\
     internal/runtime/agent/*|\
     internal/runtime/promptrefine/*|\
+    internal/runtime/outputstyle/*|\
     internal/session/control/*|\
     internal/state/sessionstore/*|\
+    internal/tools/*|\
     internal/frontend/acp/*|\
     internal/frontend/cli/*|\
     internal/frontend/serve/*|\
@@ -95,7 +102,9 @@ for file in "${changed_files[@]:-}"; do
     internal/ext/skill/*|\
     internal/runtime/agent/*|\
     internal/runtime/promptrefine/*|\
-    internal/session/control/*)
+    internal/runtime/outputstyle/*|\
+    internal/session/control/*|\
+    internal/tools/*)
       system_prompt_sensitive+=("$file")
       ;;
   esac

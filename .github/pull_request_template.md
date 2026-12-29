@@ -2,7 +2,11 @@
 
 -
 
-## 影响范围（Blast Radius）
+## Cause
+
+-
+
+## Blast radius
 
 Blast-radius: TODO
 
@@ -13,6 +17,14 @@ Blast-radius: TODO
 - broad：可能影响核心链路、持久化数据、安全边界或发布系统
 必须说明受影响组件或可能后果。CI 只检查声明格式；CodeRabbit 审查等级是否合理。
 -->
+
+## Neighbouring behaviours tested
+
+-
+
+## Why this layer
+
+-
 
 ## 关联 issue
 
@@ -41,10 +53,10 @@ Cache-guard: TODO
 System-prompt-review: N/A
 
 <!--
-缓存敏感改动（系统提示、工具、技能、会话、模型等缓存相关面）必须填：
+缓存敏感改动（以 scripts/check-cache-impact.sh 的列表为准）必须填：
 - Cache-impact: none / low / medium / high - 原因
 - Cache-guard: 守卫测试或命令
-改系统提示、记忆前缀、输出风格或 skill 索引时，填 System-prompt-review。
+以下任一目录有改动时必须填写 System-prompt-review（不能填 N/A）：internal/assembly/boot、internal/contract/config、internal/contract/tool、internal/ext/plugin、internal/ext/skill、internal/runtime/agent、internal/runtime/promptrefine、internal/runtime/outputstyle、internal/session/control、internal/tools，以及 REASONIX.md、AGENTS.md、CLAUDE.md（含嵌套）。
 -->
 
 ## UI 改动（仅 Studio）
