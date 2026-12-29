@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { AgentPort, NotifyPrefs } from "../port/port";
+import type { AgentPort, NotifyPrefs, SoundStyle } from "../port/port";
 import { t } from "../i18n";
 import { SettingRow } from "./SettingRow";
 import { Switch } from "./Switch";
@@ -44,6 +44,24 @@ export function Notifications({ port }: { port: AgentPort }) {
           <span className="ds">{t("settings.off_by_default_plays_a")}</span>
         </span>
         <Switch data-action="notify.sound" on={prefs.sound} label={t("settings.play_a_sound")} onClick={() => flip({ sound: !prefs.sound })} />
+      </div>
+      <div className="lrow">
+        <span className="tx">
+          <span className="lb">{t("settings.sound_style")}</span>
+          <span className="ds">{t("settings.sound_style_desc")}</span>
+        </span>
+        <span className="snd-ctl">
+          <select data-action-change="notify.sound-style" aria-label={t("settings.sound_style")} value={prefs.soundStyle} disabled={!prefs.sound}
+            onChange={(e) => flip({ soundStyle: e.target.value as SoundStyle })}>
+            <option value="system">{t("settings.sound_style_system")}</option>
+            <option value="positive">{t("settings.sound_style_positive")}</option>
+            <option value="correct">{t("settings.sound_style_correct")}</option>
+            <option value="start">{t("settings.sound_style_start")}</option>
+            <option value="back">{t("settings.sound_style_back")}</option>
+          </select>
+          <button type="button" className="spill" data-action="notify.preview" disabled={!prefs.sound}
+            onClick={() => { void port.previewSound(prefs.soundStyle).catch(() => {}); }}>{t("settings.preview_sound")}</button>
+        </span>
       </div>
       {/* Drawn as branches of the first rather than as a rule you discover by
           watching three switches grey out together. */}

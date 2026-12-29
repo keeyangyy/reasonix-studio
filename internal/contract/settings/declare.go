@@ -78,6 +78,7 @@ var table = []Entry{
 	{ID: "notifications.ask_request", Class: Preference, Effect: Immediate},
 	{ID: "notifications.disk_low", Class: Preference, Effect: Immediate},
 	{ID: "notifications.sound", Class: Preference, Effect: Immediate},
+	{ID: "notifications.sound_style", Class: Preference, Effect: Immediate},
 	{ID: "progress_watch.pause", Class: Elevated, Effect: Immediate},
 	{ID: "progress_watch.rounds", Class: Elevated, Effect: Immediate},
 	{ID: "progress_watch.token_multiple", Class: Elevated, Effect: Immediate},

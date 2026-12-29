@@ -179,6 +179,8 @@ export const KERNEL: Messages = {
   "kernel.n_tasks_are_running_and": { zh: "有 {n} 项任务正在运行，重启会中断它们", en: "{n} tasks are running, and a restart would stop them" },
   "kernel.name_resolution_failed_usually_dns": { zh: "域名解析就失败了，通常是 DNS 或者根本没有网", en: "Name resolution failed: usually DNS, or no network at all" },
   "kernel.neither_declared_write_paths_so": { zh: "两者都没声明 write_paths，各自按整个工作区处理", en: "neither declared write_paths, so each is treated as writing the whole workspace" },
+  "kernel.notifications_bad_body": { zh: "试听请求没能读懂，请重试", en: "The preview request could not be read; try again" },
+  "kernel.notifications_preview_failed": { zh: "试听提示音没能播放", en: "The preview sound could not play" },
   "kernel.no_api_key_was_found": { zh: "没有找到 API key", en: "No API key was found" },
   "kernel.no_configured_model_matches_model": { zh: "没有已配置的模型匹配「{model}」", en: "No configured model matches “{model}”" },
   "kernel.no_curated_preset_has_this": { zh: "没有这个预设", en: "No curated preset has this id." },

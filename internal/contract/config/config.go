@@ -230,6 +230,9 @@ type NotificationsConfig struct {
 	// Sound plays a short system chime for the events switched on above, whether
 	// or not system notifications are; off unless asked for.
 	Sound bool `toml:"sound"`
+	// SoundStyle picks which chime Sound plays: system (the platform's own, the
+	// default) or one of the bundled styles; anything unknown means system.
+	SoundStyle string `toml:"sound_style"`
 }
 
 // EnvironmentEnabled reports whether startup environment probing should feed the

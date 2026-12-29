@@ -285,6 +285,8 @@ const SAID: Record<string, string> = {
   "browser.engine_failed": "kernel.the_built_in_browser_could",
   "browser.profile_busy": "kernel.another_browser_is_using_the",
   "notifications.rejected": "kernel.the_notification_settings_could_not",
+  "notifications.bad_body": "kernel.notifications_bad_body",
+  "notifications.preview_failed": "kernel.notifications_preview_failed",
   "editor.not_installed": "kernel.no_editor_such_as_vs",
   "editor.launch_failed": "kernel.the_editor_could_not_be",
   "document.launch_failed": "kernel.the_file_could_not_be",

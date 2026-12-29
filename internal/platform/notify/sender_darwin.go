@@ -30,9 +30,14 @@ func appleScriptString(s string) string {
 	return strings.ReplaceAll(s, `"`, `\"`)
 }
 
-// Chime plays the system's Glass sound, independent of notification settings.
-func (PlatformSender) Chime() error {
-	cmd := exec.Command("afplay", "/System/Library/Sounds/Glass.aiff")
+// Chime plays the chosen bundled sound, or the system's Glass sound for
+// "system"; independent of notification settings.
+func (PlatformSender) Chime(style string) error {
+	sound := "/System/Library/Sounds/Glass.aiff"
+	if path := soundFile(style); path != "" {
+		sound = path
+	}
+	cmd := exec.Command("afplay", sound)
 	cmd.Env = secrets.ProcessEnv()
 	if err := cmd.Start(); err != nil {
 		return err

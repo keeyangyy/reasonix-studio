@@ -311,6 +311,11 @@ export class SsePort extends SseTerminal implements AgentPort {
     );
   }
 
+  // Plays the chosen chime through the kernel's own sender; the page has no audio of its own.
+  async previewSound(style: NotifyPrefs["soundStyle"]): Promise<void> {
+    await this.post0<{ ok: boolean }>("/notifications/preview", { style });
+  }
+
   // 404 is "this kernel has no window", which is a fact about the host and not
   // a failure: the panel draws nothing rather than an error.
   private async notifyCall(res: Response): Promise<NotifyPrefs | null> {
