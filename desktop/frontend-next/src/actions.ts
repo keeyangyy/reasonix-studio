@@ -555,6 +555,8 @@ export const ACTIONS: UIAction[] = [
   { id: "notify.ask", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
   { id: "notify.disk-low", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
   { id: "notify.sound", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
+  { id: "notify.sound-style", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
+  { id: "notify.preview", kind: "repeatable", target: "none", proof: "interaction" },
   { id: "workspace.editor", kind: "repeatable", target: "none", proof: "authority-effect" },
   { id: "wallpaper.remove", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
   { id: "wallpaper.change", kind: "kernel-mutation", target: "none", proof: "authority-effect" },

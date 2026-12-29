@@ -70,8 +70,8 @@ describe("the notifications block", () => {
 
   it("offers a chime style and previews it through the kernel once the sound is on", async () => {
     const { view, set, preview } = await box({ ...OWED, sound: true });
-    await waitFor(() => expect(view.container.querySelector('[data-action="notify.sound-style"]')).not.toBeNull());
-    const style = view.container.querySelector('[data-action="notify.sound-style"]') as HTMLSelectElement;
+    await waitFor(() => expect(view.container.querySelector('[data-action-change="notify.sound-style"]')).not.toBeNull());
+    const style = view.container.querySelector('[data-action-change="notify.sound-style"]') as HTMLSelectElement;
     expect(style.value).toBe("system");
     fireEvent.change(style, { target: { value: "correct" } });
     await waitFor(() => expect(set).toHaveBeenCalledWith({ ...OWED, sound: true, soundStyle: "correct" }));
@@ -82,8 +82,8 @@ describe("the notifications block", () => {
 
   it("disables the chime style and preview while the sound is off", async () => {
     const { view } = await box(OWED);
-    await waitFor(() => expect(view.container.querySelector('[data-action="notify.sound-style"]')).not.toBeNull());
-    expect((view.container.querySelector('[data-action="notify.sound-style"]') as HTMLSelectElement).disabled).toBe(true);
+    await waitFor(() => expect(view.container.querySelector('[data-action-change="notify.sound-style"]')).not.toBeNull());
+    expect((view.container.querySelector('[data-action-change="notify.sound-style"]') as HTMLSelectElement).disabled).toBe(true);
     expect((view.container.querySelector('[data-action="notify.preview"]') as HTMLElement).hasAttribute("disabled")).toBe(true);
   });
 });

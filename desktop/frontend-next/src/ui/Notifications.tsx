@@ -51,7 +51,7 @@ export function Notifications({ port }: { port: AgentPort }) {
           <span className="ds">{t("settings.sound_style_desc")}</span>
         </span>
         <span className="snd-ctl">
-          <select data-action="notify.sound-style" aria-label={t("settings.sound_style")} value={prefs.soundStyle} disabled={!prefs.sound}
+          <select data-action-change="notify.sound-style" aria-label={t("settings.sound_style")} value={prefs.soundStyle} disabled={!prefs.sound}
             onChange={(e) => flip({ soundStyle: e.target.value as SoundStyle })}>
             <option value="system">{t("settings.sound_style_system")}</option>
             <option value="positive">{t("settings.sound_style_positive")}</option>
