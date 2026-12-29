@@ -244,13 +244,11 @@ func coalesceProjectionUserRuns(msgs []provider.Message) []provider.Message {
 	return out
 }
 
-// formatSummaryMessage builds the stable user-turn wrapper around a digest.
+// formatSummaryMessage wraps an assembled compaction digest in the stable
+// user-turn tags; the text already carries its own heading.
 func formatSummaryMessage(summary string) provider.Message {
 	return provider.Message{
-		Role: provider.RoleUser,
-		Content: SummaryTagOpen + "\n" +
-			"Summary of earlier conversation (older messages were compacted to save context):\n" +
-			summary + "\n" +
-			SummaryTagClose,
+		Role:    provider.RoleUser,
+		Content: SummaryTagOpen + "\n" + summary + "\n" + SummaryTagClose,
 	}
 }

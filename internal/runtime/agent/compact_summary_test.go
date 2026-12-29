@@ -87,6 +87,9 @@ func TestASummaryFailureFallsBackToTheArchivePointerOnly(t *testing.T) {
 			if !strings.Contains(digest, "archived, not summarized") || !strings.Contains(digest, "read_file") {
 				t.Fatalf("the fallback digest dropped the archive pointer:\n%s", digest)
 			}
+			if ptr, note := strings.Index(digest, "earlier original message(s) were moved out"), strings.Index(digest, noSummaryNotice); ptr < 0 || note < 0 || ptr > note {
+				t.Fatalf("the archive pointer must come before the no-summary notice:\n%s", digest)
+			}
 			if strings.Contains(digest, strings.Repeat("x", 500)) {
 				t.Fatal("a failed summary's output reached the context")
 			}
