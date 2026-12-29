@@ -19,7 +19,7 @@ export const PROVIDER_EDIT_DISABLED = "provider.editing_disabled";
 // The file a read asked for is not there, as opposed to being there and unreadable.
 export const WORKSPACE_FILE_MISSING = "workspace.file_missing";
 // The write landed and only applying it to the open conversation did not.
-export const SAVED_NOT_APPLIED: readonly string[] = ["provider.saved_while_running", "provider.saved_model_unlisted", "runtime.rebuild_failed", "runtime.saved_while_running", "context.window_after_this_turn"];
+export const SAVED_NOT_APPLIED: readonly string[] = ["provider.saved_while_running", "provider.saved_model_unlisted", "runtime.rebuild_failed", "runtime.saved_while_running", "context.window_after_this_turn", "compaction.ratio_after_this_turn"];
 
 /** Whether a refused save had already written the setting: it holds, but the running session has not taken it. */
 export const savedNotApplied = (e: unknown): boolean => e instanceof HttpError && SAVED_NOT_APPLIED.includes(e.reason?.code ?? "");
@@ -267,6 +267,8 @@ const SAID: Record<string, string> = {
   "workspace.none": "kernel.there_is_no_folder_yet",
   "provider.no_current_model": "kernel.no_model_is_in_use",
   "context.window_after_this_turn": "kernel.the_window_is_saved_it",
+  "compaction.ratio_after_this_turn": "kernel.compaction_ratio_saved_applies",
+  "compaction.ratio_out_of_range": "kernel.compaction_ratio_out_of_range",
   "provider.saved_while_running": "kernel.saved_this_conversation_still_has",
   "runtime.saved_while_running": "kernel.saved_this_conversation_still_has",
   "provider.saved_model_unlisted": "kernel.saved_this_conversation_runs_on",

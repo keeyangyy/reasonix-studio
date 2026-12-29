@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"reasonix/internal/contract/config"
 	"reasonix/internal/session/control"
 )
 
@@ -47,5 +48,50 @@ func TestRebuildFailedKeepsGenuineFailuresDistinct(t *testing.T) {
 	rebuildFailed(rec, errors.New("boom"))
 	if got := conflictCodeOf(t, rec.Result()); got != "runtime.rebuild_failed" {
 		t.Fatalf("code = %q, want runtime.rebuild_failed", got)
+	}
+}
+
+func TestSaveCompactionRatioPersistsAndAnswersWithFreshBounds(t *testing.T) {
+	srv := newRichProviderServer(t)
+
+	resp := postProvider(t, srv.URL, "/compaction", `{"ratio":0.7}`)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		b, _ := readAllString(resp)
+		t.Fatalf("POST /compaction = %d: %s", resp.StatusCode, b)
+	}
+	var got control.CompactionSettings
+	if err := json.NewDecoder(resp.Body).Decode(&got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Ratio != 0.7 {
+		t.Fatalf("ratio = %v, want 0.7", got.Ratio)
+	}
+	if v := config.LoadForEdit(config.UserConfigPath()).Agent.CompactRatio; v != 0.7 {
+		t.Fatalf("stored compact_ratio = %v, want 0.7", v)
+	}
+}
+
+func TestSaveCompactionRatioRefusesOutOfRange(t *testing.T) {
+	srv := newRichProviderServer(t)
+
+	for _, body := range []string{`{"ratio":0.2}`, `{"ratio":0.95}`, `{}`} {
+		resp := postProvider(t, srv.URL, "/compaction", body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Fatalf("POST /compaction %s = %d, want 400", body, resp.StatusCode)
+		}
+	}
+}
+
+func TestSaveCompactionRatioMidTurnSaysItAppliesAfterTheTurn(t *testing.T) {
+	srv := newRichProviderServerAs(t, func(c control.SessionAPI) control.SessionAPI { return midTurn{c} })
+
+	resp := postProvider(t, srv.URL, "/compaction", `{"ratio":0.7}`)
+	if got := conflictCodeOf(t, resp); got != "compaction.ratio_after_this_turn" {
+		t.Fatalf("code = %q, want compaction.ratio_after_this_turn", got)
+	}
+	if v := config.LoadForEdit(config.UserConfigPath()).Agent.CompactRatio; v != 0.7 {
+		t.Fatalf("stored compact_ratio = %v, want 0.7", v)
 	}
 }

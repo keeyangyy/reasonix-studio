@@ -91,6 +91,8 @@ export const KERNEL: Messages = {
   "kernel.cannot_resolve_host_error": { zh: "解析不了 {host}：{error}", en: "Cannot resolve {host}: {error}" },
   "kernel.cannot_tell_which_source_is": { zh: "无法识别当前使用的来源，请先切换一次模型", en: "Cannot tell which source is in use — switch models once and try again" },
   "kernel.checkpoint_recording_failed_the_tool": { zh: "检查点记录失败，工具执行结果未改变", en: "Checkpoint recording failed; the tool execution result is unchanged" },
+  "kernel.compaction_ratio_saved_applies": { zh: "自动整理阈值已保存，本轮工作结束后生效", en: "The auto-tidy threshold is saved and applies once the running work finishes" },
+  "kernel.compaction_ratio_out_of_range": { zh: "自动整理阈值必须在 30% 到 90% 之间", en: "The auto-tidy threshold must be between 30% and 90%" },
   "kernel.choose_at_least_one_kind": { zh: "至少选择一类要备份的内容", en: "Choose at least one kind of content to back up" },
   "kernel.compacted": { zh: "已压缩", en: "Compacted" },
   "kernel.compacted_by_the_provider": { zh: "服务商原生压缩", en: "compacted by the provider" },
