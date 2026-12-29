@@ -168,10 +168,12 @@ func TestNotificationSpeaksTheWindowsLanguage(t *testing.T) {
 type chimingSender struct {
 	recordSender
 	chimes int
+	styles []string
 }
 
-func (s *chimingSender) Chime() error {
+func (s *chimingSender) Chime(style string) error {
 	s.chimes++
+	s.styles = append(s.styles, style)
 	return nil
 }
 
@@ -208,5 +210,19 @@ func TestSinkDoesNotNotifyAgainWhenAQuestionIsTakenOver(t *testing.T) {
 	sink.Emit(event.Event{Kind: event.AskEngaged, Ask: event.Ask{ID: "a1"}})
 	if len(sender.messages) != 1 {
 		t.Fatalf("notifications = %d, want 1: taking the question over must not announce it again", len(sender.messages))
+	}
+}
+
+func TestSoundStyleReachesTheChimeAndUnknownFallsBackToSystem(t *testing.T) {
+	for _, tc := range []struct{ style, want string }{
+		{"positive", "positive"}, {"correct", "correct"}, {"start", "start"}, {"back", "back"},
+		{"", "system"}, {"system", "system"}, {"nonsense", "system"},
+	} {
+		sender := &chimingSender{}
+		sink := NewSink(&recordSink{}, sender, i18n.English, NewSettings(config.NotificationsConfig{Sound: true, TurnDone: true, SoundStyle: tc.style}))
+		sink.Emit(event.Event{Kind: event.TurnDone})
+		if sender.chimes != 1 || len(sender.styles) != 1 || sender.styles[0] != tc.want {
+			t.Fatalf("style %q: chimes=%d styles=%v, want %q", tc.style, sender.chimes, sender.styles, tc.want)
+		}
 	}
 }

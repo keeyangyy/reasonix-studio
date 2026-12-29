@@ -144,6 +144,9 @@ export interface QueueCapacity {
 
 /** What the window says about its own status icon. null where there is no
  *  window under the page — the same build runs in a browser tab. */
+/** Which chime the kernel plays for the notification sound. */
+export type SoundStyle = "system" | "positive" | "correct" | "start" | "back";
+
 /** The desktop notifications this window sends on the machine's behalf.
  *  enabled gates the other three, which are what is worth interrupting for. */
 export interface NotifyPrefs {
@@ -153,6 +156,7 @@ export interface NotifyPrefs {
   ask: boolean;
   diskLow: boolean;
   sound: boolean;
+  soundStyle: SoundStyle;
 }
 
 export interface TrayPrefs {
@@ -333,6 +337,8 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   // network would fire on its own machine, not the watcher's.
   notifyPrefs(): Promise<NotifyPrefs | null>;
   setNotifyPrefs(next: NotifyPrefs): Promise<NotifyPrefs | null>;
+  /** Plays the chosen chime once through the kernel's sender (the preview button). */
+  previewSound(style: SoundStyle): Promise<void>;
   // null when the config file reads. Everything else here writes to it.
   configProblem(): Promise<ConfigProblem | null>;
   repairConfig(): Promise<ConfigRepair>;

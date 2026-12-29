@@ -58,6 +58,7 @@ export const SETTING_SCREEN: Record<string, string> = {
   "notifications.approval_request": "common:notify",
   "notifications.ask_request": "common:notify",
   "notifications.sound": "common:notify",
+  "notifications.sound_style": "common:notify",
   "language": "common:language",
   "desktop.language": "common:language",
   "desktop.update_mode": "common:update-mode",

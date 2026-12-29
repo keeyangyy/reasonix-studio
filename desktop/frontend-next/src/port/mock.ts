@@ -564,7 +564,7 @@ export class MockPort extends MockWorkspace implements AgentPort {
 
   // The fixture has a window with an icon, because the state worth designing
   // is the one where both switches mean something.
-  private notifications: NotifyPrefs = { enabled: false, turnDone: true, approval: true, ask: true, diskLow: true, sound: false };
+  private notifications: NotifyPrefs = { enabled: false, turnDone: true, approval: true, ask: true, diskLow: true, sound: false, soundStyle: "system" };
 
   async notifyPrefs(): Promise<NotifyPrefs | null> {
     return { ...this.notifications };
@@ -574,6 +574,8 @@ export class MockPort extends MockWorkspace implements AgentPort {
     this.notifications = { ...next };
     return { ...this.notifications };
   }
+
+  async previewSound(): Promise<void> {}
 
   private tray: TrayPrefs = { icon: true, live: true, closeToTray: false };
 

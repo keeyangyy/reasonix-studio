@@ -927,7 +927,7 @@ type cliChimeSender struct {
 	chimes int
 }
 
-func (s *cliChimeSender) Chime() error {
+func (s *cliChimeSender) Chime(string) error {
 	s.chimes++
 	return nil
 }

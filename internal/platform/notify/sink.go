@@ -21,7 +21,7 @@ type Sender interface {
 // sound does not depend on the system's notification settings (focus modes mute
 // the toast and its sound together).
 type Chimer interface {
-	Chime() error
+	Chime(style string) error
 }
 
 // Sink forwards every event to inner and mirrors configured attention events to
@@ -69,7 +69,7 @@ func announce(sender Sender, cfg config.NotificationsConfig, msg Message) {
 	}
 	if cfg.Sound {
 		if c, ok := sender.(Chimer); ok {
-			_ = c.Chime()
+			_ = c.Chime(config.NormalizeSoundStyle(cfg.SoundStyle))
 		}
 	}
 }

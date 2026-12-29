@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import "./testkit";
 import { Notifications } from "./Notifications";
 import type { AgentPort, NotifyPrefs } from "../port/port";
 
 afterEach(cleanup);
 
-const OWED: NotifyPrefs = { enabled: false, turnDone: true, approval: true, ask: true, diskLow: true, sound: false };
+const OWED: NotifyPrefs = { enabled: false, turnDone: true, approval: true, ask: true, diskLow: true, sound: false, soundStyle: "system" };
 
 function fakePort(answer: NotifyPrefs | null) {
   let held = answer;
@@ -15,14 +15,15 @@ function fakePort(answer: NotifyPrefs | null) {
     held = next;
     return held;
   });
-  return { port: { notifyPrefs: async () => held, setNotifyPrefs: set } as unknown as AgentPort, set };
+  const preview = vi.fn(async (_style: NotifyPrefs["soundStyle"]) => undefined);
+  return { port: { notifyPrefs: async () => held, setNotifyPrefs: set, previewSound: preview } as unknown as AgentPort, set, preview };
 }
 
 const box = async (answer: NotifyPrefs | null) => {
-  const { port, set } = fakePort(answer);
+  const { port, set, preview } = fakePort(answer);
   const view = render(<Notifications port={port} />);
   await waitFor(() => expect(view.container.querySelector("section, .none")).toBeDefined());
-  return { view, set };
+  return { view, set, preview };
 };
 
 describe("the notifications block", () => {
@@ -65,5 +66,24 @@ describe("the notifications block", () => {
     await waitFor(() => expect(set).toHaveBeenCalledWith({ ...OWED, sound: true }));
     await waitFor(() => expect(view.container.querySelector(".lrow.subrow")?.hasAttribute("data-off")).toBe(false));
     expect(view.container.querySelector('[data-action="notify.enabled"]')?.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("offers a chime style and previews it through the kernel once the sound is on", async () => {
+    const { view, set, preview } = await box({ ...OWED, sound: true });
+    await waitFor(() => expect(view.container.querySelector('[data-action="notify.sound-style"]')).not.toBeNull());
+    const style = view.container.querySelector('[data-action="notify.sound-style"]') as HTMLSelectElement;
+    expect(style.value).toBe("system");
+    fireEvent.change(style, { target: { value: "correct" } });
+    await waitFor(() => expect(set).toHaveBeenCalledWith({ ...OWED, sound: true, soundStyle: "correct" }));
+    await waitFor(() => expect(view.container.querySelector('[data-action="notify.preview"]')).not.toBeNull());
+    (view.container.querySelector('[data-action="notify.preview"]') as HTMLElement).click();
+    expect(preview).toHaveBeenCalledWith("correct");
+  });
+
+  it("disables the chime style and preview while the sound is off", async () => {
+    const { view } = await box(OWED);
+    await waitFor(() => expect(view.container.querySelector('[data-action="notify.sound-style"]')).not.toBeNull());
+    expect((view.container.querySelector('[data-action="notify.sound-style"]') as HTMLSelectElement).disabled).toBe(true);
+    expect((view.container.querySelector('[data-action="notify.preview"]') as HTMLElement).hasAttribute("disabled")).toBe(true);
   });
 });

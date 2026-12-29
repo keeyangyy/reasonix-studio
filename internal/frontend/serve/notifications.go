@@ -5,18 +5,21 @@ import (
 	"net/http"
 
 	"reasonix/internal/contract/config"
+	"reasonix/internal/platform/notify"
 )
 
 // NotifyPrefs is what a window can be asked about the desktop notifications it
 // sends on this machine's behalf. Enabled gates the system notification; Sound
-// is a chime of its own. The others say which events either is for.
+// is a chime of its own and SoundStyle picks which chime. The others say which
+// events either is for.
 type NotifyPrefs struct {
-	Enabled  bool `json:"enabled"`
-	TurnDone bool `json:"turnDone"`
-	Approval bool `json:"approval"`
-	Ask      bool `json:"ask"`
-	DiskLow  bool `json:"diskLow"`
-	Sound    bool `json:"sound"`
+	Enabled    bool   `json:"enabled"`
+	TurnDone   bool   `json:"turnDone"`
+	Approval   bool   `json:"approval"`
+	Ask        bool   `json:"ask"`
+	DiskLow    bool   `json:"diskLow"`
+	Sound      bool   `json:"sound"`
+	SoundStyle string `json:"soundStyle"`
 }
 
 const codeNotifyRejected = "notifications.rejected"
@@ -30,6 +33,7 @@ func (h *Hub) registerNotifyRoutes(mux *http.ServeMux) {
 	}
 	mux.HandleFunc("GET /notifications", h.readNotifyPrefs)
 	mux.HandleFunc("PUT /notifications", h.writeNotifyPrefs)
+	mux.HandleFunc("POST /notifications/preview", h.previewNotificationSound)
 }
 
 func (h *Hub) readNotifyPrefs(w http.ResponseWriter, _ *http.Request) {
@@ -44,7 +48,7 @@ func (h *Hub) NotifyPrefs() NotifyPrefs {
 		return NotifyPrefs{}
 	}
 	cfg := config.LoadForEdit(config.UserConfigPath()).Notifications
-	return NotifyPrefs{Enabled: cfg.Enabled, TurnDone: cfg.TurnDone, Approval: cfg.ApprovalRequest, Ask: cfg.AskRequest, DiskLow: cfg.DiskLow, Sound: cfg.Sound}
+	return NotifyPrefs{Enabled: cfg.Enabled, TurnDone: cfg.TurnDone, Approval: cfg.ApprovalRequest, Ask: cfg.AskRequest, DiskLow: cfg.DiskLow, Sound: cfg.Sound, SoundStyle: config.NormalizeSoundStyle(cfg.SoundStyle)}
 }
 
 // SetNotifyPrefs persists the switches and hands the holder the same answer, so
@@ -58,6 +62,7 @@ func (h *Hub) SetNotifyPrefs(next NotifyPrefs) (NotifyPrefs, error) {
 		AskRequest:      next.Ask,
 		DiskLow:         next.DiskLow,
 		Sound:           next.Sound,
+		SoundStyle:      config.NormalizeSoundStyle(next.SoundStyle),
 	}
 	path := config.UserConfigPath()
 	edit := config.LoadForEdit(path)
@@ -83,4 +88,23 @@ func (h *Hub) writeNotifyPrefs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, got)
+}
+
+// previewNotificationSound plays the chosen chime once for the settings panel's
+// preview button. It ignores the sound switch: a preview is an explicit ask.
+func (h *Hub) previewNotificationSound(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Style string `json:"style"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&body); err != nil {
+		refuse(w, http.StatusBadRequest, "notifications.bad_body", "the request body could not be read", nil)
+		return
+	}
+	if c, ok := h.opts.NotifySender.(notify.Chimer); ok {
+		if err := c.Chime(config.NormalizeSoundStyle(body.Style)); err != nil {
+			refuse(w, http.StatusInternalServerError, "notifications.preview_failed", "the preview sound could not play", nil)
+			return
+		}
+	}
+	writeJSON(w, map[string]bool{"ok": true})
 }
