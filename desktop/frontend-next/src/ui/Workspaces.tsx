@@ -27,7 +27,7 @@ import { useSessionMove } from "./useSessionMove";
 import { useSessionMoveTo } from "./useSessionMoveTo";
 import { pinnedFirst } from "./pinorder"; import { Hit } from "./Hit"; import { WsMark } from "./WsMark"; import { ProjectMenuExtras } from "./ProjectMenuExtras";
 import { Confirm } from "./WorkspaceConfirm";
-import { LeadDot, UnreadCount } from "./UnreadMark";
+import { LeadDot, UnreadCount } from "./UnreadMark"; import { dotState } from "./dotstate";
 import { PeerThreadMark } from "./peerthreads";
 import { NO_PAGING, atCap, answers, unloaded, type TreePaging, type TreeView } from "./treewindow";
 import { SessionBatch, useSelectedRows } from "./SessionBatch";
@@ -69,7 +69,7 @@ interface Props {
   liveIds: (ids: string[]) => string[];
   // Which of these belong in the running list: the live ones, and the ones that finished within the chosen grace.
   listedIds?: (ids: string[]) => string[];
-  runs: Record<string, { run: string; live: boolean }>;
+  runs: Record<string, { run: string; live: boolean; waiting?: boolean }>;
   scope?: SessionScope;
   pinned?: Set<string>;
   onPin?: (path: string) => void;
@@ -527,6 +527,7 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
                 {visible.map((session) => {
                     const on = opening ? session.path === opening : session.runtimeId === active;
                     const run = session.runtimeId ? runs[session.runtimeId]?.run : undefined;
+                    const dot = dotState({ waiting: !!session.runtimeId && !!runs[session.runtimeId]?.waiting, running: run === "running", unread: session.unread, recent: !!session.runtimeId && listedIds([session.runtimeId]).length > 0 });
                     if (confirm === session.path) {
                       const live = !!session.runtimeId && liveIds([session.runtimeId]).length > 0;
                       return (
@@ -564,7 +565,7 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
                         data-on={on ? "" : undefined}
                         data-live={session.runtimeId ? "" : undefined}
                         data-run={run === "idle" ? undefined : run}
-                        data-unread={session.unread ? "" : undefined}
+                        data-s={dot}
                         data-just-done={session.runtimeId && justDone.has(session.runtimeId) ? "" : undefined}
                         data-busy={opening === session.path || mutations.pending.has(session.path) ? "" : undefined}
                         onClick={(ev) => { if (selection) toggleSelection(session.path); else if (ev.detail < 2 && mutations.pending.get(session.path) !== "archive") void pick(ws, session); }}
@@ -608,7 +609,7 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
                         {selection && <input type="checkbox" className="session-select" tabIndex={-1} aria-label={t("session.select_session_name", { name: rowLabel(session) })}
                           data-action-click="session.selection" data-action-change="session.selection" data-target={session.path} checked={selection.has(session.path)}
                           onClick={(ev) => ev.stopPropagation()} onChange={() => toggleSelection(session.path)} />}
-                        <LeadDot unread={session.unread && run !== "running" && run !== "halt"} />
+                        <LeadDot state={dot} />
                         {editing === session.path ? (
                           <input className="sessedit" aria-label={t("common.rename_this_session")} placeholder={t("common.chat_title")} autoFocus
                             defaultValue={session.title || session.name}

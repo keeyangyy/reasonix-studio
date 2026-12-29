@@ -74,7 +74,7 @@ it("keeps the original title on failure and supports retry or cancellation", asy
 it("opens the rename dialog from the tab rename menu", async () => {
   const onRename = vi.fn();
   const rt = { id: "r1", base: "", root: "/w", name: "w", sessionPath: "/session.jsonl" };
-  render(<PaneTabs tabs={[{ rt, title: "old title", run: "idle", live: false }]} active="r1" showRoot={false} onFocus={() => {}} onClose={() => {}} onRename={onRename} />);
+  render(<PaneTabs tabs={[{ rt, title: "old title", dot: "read", live: false }]} active="r1" showRoot={false} onFocus={() => {}} onClose={() => {}} onRename={onRename} />);
   fireEvent.contextMenu(screen.getByRole("tab"));
   await userEvent.click(screen.getByRole("menuitem", { name: "重命名" }));
   expect(onRename).toHaveBeenCalledExactlyOnceWith(rt, "old title");
@@ -84,7 +84,7 @@ it("opens the rename dialog from the tab rename menu", async () => {
 it("renames a tab inline on double-click and saves once on Enter", async () => {
   const onRename = vi.fn();
   const rt = { id: "r1", base: "", root: "/w", name: "w", sessionPath: "/session.jsonl" };
-  render(<PaneTabs tabs={[{ rt, title: "old title", run: "idle", live: false }]} active="r1" showRoot={false} onFocus={() => {}} onClose={() => {}} onRename={onRename} />);
+  render(<PaneTabs tabs={[{ rt, title: "old title", dot: "read", live: false }]} active="r1" showRoot={false} onFocus={() => {}} onClose={() => {}} onRename={onRename} />);
   await userEvent.dblClick(screen.getByRole("tab"));
   const input = screen.getByRole("textbox", { name: "重命名该会话" });
   await userEvent.clear(input);
@@ -97,7 +97,7 @@ it("cancels tab double-click renaming with Escape without closing the tab", asyn
   const onRename = vi.fn();
   const onClose = vi.fn();
   const rt = { id: "r1", base: "", root: "/w", name: "w", sessionPath: "/session.jsonl" };
-  render(<PaneTabs tabs={[{ rt, title: "old title", run: "idle", live: false }]} active="r1" showRoot={false} onFocus={() => {}} onClose={onClose} onRename={onRename} />);
+  render(<PaneTabs tabs={[{ rt, title: "old title", dot: "read", live: false }]} active="r1" showRoot={false} onFocus={() => {}} onClose={onClose} onRename={onRename} />);
   await userEvent.dblClick(screen.getByRole("tab"));
   const input = screen.getByRole("textbox", { name: "重命名该会话" });
   await userEvent.clear(input);
@@ -141,7 +141,7 @@ it.each(["Escape", "取消"])("does not reset a cleared dialog when cancelled vi
 it("does not save a cleared tab title when the inline input loses focus", async () => {
   const onRename = vi.fn();
   const rt = { id: "r1", base: "", root: "/w", name: "w", sessionPath: "/session.jsonl" };
-  render(<PaneTabs tabs={[{ rt, title: "old title", run: "idle", live: false }]} active="r1" showRoot={false} onFocus={() => {}} onClose={() => {}} onRename={onRename} />);
+  render(<PaneTabs tabs={[{ rt, title: "old title", dot: "read", live: false }]} active="r1" showRoot={false} onFocus={() => {}} onClose={() => {}} onRename={onRename} />);
   await userEvent.dblClick(screen.getByRole("tab"));
   await userEvent.clear(screen.getByRole("textbox", { name: "重命名该会话" }));
   await userEvent.tab();

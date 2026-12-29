@@ -43,7 +43,7 @@ export function RemoteSessionRow({ host, target, session, held, active, busy, pe
   };
   return <div ref={row} className="sessrow sessrow-remote ds-row" role="treeitem" aria-level={2} aria-label={title} tabIndex={0}
     aria-selected={held?.id === active} data-on={held?.id === active ? "" : undefined}
-    data-live={held ? "" : undefined} data-unread={session.unread ? "" : undefined}
+    data-live={held ? "" : undefined} data-s={session.unread ? "unread" : "read"}
     data-busy={pending || busy ? "" : undefined} data-target={target}
     data-action-click="session.open" data-action-contextmenu="session.menu"
     data-action-keydown={["session.open", "session.menu", "session.delete"]}

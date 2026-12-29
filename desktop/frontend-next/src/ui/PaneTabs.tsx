@@ -7,13 +7,13 @@ import { pinToViewport } from "./place";
 import { useMarker } from "./marker";
 import { useDismiss } from "./dismiss";
 import { PeerThreadMark } from "./peerthreads";
+import type { DotState } from "./dotstate";
 
 export interface TabView {
   rt: RuntimeView;
   title: string;
-  run: string;
   live: boolean;
-  unread?: boolean;
+  dot: DotState;
 }
 
 interface Props {
@@ -132,7 +132,7 @@ export function PaneTabs({ tabs, active, showRoot, onFocus, onClose, onRename }:
 
   return (
     <div className="panetabs" ref={bar} role="tablist" aria-label={t("app.session_panes")} onKeyDown={arrowTabs}>
-      {tabs.map(({ rt, title, run, unread }) => (
+      {tabs.map(({ rt, title, dot }) => (
         <div
           key={rt.id}
           className="ptab"
@@ -141,7 +141,7 @@ export function PaneTabs({ tabs, active, showRoot, onFocus, onClose, onRename }:
           role="tab"
           tabIndex={rt.id === active ? 0 : -1}
           aria-selected={rt.id === active}
-          data-run={run}
+          data-s={dot}
           title={rt.root}
           onClick={() => onFocus(rt.id)}
           data-action-doubleclick="session.rename-start"
@@ -156,7 +156,7 @@ export function PaneTabs({ tabs, active, showRoot, onFocus, onClose, onRename }:
             setMenu({ id: rt.id, x: ev.clientX, y: ev.clientY });
           }}
         >
-          <i className="pip" data-unread={unread ? "" : undefined} role={unread ? "img" : undefined} aria-label={unread ? t("common.unread") : undefined} />
+          <i className="dot" data-s={dot} role={dot === "unread" ? "img" : undefined} aria-label={dot === "unread" ? t("common.unread") : undefined} />
           {editing === rt.id ? (
             <input className="ptab-in" aria-label={t("common.rename_this_session")} placeholder={t("common.chat_title")} autoFocus defaultValue={title}
               onClick={(ev) => ev.stopPropagation()}

@@ -53,6 +53,7 @@ import { paneReader } from "../state/paneread";
 import { onShowsSessionTabsChange, showsSessionTabs } from "../state/prefs";
 import { useLiveGrace } from "./useLiveGrace";
 import { isUnread, useViewed, useUnreadBadge } from "./unread";
+import { dotState } from "./dotstate";
 import { useFirstRun } from "./useFirstRun";
 import { Welcome } from "./Welcome";
 import { useSessionSwitch } from "./sessionswitch";
@@ -159,7 +160,7 @@ export function App({ hub }: { hub: HubPort }) {
   // Every pane's run state, so a tab can show that the conversation behind it
   // is still working. Read through a ref by the report handler, which must stay
   // stable or each frame would re-render every pane.
-  const [runs, setRuns] = useState<Record<string, { run: string; live: boolean }>>({});
+  const [runs, setRuns] = useState<Record<string, { run: string; live: boolean; waiting?: boolean }>>({});
   const sw = useSessionSwitch();
   const activeRef = useRef("");
   activeRef.current = active;
@@ -182,7 +183,9 @@ export function App({ hub }: { hub: HubPort }) {
   const onReport = useCallback((id: string, next: PaneReport) => {
     noteReport(id, next.live);
     setRuns((prev) =>
-      prev[id]?.run === next.run && prev[id]?.live === next.live ? prev : { ...prev, [id]: { run: next.run, live: next.live } },
+      prev[id]?.run === next.run && prev[id]?.live === next.live && prev[id]?.waiting === !!next.waiting
+        ? prev
+        : { ...prev, [id]: { run: next.run, live: next.live, waiting: !!next.waiting } },
     );
     // Every pane's last report, kept in a ref so a background pane's usage
     // round does not re-render the window — and so switching tabs has
@@ -466,14 +469,18 @@ export function App({ hub }: { hub: HubPort }) {
 
   const tabs = useMemo(
     () =>
-      runtimes.map((rt, i) => ({
-        rt,
-        title: titleFor(rt, i),
-        run: runs[rt.id]?.run ?? "idle",
-        live: runs[rt.id]?.live ?? false,
-        unread: isUnread(rt, viewed.tree, viewed.remote),
-      })),
-    [runtimes, titleFor, runs, viewed.tree, viewed.remote],
+      runtimes.map((rt, i) => {
+        const run = runs[rt.id]?.run ?? "idle";
+        const waiting = !!runs[rt.id]?.waiting;
+        const unread = isUnread(rt, viewed.tree, viewed.remote);
+        return {
+          rt,
+          title: titleFor(rt, i),
+          live: runs[rt.id]?.live ?? false,
+          dot: dotState({ waiting, running: run === "running", unread, recent: listedIds([rt.id]).length > 0 }),
+        };
+      }),
+    [runtimes, titleFor, runs, viewed.tree, viewed.remote, listedIds],
   );
   // The folder only earns tab space when the panes actually span more than one.
   const manyRoots = useMemo(() => new Set(runtimes.map((rt) => rt.root)).size > 1, [runtimes]);

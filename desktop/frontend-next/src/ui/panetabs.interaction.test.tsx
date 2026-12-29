@@ -11,7 +11,7 @@ afterEach(cleanup);
 const tab = (id: string, live: boolean): TabView => ({
   rt: { id, root: "/w/" + id, name: id } as RuntimeView,
   title: id,
-  run: live ? "running" : "idle",
+  dot: live ? "running" : "read",
   live,
 });
 

@@ -131,13 +131,13 @@ describe("an unread session is marked on its row", () => {
     render(<App hub={k.hub} />);
     const unread = await row(/Release notes/);
     await waitFor(() => expect(dotIn(unread)).toBeTruthy());
-    expect(unread.hasAttribute("data-unread")).toBe(true);
+    expect(unread.getAttribute("data-s")).toBe("unread");
     expect(unread.querySelector("time")?.dateTime).toBe(new Date(1_700_000_000_000).toISOString());
     expect(unread.querySelectorAll('[role="img"]')).toHaveLength(1);
     expect(dotIn(unread)!.compareDocumentPosition(unread.querySelector(".sesstitle")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const read = await row(/Docs sweep/);
     expect(dotIn(read)).toBeNull();
-    expect(read.hasAttribute("data-unread")).toBe(false);
+    expect(read.getAttribute("data-s")).toBe("read");
     expect(read.querySelector("time")?.dateTime).toBe(new Date(1_700_000_000_000).toISOString());
   });
 
