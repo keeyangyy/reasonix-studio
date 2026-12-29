@@ -1,2 +1,7 @@
 .work-fold { margin-bottom: 14px; }
 .steps-fold { margin-bottom: 14px; }
+.activity-group.steps-fold[data-warn] .activity-status-icon { color: var(--warn); }
+.flow .steps-fold-body .notice-bar { margin: 2px 0; padding: 1px 2px; font-size: var(--fs-meta); line-height: 1.5; }
+.flow .steps-fold-body .notice-bar .t { color: var(--muted); }
+.flow .steps-fold-body .notice-bar .nb-ic { width: 12px; height: 12px; margin-top: 2px; }
+.flow .steps-fold-body .notice-bar .nwhy { font-size: var(--fs-meta); color: var(--faint); }

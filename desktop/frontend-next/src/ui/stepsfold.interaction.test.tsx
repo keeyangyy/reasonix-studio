@@ -22,6 +22,7 @@ const view = (items: Item[], extra: { turnRunning?: boolean } = {}) => (
 const thought = (id: string, reasoning: string): Item => ({ t: "say", id, text: "", reasoning, done: true });
 const ran = (id: string, err?: string, running = false): Item => ({ t: "tool", id, running, children: [], tool: { id, name: "bash", args: "{}", readOnly: false, ...(err ? { err } : {}) } as never });
 const said = (id: string, text: string, done = true): Item => ({ t: "say", id, text, done, reasoning: "" });
+const notice = (id: string, code: string, level = "info", text = "job note"): Item => ({ t: "notice", id, level, code, text });
 
 const blocks = () => [...document.querySelectorAll<HTMLDetailsElement>("details.steps-fold")];
 const turn: Item[] = [
@@ -31,13 +32,13 @@ const turn: Item[] = [
   said("s1", "found it"),
 ];
 
-describe("intermediate steps under one block", () => {
+describe("process rows under one block", () => {
   it("is open by default with the block header and its steps inside", () => {
     render(view(turn));
     expect(blocks()).toHaveLength(1);
     expect(blocks()[0].open).toBe(true);
     const summary = blocks()[0].querySelector("summary")!.textContent!;
-    expect(summary).toContain("中间步");
+    expect(summary).toContain("过程");
     expect(summary).toContain("2 项操作");
     expect(summary).toContain("2 段思考");
     for (const id of ["a", "t1", "b", "t2"]) expect(blocks()[0].querySelector(`[data-item="${id}"]`), id).not.toBeNull();
@@ -115,9 +116,29 @@ describe("intermediate steps under one block", () => {
     expect(blocks()[0].open).toBe(false);
     expect(blocks()[0].querySelector(".activity-now")).not.toBeNull();
   });
+
+  it("folds process notices into the block, counts them, and marks the header warning", () => {
+    setFoldModes({ midsteps: "folded" });
+    render(view([
+      { t: "user", id: "u1", text: "go" },
+      thought("a", "one"), ran("t1"),
+      notice("n1", "job_started"),
+      notice("n2", "job_failed", "warn"),
+      notice("n3", "await_user"),
+    ]));
+    expect(blocks()).toHaveLength(1);
+    const group = blocks()[0];
+    expect(group.open).toBe(false);
+    expect(group.querySelector("summary")!.textContent).toContain("2 条提示");
+    expect(group.hasAttribute("data-warn")).toBe(true);
+    expect(group.hasAttribute("data-failed")).toBe(false);
+    expect(group.querySelectorAll(".steps-fold-body .notice-bar")).toHaveLength(2);
+    const outside = [...document.querySelectorAll(".notice-bar")].filter((el) => !el.closest(".steps-fold-body"));
+    expect(outside).toHaveLength(1);
+  });
 });
 
-describe("the intermediate-step mode decides when a block is open", () => {
+describe("the process-fold mode decides when a block is open", () => {
   it("进行中展开: open while the next non-intermediate step is still streaming, closed once it ends", () => {
     setFoldModes({ midsteps: "live" });
     const streaming = [...turn.slice(0, 4), said("s1", "found it", false)];
