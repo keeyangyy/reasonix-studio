@@ -129,12 +129,13 @@ export function Compaction({ port }: { port: AgentPort }) {
                 value={p.ratio}
                 checked={preset?.ratio === p.ratio}
                 disabled={busy}
+                data-action-change="compaction.ratio"
                 onChange={() => void save(p.ratio)}
               />
               <span className="nm">{t(p.name)}</span>
               <span className="pct">{Math.round(p.ratio * 100)}%</span>
               <span className="eff">— {t(p.effect)}</span>
-              {p.recommended && <span className="rec">{t("chat.ratio_recommended_badge")}</span>}
+              {p.recommended && <span className="cmp-ratio-rec">{t("chat.ratio_recommended_badge")}</span>}
             </label>
           ))}
           <label className="cmp-ratio-pick cmp-ratio-custom" data-selected={!preset ? "" : undefined}>
@@ -144,6 +145,7 @@ export function Compaction({ port }: { port: AgentPort }) {
               value="custom"
               checked={!preset}
               disabled={busy}
+              data-action-change="compaction.ratio"
               onChange={() => customRef.current?.focus()}
             />
             <span className="nm">{t("chat.ratio_custom")}</span>
@@ -160,6 +162,8 @@ export function Compaction({ port }: { port: AgentPort }) {
                 aria-label={t("chat.ratio_custom_aria")}
                 aria-invalid={invalid ? true : undefined}
                 disabled={busy}
+                data-action-change="compaction.ratio"
+                data-action-keydown="compaction.ratio"
                 onChange={(e) => { setCustom(e.target.value); setInvalid(false); setError(""); }}
                 onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
                   if (e.key === "Enter") {
@@ -169,7 +173,7 @@ export function Compaction({ port }: { port: AgentPort }) {
                 }}
               />
               <span>%</span>
-              <button type="button" className="applybtn" disabled={busy} onClick={applyCustom}>
+              <button type="button" className="applybtn" data-action="compaction.ratio" disabled={busy} onClick={applyCustom}>
                 {t("chat.ratio_apply")}
               </button>
             </span>

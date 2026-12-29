@@ -269,6 +269,7 @@ const SAID: Record<string, string> = {
   "context.window_after_this_turn": "kernel.the_window_is_saved_it",
   "compaction.ratio_after_this_turn": "kernel.compaction_ratio_saved_applies",
   "compaction.ratio_out_of_range": "kernel.compaction_ratio_out_of_range",
+  "compaction.save_failed": "kernel.the_compaction_threshold_was_not",
   "provider.saved_while_running": "kernel.saved_this_conversation_still_has",
   "runtime.saved_while_running": "kernel.saved_this_conversation_still_has",
   "provider.saved_model_unlisted": "kernel.saved_this_conversation_runs_on",
