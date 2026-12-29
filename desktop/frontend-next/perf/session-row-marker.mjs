@@ -1,5 +1,5 @@
 // A running, halted or finished session row marks its state once, in the slot at its left edge. The row
-// draws a bar there (::before) and also owns a status dot (.pip); showing both puts two shapes on top of
+// draws a bar there (::before) and also owns a status dot (.dot[data-s]); showing both puts two shapes on top of
 // each other. Guard: for every state, at most one of the two is rendered, in light and dark.
 import { chromium } from "playwright";
 
@@ -16,7 +16,7 @@ for (const theme of ["light", "dark"]) {
     const seen = await page.evaluate((s) => {
       const row = document.querySelector('.rail .sessrow[aria-selected="true"]');
       row.setAttribute("data-run", s);
-      const pip = row.querySelector(":scope > .ds-lead > .ds-dot");
+      const pip = row.querySelector(":scope > .ds-lead > .dot");
       const bar = getComputedStyle(row, "::before");
       return {
         dot: !!pip && getComputedStyle(pip).display !== "none",

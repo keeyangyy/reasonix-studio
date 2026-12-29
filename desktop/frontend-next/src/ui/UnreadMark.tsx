@@ -1,13 +1,15 @@
 import { plural, t } from "../i18n";
+import type { DotState } from "./dotstate";
 
 export function UnreadDot() {
   return <i className="unread-dot" role="img" aria-label={t("common.unread")} title={t("common.unread")} />;
 }
 
 /** A row's lead dot. Unread is drawn by the dot alone, so the dot carries the word. */
-export function LeadDot({ unread }: { unread?: boolean }) {
-  const label = unread ? t("common.unread") : undefined;
-  return <span className="ds-lead"><i className="pip ds-dot" role={label && "img"} aria-label={label} title={label} /></span>;
+export function LeadDot({ state, unread }: { state?: DotState; unread?: boolean }) {
+  const dot = state ?? (unread ? "unread" : "read");
+  const label = dot === "unread" ? t("common.unread") : undefined;
+  return <span className="ds-lead"><i className="dot" data-s={dot} role={label ? "img" : undefined} aria-label={label} title={label} /></span>;
 }
 
 export function UnreadCount({ n }: { n: number }) {

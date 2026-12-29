@@ -15,6 +15,8 @@ export interface PaneReport {
   // Whether the turn is actually moving or waiting on you. "halt" cannot answer
   // this: a reopened history sits at halt too, and closing that costs nothing.
   live: boolean;
+  // A decision or folder trust is waiting on the person: the dot blinks yellow.
+  waiting?: boolean;
   cost: string;
   contextPercent: number | null;
   context: ContextBreakdown | null;

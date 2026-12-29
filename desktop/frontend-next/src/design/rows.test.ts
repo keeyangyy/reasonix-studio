@@ -16,11 +16,13 @@ describe("session and project rows follow the board", () => {
     expect(rule(".ds-lead")).toMatch(/width:\s*14px/);
   });
 
-  it("marks state with a 7px dot: blue running, orange waiting, text colour unread", () => {
-    expect(rule(".ds-dot")).toMatch(/width:\s*7px[^}]*height:\s*7px/);
-    expect(rule('.ds-row[data-run="running"] .ds-dot')).toMatch(/var\(--net\)/);
-    expect(rule('.ds-row[data-run="halt"] .ds-dot')).toMatch(/var\(--warn\)/);
-    expect(rule(".ds-dot")).toMatch(/background:\s*var\(--text\)/);
+  it("marks state with one 7px dot shared by tabs and rows: waiting yellow, running green, unread blue, recent grey, read clear", () => {
+    expect(rule(".dot[data-s]")).toMatch(/width:\s*7px[^}]*height:\s*7px/);
+    expect(rule('.dot[data-s="waiting"]')).toMatch(/#e8c76a/);
+    expect(rule('.dot[data-s="running"]')).toMatch(/#36c08a/);
+    expect(rule('.dot[data-s="unread"]')).toMatch(/#2f8cff/);
+    expect(rule('.dot[data-s="recent"]')).toMatch(/var\(--recent/);
+    expect(rule('.dot[data-s="read"]')).toMatch(/opacity:\s*0/);
   });
 
   it("fills a selected row with the overlay and a hovered one with sixty percent of it", () => {

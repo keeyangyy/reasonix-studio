@@ -498,6 +498,7 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
       steer: waiting(queue).filter((it) => it.intent === "steer").length,
       run: trustWaiting && run === "idle" ? "halt" : run,
       live: running || blocked || trustWaiting,
+      waiting: blocked || trustWaiting,
       cost: moneyList(cost),
       contextPercent,
       context: ctx,
