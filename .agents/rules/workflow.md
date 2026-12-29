@@ -7,23 +7,31 @@
 
 ## PR 流程（只审一次 CodeRabbit）
 
-- **先 Draft，CI 先过**：创建 PR 必须用 Draft（`gh pr create --draft`）。draft 期间 CodeRabbit 不审查（全局 `Drafts` 不勾），只运行 CI 与 `pr-metadata`。
+- **先 Draft，CI 先过**：创建 PR 必须用 Draft（`gh pr create --draft`）。draft 期间 CodeRabbit 不审查（外部设置见下），只运行 CI 与 `pr-metadata`。
 - 在 draft 中继续提交，直到 CI `gate` 通过；在此之前不要 `gh pr ready`，也不要 `@coderabbitai review`。
-- `gate` 绿后执行 `gh pr ready`，CodeRabbit 自动评审一次（全局 `Incremental review` 已关闭，后续 push 不再自动重审）。
-- 逐条处理这一轮意见：成立就修，不成立就回复理由，并 Resolve conversation；不要反复请求重审。
+- `gate` 绿后执行 `gh pr ready`，CodeRabbit 自动评审一次；后续 push 不再自动重审。
+- 逐条处理这一轮意见：成立就修，不成立就回复理由并手动 `Resolve conversation`（不重审时 CodeRabbit 不会自动处理旧线程）；不要反复请求重审。
 - 后续 push 只重跑 CI；最终 `gate` 绿且所有 review thread 已 resolve 后 squash 合并。
+- **完整合并条件**：`gate` 绿 + `CodeRabbit` check 已成功完成（success/neutral/skipped）+ 所有 review thread 已 resolve + 没有 `CHANGES_REQUESTED` 状态的 review。
+- 若出现 `CHANGES_REQUESTED`：thread 全部 resolve 后还需 dismiss 该 review 才能恢复 `CLEAN`；日常组织默认关闭 Automatic approvals，预期不会出现。
 
 ## CodeRabbit 规则
 
-- **限流**：公开仓库约 1 次 review/小时（按仓库热度 1–10）。限流就等额度恢复，不要连续重试、反复 `@coderabbitai review` 或重开 PR；可用 `@coderabbitai reviews remaining?` 查询剩余额度。
-- **用户要求跳过 CodeRabbit**：允许跳过。在 PR 描述中加 `@coderabbitai ignore`，自动评审会跳过并让 `CodeRabbit` check 以 skipped 通过；最终 CI 绿即可合并。
-- **文档/发布 PR 跳过 CodeRabbit**：全局 `ignore_title_keywords` 含 `docs`、`release`，标题命中时自动跳过评审并给 skipped check；draft→ready 流程照常。
+- **限流**：CodeRabbit 可能限流（是否限流、剩余额度和恢复时间以平台当前提示为准）。被限流就等待，不要连续重试、反复 `@coderabbitai review` 或重开 PR；可评论 `@coderabbitai reviews remaining?` 查询。
+- **用户要求跳过 CodeRabbit**：允许跳过。在 PR 描述中加 `@coderabbitai ignore`，自动评审会跳过，不等评审结果；最终 CI 绿且 thread 已 resolve 后合并。
+- **文档/发布 PR 跳过 CodeRabbit**：标题命中 `ignore_title_keywords` 时自动跳过评审；draft→ready 流程照常。
+
+**CodeRabbit 外部设置前提（2026-12-30 核对，改动后更新日期）**：
+- 组织默认（Organization settings → Reviews）：Automatic review 开、Incremental review 关、Drafts 不勾、Automatic approvals 关。
+- `ignore_title_keywords` = `docs:`、`docs(`、`release:`（匹配 `docs: ...`、`docs(scope): ...`、`release: ...`）。
+- 核对方式：CodeRabbit 组织设置页 Auto review / General；这些是仓库外状态，仓库无法校验。
 
 ## PR 声明
 
-PR 正文必须按模板填写声明（`pr-metadata` 独立检查，非必需但应保持通过）：
+PR 正文建议按模板填写声明（`pr-metadata` 独立检查、非必需，失败仅提示不阻塞）：
 
-- 每个 PR 必填 `Blast-radius: local|cross-component|broad - reason`。
+- 每个 PR 建议填写 `Blast-radius: <local|cross-component|broad> - <reason>`。
 - 用户可见产品文件变化时填 `Documentation-impact: updated - <what>` 或 `none - <why>`。
 - 缓存敏感目录变化时填 `Cache-impact: none|low|medium|high - <reason>`、`Cache-guard: <test/command>`，系统提示词敏感改动还填 `System-prompt-review: <note>`。
 - 分隔符必须是 ASCII `-` 或 `:`，不要用 em dash。
+- 影响范围是否低估由人工审查判断（未配置自定义 path instruction），不能按文件数量自动推断。

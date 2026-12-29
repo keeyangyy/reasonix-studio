@@ -15,7 +15,7 @@ Blast-radius: TODO
 - local：影响局部模块，不改变公共接口或共享状态
 - cross-component：影响多个模块、调用方或共享接口
 - broad：可能影响核心链路、持久化数据、安全边界或发布系统
-必须说明受影响组件或可能后果。CI 只检查声明格式；CodeRabbit 审查等级是否合理。
+必须说明受影响组件或可能后果。CI 只检查声明格式；影响范围是否合理由人工审查判断。
 -->
 
 ## Neighbouring behaviours tested
