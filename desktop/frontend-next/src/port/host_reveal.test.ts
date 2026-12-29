@@ -34,8 +34,8 @@ it("offers the logs folder only when the shell can open it, and passes its refus
 it("forwards unread badge changes and tolerates a shell without badge support", async () => {
   const setUnreadBadge = vi.fn().mockResolvedValue(undefined);
   const host = await hostOver({ setUnreadBadge });
-  await host.setUnreadBadge(true);
-  await host.setUnreadBadge(false);
-  expect(setUnreadBadge.mock.calls).toEqual([[true], [false]]);
-  await expect((await hostOver({})).setUnreadBadge(true)).resolves.toBeUndefined();
+  await host.setUnreadBadge(2);
+  await host.setUnreadBadge(0);
+  expect(setUnreadBadge.mock.calls).toEqual([[2], [0]]);
+  await expect((await hostOver({})).setUnreadBadge(2)).resolves.toBeUndefined();
 });

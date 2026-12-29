@@ -421,9 +421,9 @@ const showTextContextMenu = textContextMenuHandler(Menu, fromWindow, () => origi
 ipcMain.handle("text:context-menu", showTextContextMenu);
 ipcMain.handle("shell:process-memory", (event) => processMemoryHandler(app, fromWindow)(event));
 
-ipcMain.handle("window:unread-badge", (event, unread) => {
+ipcMain.handle("window:unread-badge", (event, count) => {
   const target = fromWindow(event);
-  if (target && typeof unread === "boolean") setUnreadBadge(unread, target);
+  if (target && typeof count === "number" && Number.isFinite(count)) setUnreadBadge(Math.max(0, Math.floor(count)), target);
 });
 
 ipcMain.handle("window:minimise", (event) => {

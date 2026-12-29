@@ -63,7 +63,7 @@ export interface HostPort {
   globalShortcut(): Promise<GlobalShortcutInfo>;
   setGlobalShortcut(binding: string): Promise<GlobalShortcutInfo>;
   openExternal(url: string): void | Promise<void>;
-  setUnreadBadge(unread: boolean): Promise<void>;
+  setUnreadBadge(count: number): Promise<void>;
   /** Where dropped files live. Empty where the shell cannot say — a browser
    *  tab never learns a path. */
   pathsForFiles(files: File[]): string[];
@@ -213,7 +213,7 @@ interface ElectronBridge {
   globalShortcut?(): Promise<GlobalShortcutInfo | null>;
   setGlobalShortcut?(binding: string): Promise<GlobalShortcutInfo | null>;
   openExternal(url: string): Promise<void>;
-  setUnreadBadge?(unread: boolean): Promise<void>;
+  setUnreadBadge?(count: number): Promise<void>;
   pathForFile(file: File): string;
   saveText(name: string, content: string): Promise<string>;
   saveBytes(name: string, bytes: Uint8Array): Promise<string>;
@@ -294,8 +294,8 @@ class ElectronHost implements HostPort {
   openExternal(url: string) {
     return this.api.openExternal(url);
   }
-  setUnreadBadge(unread: boolean) {
-    return this.api.setUnreadBadge?.(unread) ?? Promise.resolve();
+  setUnreadBadge(count: number) {
+    return this.api.setUnreadBadge?.(count) ?? Promise.resolve();
   }
   pathsForFiles(files: File[]) {
     // Resolved one at a time because that is the shape the platform offers;

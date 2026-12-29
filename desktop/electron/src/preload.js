@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld("reasonixHost", {
   shell: "electron",
   platform: process.platform,
   titleBar,
-  setUnreadBadge: (unread) => ipcRenderer.invoke("window:unread-badge", unread),
+  setUnreadBadge: (count) => ipcRenderer.invoke("window:unread-badge", count),
   syncTheme: (mode, scheme) => ipcRenderer.send("prefs:theme", { mode, scheme }),
   minimiseWindow: () => ipcRenderer.invoke("window:minimise"),
   toggleMaximiseWindow: () => ipcRenderer.invoke("window:toggle-maximise"),
