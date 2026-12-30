@@ -21,9 +21,12 @@
   - **`neutral` 不算评审通过，不能合并**；GitHub 的 required check 把 `neutral`/`skipped` 当通过，不能只看门禁颜色。
   - **合并前核对（`gh` 只读）**：
     - 门禁结论：`gh pr view <n> --json reviewDecision,statusCheckRollup --jq '{rd:.reviewDecision, cr:[.statusCheckRollup[]|select(.name=="CodeRabbit")|.conclusion]}'`
-      - `rd` 不是 `CHANGES_REQUESTED`；`cr` 为 `SUCCESS` 即已实际评审；`NEUTRAL` 是限流未评审，不能合并；`SKIPPED` 按下条区分。
-    - `SKIPPED` 含义：`gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews --jq '.[].user.login'` 的输出含 `coderabbitai`（如 `coderabbitai[bot]`）→ 曾成功评审后 push 跳过，可合并。
-    - 不含 `coderabbitai` 时看是否命中例外（标题 `ignore_title_keywords`、PR 描述 `@coderabbitai ignore`、PR 评论的授权跳过留痕），并对照限流痕迹：
+      - `rd` 不是 `CHANGES_REQUESTED`；`cr` 为 `SUCCESS` 即已实际评审；`NEUTRAL` 是限流未评审，不能合并；`SKIPPED` 按下条区分；`cr` 为空（刚转 ready 时 CodeRabbit check 约 1 分钟才出现）= 未评审，等 check 出现后再判断。
+    - `SKIPPED` 含义：看是否有成功评审的痕迹：
+      - 评审摘要评论：`gh pr view <n> --json comments --jq '[.comments[]|select(.author.login|startswith("coderabbitai"))|select(.body|contains("Review limit reached")|not)]|length'` > 0
+      - 或 review 记录：`gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews --jq '.[].user.login'` 含 `coderabbitai`（没有 actionable 评论时可能没有 review 记录，只发摘要评论）
+      - 任一命中 → 曾成功评审后 push 跳过，可合并。
+    - 都没有时看是否命中例外（标题 `ignore_title_keywords`、PR 描述 `@coderabbitai ignore`、PR 评论的授权跳过留痕），并对照限流痕迹：
       - `gh pr view <n> --json comments --jq '[.comments[]|select(.body|contains("Review limit reached"))]|length'`
       - `gh api repos/<owner>/<repo>/commits/<head>/check-runs --jq '[.check_runs[]|select(.name=="CodeRabbit")|{conclusion,title:.output.title}]'`（`Review rate limited`）
       - 有限流痕迹按限流未评审处理。

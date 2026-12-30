@@ -22,6 +22,7 @@ test("docs-like changes skip every source lane", () => {
 
 test("release-notes studio notes only run the scripts lane", () => {
   assert.deepEqual(parse(scope("release-notes/studio/1.md")), { ...NONE, scripts: "true" });
+  assert.deepEqual(parse(scope("release-notes/studio/tool.sh")), { ...NONE, code: "true", desktop: "true", scripts: "true" });
 });
 
 test("embedded content, example inputs and test fixtures stay in source lanes", () => {
