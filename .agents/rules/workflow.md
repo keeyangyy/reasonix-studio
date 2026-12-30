@@ -9,20 +9,28 @@
 
 - **先 Draft，CI 先过**：创建 PR 必须用 Draft（`gh pr create --draft`）。draft 期间 CodeRabbit 不审查（外部设置见下），只运行 CI 与 `pr-metadata`。
 - 在 draft 中继续提交，直到 CI `gate` 通过；在此之前不要 `gh pr ready`，也不要 `@coderabbitai review`。
-- `gate` 绿后执行 `gh pr ready`，CodeRabbit 自动评审一次；后续 push 不再自动重审。
+- `gate` 绿后执行 `gh pr ready`，CodeRabbit 自动评审一次（多个 PR 可连续 ready，不要求串行）；后续 push 不再自动重审。
 - 逐条处理这一轮意见：成立就修，不成立就回复理由并手动 `Resolve conversation`（不重审时 CodeRabbit 不会自动处理旧线程）；不要反复请求重审。
 - 后续 push 只重跑 CI；最终 `gate` 绿且所有 review thread 已 resolve 后 squash 合并。
-- **完整合并条件**：`gate` 绿 + `CodeRabbit` check 已成功完成（success/neutral/skipped）+ 所有 review thread 已 resolve + 没有 `CHANGES_REQUESTED` 状态的 review。
+- **完整合并条件**：`gate` 绿 + CodeRabbit 已实际评审（或下列例外）+ 所有 review thread 已 resolve + 没有 `CHANGES_REQUESTED` 状态的 review。
+  - 「已实际评审」= `CodeRabbit` check 为 `success`，或曾成功评审、后续 push 使当前 head 的 check 变为 `skipped`。
+  - 例外（无需评审即可合并）：PR 描述含 `@coderabbitai ignore`；或标题命中 `ignore_title_keywords`；或用户明确授权跳过当前 PR 的 CodeRabbit 评审（含限流场景）。这些情况下 `CodeRabbit` check 为 `skipped` 也无须先前成功评审。未经授权的 `neutral` 仍不能合并。
+  - `CodeRabbit` check 结论：`success` = 评审完成；`skipped` = 主动跳过/命中 ignore 标题，或已评审过后的 push 跳过（`Review skipped: incremental reviews are disabled`）；`neutral`（标题 `Review rate limited`，summary 为 `Review limit reached`）= 限流未实际评审。
+  - **`neutral` 不算评审通过，不能合并**；GitHub 的 required check 把 `neutral`/`skipped` 当通过，不能只看门禁颜色。
 - 若出现 `CHANGES_REQUESTED`：thread 全部 resolve 后还需 dismiss 该 review 才能恢复 `CLEAN`；日常组织默认关闭 Automatic approvals，预期不会出现。
 
 ## CodeRabbit 规则
 
-- **限流**：CodeRabbit 可能限流（是否限流、剩余额度和恢复时间以平台当前提示为准）。被限流就等待，不要连续重试、反复 `@coderabbitai review` 或重开 PR；可评论 `@coderabbitai reviews remaining?` 查询。
+- **限流**：CodeRabbit 可能限流（是否限流、剩余额度和恢复时间以平台当前提示为准，不要写死数字）。
+  - 被限流时按提示的等待时间等够，不要连续重试或重开 PR；可评论 `@coderabbitai reviews remaining?` 查询。
+  - 等够后评论 `@coderabbitai review` 补审一次；若回复 `Already reviewed the last commit. Use @coderabbitai full review to rerun a review of the entire changeset.`，说明当前 head 已评审过，无需补审；需要整轮重审时才用 `@coderabbitai full review`。
+  - **限流导致 CodeRabbit 未实际评审（check 为 `neutral`，或从未 `success`）时不允许直接合并**；继续按提示等待并补审。只有用户明确授权着急跳过时，才可不等评审合并。
 - **用户要求跳过 CodeRabbit**：允许跳过。在 PR 描述中加 `@coderabbitai ignore`，自动评审会跳过，不等评审结果；最终 CI 绿且 thread 已 resolve 后合并。
 - **文档/发布 PR 跳过 CodeRabbit**：标题命中 `ignore_title_keywords` 时自动跳过评审；draft→ready 流程照常。
 
 **CodeRabbit 外部设置前提（2026-12-30 核对，改动后更新日期）**：
-- 组织默认（Organization settings → Reviews）：Automatic review 开、Incremental review 关、Drafts 不勾、Automatic approvals 关。
+- 组织默认（Organization settings → Reviews）：Automatic review 开、Incremental review 关、Drafts 不勾、Automatic approvals 关、Review status 关。
+- 实测（2026-12-30）：Review status 关不影响正常评审/评分/行内评论，`recent_review_status` 行和限流提示仍会出现；push 后不覆盖 summary 由 Incremental review 关（check 变 `skipped`）保证。
 - `ignore_title_keywords` = `docs:`、`docs(`、`release:`（匹配 `docs: ...`、`docs(scope): ...`、`release: ...`）。
 - 核对方式：CodeRabbit 组织设置页 Auto review / General；这些是仓库外状态，仓库无法校验。
 
