@@ -4,6 +4,7 @@
 - 一个主题一个分支；改动记录以 commit 为准，重大取舍写 `docs/decisions/`。
 - 不擅自发版；发版只能由用户明确发起。
 - CI 现状：`ci.yml` 已产出 `gate`（上游测试仍在重建中）；`gate` 与 `CodeRabbit` 为 ruleset 必需检查。
+- 文档类改动（`*.md`、`.agents/**` 等）走轻量通道：只跑 `changes`、`docs-rules`（repolint）、`pr-metadata`、`gate` 等；分类由 `scripts/ci-changes-scope.sh` 判定，未知路径按代码处理（fail closed）。
 
 ## PR 流程（只审一次 CodeRabbit）
 
