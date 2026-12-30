@@ -44,6 +44,7 @@ import { useMachineBooks } from "./machinebooks";
 import { usePaint } from "./paint";
 import { useZoomKeys } from "./zoomkeys";
 import { rememberActivePane, savedActivePane } from "./activepane";
+import { useRestorePanes } from "./openpanes";
 import { Sidebar } from "./Sidebar";
 import { PeerThreadsProvider } from "./peerthreads";
 import { WallpaperStage } from "./WallpaperStage";import { useAddWorkspace } from "./addws";
@@ -238,6 +239,8 @@ export function App({ hub }: { hub: HubPort }) {
   useEffect(() => {
     void refreshPanes();
   }, [refreshPanes]);
+
+  useRestorePanes({ hub, runtimes, active, panesRead, reloadPanes, setActive });
 
   useEffect(() => {
     const refresh = () => { void refreshPanes(); };

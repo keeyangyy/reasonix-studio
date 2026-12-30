@@ -312,8 +312,15 @@ export class SsePort extends SseTerminal implements AgentPort {
   }
 
   // Plays the chosen chime through the kernel's own sender; the page has no audio of its own.
+  // The route hangs off the host, like /notifications itself, not off this pane's /rt base.
   async previewSound(style: NotifyPrefs["soundStyle"]): Promise<void> {
-    await this.post0<{ ok: boolean }>("/notifications/preview", { style });
+    const res = await fetch("/notifications/preview", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ style }),
+    });
+    if (!res.ok) await SsePort.fail("/notifications/preview", res);
   }
 
   // 404 is "this kernel has no window", which is a fact about the host and not

@@ -383,7 +383,7 @@ export function WorkbenchPanel({
   const canvas = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLElement>(null);
   useOpenSlide(frame, shown);
-  const [asking, setAsking] = useState<{ path: string; anchor: HTMLElement } | null>(null);
+  const [asking, setAsking] = useState<{ path: string; anchor: HTMLElement; targets: Surface[]; cleared: string[] } | null>(null);
   const tabKeys = surfaces.map(keyOf);
   const entering = useEnteringTabs(tabKeys);
   const [strip, overflow] = useOverflowTabs(tabKeys);
@@ -458,12 +458,16 @@ export function WorkbenchPanel({
   };
   const { close: closeTabs, closing, closeFailure } = useTabClose({ port, surfaces, selected, showFiles: showFiles || launcher, setBrowsers, setOpenFiles, setAgents, setDismissed, setSelected, setLauncher, onCloseManual, onCloseSelected: () => setFailed("") });
   const close = (targets: Surface[]) => { supersede(); return terminals.guard(targets, closeTabs); };
+  const askClose = (targets: Surface[], cleared: string[] = []) => {
+    const next = targets.find((s): s is Extract<Surface, { kind: "file" }> => s.kind === "file" && unsaved.includes(s.path) && !cleared.includes(keyOf(s)));
+    const anchor = next ? strip.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(keyOf(next))}"] .workbench-tab-pick`) ?? newTab.current : null;
+    if (next && anchor) setAsking({ path: next.path, anchor, targets, cleared }); else void close(targets);
+  };
   const dismissTabMenu = useCallback(() => setTabMenu(null), []);
   const [tabMenu, setTabMenu] = useState<{ surface: Surface; x: number; y: number; anchor: HTMLElement } | null>(null);
-  const pages = surfaces.filter((s) => s.kind !== "file");
   const tabAt = tabMenu ? surfaces.findIndex((s) => keyOf(s) === keyOf(tabMenu.surface)) : -1;
-  const tabOthers = tabMenu ? pages.filter((s) => keyOf(s) !== keyOf(tabMenu.surface)) : [];
-  const tabRight = tabAt < 0 ? [] : surfaces.slice(tabAt + 1).filter((s) => s.kind !== "file");
+  const tabOthers = tabMenu ? surfaces.filter((s) => keyOf(s) !== keyOf(tabMenu.surface)) : [];
+  const tabRight = tabAt < 0 ? [] : surfaces.slice(tabAt + 1);
   const returning = useRef("");
   useEffect(() => {
     if (tabMenu && tabAt < 0) setTabMenu(null);
@@ -474,7 +478,7 @@ export function WorkbenchPanel({
     (back ?? newTab.current)?.focus();
   }, [tabMenu, tabAt, surfaces, closing]);
   const offerTabMenu = (e: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, surface: Surface) => {
-    if (surface.kind === "file" || closing || document.getSelection()?.isCollapsed === false) return;
+    if (closing || document.getSelection()?.isCollapsed === false) return;
     e.preventDefault();
     e.stopPropagation();
     const anchor = e.currentTarget.matches("button") ? e.currentTarget : e.currentTarget.querySelector<HTMLElement>(".workbench-tab-pick")!;
@@ -547,8 +551,8 @@ export function WorkbenchPanel({
 ` : ""}${surface.tab.url}`
                   : labelFor(surface)
               }
-              aria-haspopup={surface.kind === "file" ? undefined : "menu"}
-              aria-expanded={surface.kind === "file" ? undefined : tabMenu !== null && keyOf(tabMenu.surface) === keyOf(surface)}
+              aria-haspopup="menu"
+              aria-expanded={tabMenu !== null && keyOf(tabMenu.surface) === keyOf(surface)}
               onClick={() => pick(keyOf(surface))}
               onDoubleClick={surface.kind === "browser" ? () => setRenaming(keyOf(surface)) : undefined}
               data-action-dblclick="workbench.rename-tab"
@@ -572,7 +576,7 @@ export function WorkbenchPanel({
               disabled={closing}
               onClick={(e) => {
                 const tab = e.currentTarget.closest(".workbench-tab");
-                if (surface.kind === "file" && unsaved.includes(surface.path)) setAsking({ path: surface.path, anchor: e.currentTarget });
+                if (surface.kind === "file" && unsaved.includes(surface.path)) askClose([surface]);
                 else leave(tab, () => void close([surface]));
               }}
             >
@@ -783,16 +787,12 @@ export function WorkbenchPanel({
         </aside>
       </div>
       {textMenu.menu}
-      {asking && (
-        <WorkbenchCloseAsk name={asking.path.split("/").at(-1) || asking.path} anchor={asking.anchor} onCancel={() => setAsking(null)}
-          onSave={async () => { const ok = await saveAt(asking.path); if (ok) { setAsking(null); void close([{ kind: "file", path: asking.path }]); } return ok; }}
-          onDrop={() => { dropAt(asking.path); setAsking(null); void close([{ kind: "file", path: asking.path }]); }} />
-      )}
-      {tabMenu && <BrowserTabMenu menu={tabMenu} others={tabOthers.length} right={tabRight.length} all={pages.length} label={labelFor(tabMenu.surface)} onDismiss={dismissTabMenu} onClose={(mode) => {
-        const target = tabMenu.surface;
-        returning.current = keyOf(target);
-        setTabMenu(null);
-        void close(mode === "one" ? [target] : mode === "others" ? tabOthers : mode === "right" ? tabRight : pages);
+      {asking && <WorkbenchCloseAsk name={asking.path.split("/").at(-1) || asking.path} anchor={asking.anchor} onCancel={() => setAsking(null)}
+          onSave={async () => { const ok = await saveAt(asking.path); if (ok) { setAsking(null); askClose(asking.targets, [...asking.cleared, `file:${asking.path}`]); } return ok; }}
+          onDrop={() => { dropAt(asking.path); setAsking(null); askClose(asking.targets, [...asking.cleared, `file:${asking.path}`]); }} />}
+      {tabMenu && <BrowserTabMenu menu={tabMenu} others={tabOthers.length} right={tabRight.length} all={surfaces.length} label={labelFor(tabMenu.surface)} onDismiss={dismissTabMenu} onClose={(mode) => {
+        returning.current = keyOf(tabMenu.surface); setTabMenu(null);
+        askClose(mode === "one" ? [tabMenu.surface] : mode === "others" ? tabOthers : mode === "right" ? tabRight : surfaces);
       }} />}
     </section>
   );

@@ -72,7 +72,8 @@
 .srow-more .lrow { padding: 8px 0 8px 16px; border-top: 1px solid var(--hair); }
 .snd-ctl { display: flex; align-items: center; gap: 6px; flex: none; }
 .snd-ctl select { height: 28px; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: var(--w-reg) var(--fs-meta) var(--ui); }
-.snd-ctl .spill { height: 28px; padding: 0 10px; }
+.snd-ctl .spill { height: 28px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; }
+.snd-ctl .spill .studio-icon { width: 12px; height: 12px; }
 .apply::before { display: none; }
 .prefs-col .prefs-card .seg button { font-weight: var(--w-reg); }
 .prefs-col .prefs-card .seg button[aria-pressed="true"], .prefs-col .prefs-card .seg button[aria-checked="true"] { font-weight: var(--w-med); }

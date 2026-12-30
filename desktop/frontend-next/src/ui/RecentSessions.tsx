@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { t } from "../i18n";
 import { reason } from "../i18n/kernel";
 import type { HubPort, TreeSession, TreeWorkspace } from "../port/hub";
@@ -38,10 +38,24 @@ export function RecentSessions({ hub, hosts, runs = {}, onPick }: {
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
-  useEffect(() => hub.onTreeChanged(() => setRetry((n) => n + 1)), [hub]);
+  const loaded = useRef(false);
+  const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Tree changes come in bursts while a session opens (runtime + tree writes).
+  // Coalesce them, and keep the rows already on screen while the refresh runs:
+  // clearing to the placeholder on every event is what made the list flicker.
+  useEffect(() => {
+    const stop = hub.onTreeChanged(() => {
+      clearTimeout(pending.current);
+      pending.current = setTimeout(() => setRetry((n) => n + 1), 150);
+    });
+    return () => {
+      clearTimeout(pending.current);
+      stop?.();
+    };
+  }, [hub]);
   useEffect(() => {
     let stale = false;
-    setBusy(true);
+    if (!loaded.current) setBusy(true);
     setError("");
     const window = { order: "recent" as const, scope: "active" as const, limit: TREE_PAGE, offset: view.offset, q: asked, hideLegacy };
     const read = view.host ? hub.remoteTree(view.host, window) : hub.tree(window);
@@ -50,7 +64,7 @@ export function RecentSessions({ hub, hosts, runs = {}, onPick }: {
       if (next?.some((ws) => ws.recentOffset !== view.offset)) throw new Error(t("session.this_environment_does_not_support"));
       setTree(next ?? []);
     }).catch((e: unknown) => { if (!stale) setError(reason(e)); })
-      .finally(() => { if (!stale) setBusy(false); });
+      .finally(() => { if (!stale) { loaded.current = true; setBusy(false); } });
     return () => { stale = true; };
   }, [hub, view, asked, hideLegacy, retry]);
   const rows = (tree ?? []).flatMap((ws) => ws.sessions.map((session) => ({ ws, session })))
