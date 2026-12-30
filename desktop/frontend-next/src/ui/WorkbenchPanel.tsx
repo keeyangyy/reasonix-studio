@@ -51,17 +51,14 @@ import { documentView, sourceView } from "./document/registry";
 import { TooltipButton } from "./TooltipButton";
 import { documentState, type DocumentViewState } from "./document/viewState";
 const DocumentPreview = lazy(() => import("./document/DocumentPreview"));
-
 // The editor and its grammars load with the first file opened, not with Studio.
 const CodeEditor = lazy(() => import("./CodeEditor"));
-
 import { treeRows } from "./workbench_tree";
 import { ExplorerResize } from "./ExplorerResize";
 import { AgentRunView } from "./AgentRunView";
 import { JobRunView } from "./JobRunView";
 import { useAgentTabs, type AgentRequest } from "./useAgentTabs";
 import { readRecentFiles, rememberFile } from "./recentFiles";
-
 export function WorkbenchPanel({
   port,
   tabs: allTabs,
@@ -383,7 +380,7 @@ export function WorkbenchPanel({
   const canvas = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLElement>(null);
   useOpenSlide(frame, shown);
-  const [asking, setAsking] = useState<{ path: string; anchor: HTMLElement; targets: Surface[]; cleared: string[] } | null>(null);
+  const [asking, setAsking] = useState<{ path: string; anchor: HTMLElement; targets: Surface[] } | null>(null);
   const tabKeys = surfaces.map(keyOf);
   const entering = useEnteringTabs(tabKeys);
   const [strip, overflow] = useOverflowTabs(tabKeys);
@@ -458,11 +455,21 @@ export function WorkbenchPanel({
   };
   const { close: closeTabs, closing, closeFailure } = useTabClose({ port, surfaces, selected, showFiles: showFiles || launcher, setBrowsers, setOpenFiles, setAgents, setDismissed, setSelected, setLauncher, onCloseManual, onCloseSelected: () => setFailed("") });
   const close = (targets: Surface[]) => { supersede(); return terminals.guard(targets, closeTabs); };
-  const askClose = (targets: Surface[], cleared: string[] = []) => {
-    const next = targets.find((s): s is Extract<Surface, { kind: "file" }> => s.kind === "file" && unsaved.includes(s.path) && !cleared.includes(keyOf(s)));
-    const anchor = next ? strip.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(keyOf(next))}"] .workbench-tab-pick`) ?? newTab.current : null;
-    if (next && anchor) setAsking({ path: next.path, anchor, targets, cleared }); else void close(targets);
+  const tabPick = (path: string) => strip.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(`file:${path}`)}"] .workbench-tab-pick`) ?? newTab.current;
+  const askClose = (targets: Surface[]) => {
+    const next = targets.find((s): s is Extract<Surface, { kind: "file" }> => s.kind === "file" && unsaved.includes(s.path));
+    const anchor = next ? tabPick(next.path) : null;
+    if (next && anchor) setAsking({ path: next.path, anchor, targets }); else void close(targets);
   };
+  // Advance past a settled file: anything still dirty in the batch asks next (even edited again); all clean -> close.
+  useEffect(() => {
+    if (!asking) return;
+    const next = asking.targets.find((s): s is Extract<Surface, { kind: "file" }> => s.kind === "file" && unsaved.includes(s.path));
+    if (next?.path === asking.path) return;
+    const anchor = next ? tabPick(next.path) : null;
+    if (next && anchor) { setAsking({ path: next.path, anchor, targets: asking.targets }); return; }
+    setAsking(null); void close(asking.targets);
+  }, [asking, unsaved]); // eslint-disable-line react-hooks/exhaustive-deps
   const dismissTabMenu = useCallback(() => setTabMenu(null), []);
   const [tabMenu, setTabMenu] = useState<{ surface: Surface; x: number; y: number; anchor: HTMLElement } | null>(null);
   const tabAt = tabMenu ? surfaces.findIndex((s) => keyOf(s) === keyOf(tabMenu.surface)) : -1;
@@ -471,12 +478,13 @@ export function WorkbenchPanel({
   const returning = useRef("");
   useEffect(() => {
     if (tabMenu && tabAt < 0) setTabMenu(null);
-    if (tabMenu || closing || !returning.current) return;
+    // An unsaved-file prompt owns the keyboard; a tab must not steal its focus.
+    if (tabMenu || closing || asking || !returning.current) return;
     const picks = [...document.querySelectorAll<HTMLButtonElement>(".workbench-tab-pick")];
     const back = picks.find((b) => b.dataset.target === returning.current) ?? picks.find((b) => b.closest('[aria-selected="true"]'));
     returning.current = "";
     (back ?? newTab.current)?.focus();
-  }, [tabMenu, tabAt, surfaces, closing]);
+  }, [tabMenu, tabAt, surfaces, closing, asking]);
   const offerTabMenu = (e: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, surface: Surface) => {
     if (closing || document.getSelection()?.isCollapsed === false) return;
     e.preventDefault();
@@ -491,14 +499,9 @@ export function WorkbenchPanel({
       if (launcher && e.key === "Escape") { e.stopPropagation(); toggleLauncher(); newTab.current?.focus(); }
     }}>
       <header className="workbench-tabs">
-        <TooltipButton
-          className="workbench-files"
-          data-action="workbench.files"
-          aria-pressed={showFiles && !launcher}
-          aria-label={t("common.files")}
-          title={showFiles && !launcher ? t("workbench.hide_file_tree") : t("workbench.show_file_tree")}
-          onClick={toggleExplorer}
-        >
+        <TooltipButton className="workbench-files" data-action="workbench.files" aria-pressed={showFiles && !launcher}
+          aria-label={t("common.files")} title={showFiles && !launcher ? t("workbench.hide_file_tree") : t("workbench.show_file_tree")}
+          onClick={toggleExplorer}>
           <StudioIcon name="folder" />
           {changes.length > 0 && <small className="workbench-files-count">{changes.length}</small>}
         </TooltipButton>
@@ -787,12 +790,9 @@ export function WorkbenchPanel({
         </aside>
       </div>
       {textMenu.menu}
-      {asking && <WorkbenchCloseAsk name={asking.path.split("/").at(-1) || asking.path} anchor={asking.anchor} onCancel={() => setAsking(null)}
-          onSave={async () => { const ok = await saveAt(asking.path); if (ok) { setAsking(null); askClose(asking.targets, [...asking.cleared, `file:${asking.path}`]); } return ok; }}
-          onDrop={() => { dropAt(asking.path); setAsking(null); askClose(asking.targets, [...asking.cleared, `file:${asking.path}`]); }} />}
+      {asking && <WorkbenchCloseAsk key={asking.path} name={asking.path.split("/").at(-1) || asking.path} anchor={asking.anchor} onCancel={() => setAsking(null)} onSave={() => saveAt(asking.path)} onDrop={() => dropAt(asking.path)} />}
       {tabMenu && <BrowserTabMenu menu={tabMenu} others={tabOthers.length} right={tabRight.length} all={surfaces.length} label={labelFor(tabMenu.surface)} onDismiss={dismissTabMenu} onClose={(mode) => {
-        returning.current = keyOf(tabMenu.surface); setTabMenu(null);
-        askClose(mode === "one" ? [tabMenu.surface] : mode === "others" ? tabOthers : mode === "right" ? tabRight : surfaces);
+        returning.current = keyOf(tabMenu.surface); setTabMenu(null); askClose(mode === "one" ? [tabMenu.surface] : mode === "others" ? tabOthers : mode === "right" ? tabRight : surfaces);
       }} />}
     </section>
   );

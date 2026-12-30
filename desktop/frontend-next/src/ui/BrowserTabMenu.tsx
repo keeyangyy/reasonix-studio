@@ -22,7 +22,10 @@ export function BrowserTabMenu({ menu, others, right, all, label, onDismiss, onC
     return () => {
       off();
       window.removeEventListener("blur", blur);
-      if (menu.anchor.isConnected) menu.anchor.focus();
+      // Only hand focus back when it is not already somewhere real (such as an
+      // unsaved-file prompt the menu action just opened).
+      const focused = document.activeElement;
+      if (menu.anchor.isConnected && (!focused || focused === document.body || !focused.isConnected)) menu.anchor.focus();
     };
   }, [menu, onDismiss]);
   return createPortal(

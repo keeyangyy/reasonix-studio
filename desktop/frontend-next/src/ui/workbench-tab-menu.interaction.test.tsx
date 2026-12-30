@@ -173,3 +173,74 @@ it("dismisses the menu on an outside press and skips disabled menu items by keyb
   expect(document.activeElement).toBe(pick("Alpha"));
   expect(screen.getByRole("tab", { name: "Alpha" })).toBeTruthy();
 });
+
+async function editFiles(names: string[]) {
+  const port = new MockPort();
+  const save = vi.spyOn(port, "saveWorkspaceFile");
+  vi.spyOn(port, "workspaceFiles").mockImplementation(async () => ({ files: ["README.md", "notes.md"], directories: [] }));
+  const props = { port, tabs: pages, manual: false, shown: true, scheme: "light" as const, changes: [],
+    onCloseManual: vi.fn(), onSurfaces: vi.fn(), onExternal: vi.fn() };
+  render(<WorkbenchPanel {...props} />);
+  for (const name of names) {
+    await userEvent.click(await screen.findByRole("button", { name }));
+    await userEvent.click(screen.getByRole("button", { name: "编辑" }));
+    const editor = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>(".cm-content");
+      if (!el) throw new Error("editor not mounted");
+      return EditorView.findFromDOM(el)!;
+    });
+    act(() => editor.dispatch({ changes: { from: editor.state.doc.length, insert: `edit ${name}` } }));
+  }
+  return { save };
+}
+const closeAll = async () => {
+  offer("Beta");
+  await userEvent.click(screen.getByRole("menuitem", { name: "关闭全部标签" }));
+};
+
+it("keeps the second unsaved-file prompt usable after saving the first of two files", async () => {
+  const { save } = await editFiles(["README.md", "notes.md"]);
+  await closeAll();
+  const first = await screen.findByRole("alertdialog", { name: "README.md 还没保存" });
+  await userEvent.click(within(first).getByRole("button", { name: "保存" }));
+  await waitFor(() => expect(save).toHaveBeenCalled());
+  const second = await screen.findByRole("alertdialog", { name: "notes.md 还没保存" });
+  const saveBtn = within(second).getByRole("button", { name: "保存" }) as HTMLButtonElement;
+  expect(saveBtn.disabled).toBe(false);
+  await userEvent.click(within(second).getByRole("button", { name: "取消" }));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(screen.getByRole("tab", { name: "README.md" })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "notes.md" })).toBeTruthy();
+});
+
+it("asks again for a file edited after its earlier decision while the batch was still closing", async () => {
+  await editFiles(["README.md", "notes.md"]);
+  await closeAll();
+  const first = await screen.findByRole("alertdialog", { name: "README.md 还没保存" });
+  await userEvent.click(within(first).getByRole("button", { name: "不保存" }));
+  const second = await screen.findByRole("alertdialog", { name: "notes.md 还没保存" });
+  // Edit README again while notes is still asking.
+  await userEvent.click(screen.getByRole("tab", { name: "README.md" }).querySelector<HTMLElement>(".workbench-tab-pick")!);
+  const edit = screen.queryByRole("button", { name: "编辑" });
+  if (edit) await userEvent.click(edit);
+  const editor = await waitFor(() => {
+    const el = document.querySelector<HTMLElement>(".cm-content");
+    if (!el) throw new Error("editor not mounted");
+    return EditorView.findFromDOM(el)!;
+  });
+  act(() => editor.dispatch({ changes: { from: editor.state.doc.length, insert: "edit again" } }));
+  await userEvent.click(within(second).getByRole("button", { name: "不保存" }));
+  expect(await screen.findByRole("alertdialog", { name: "README.md 还没保存" })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "README.md" })).toBeTruthy();
+});
+
+it("keeps the unsaved-file prompt focused when a tab-menu action opens it", async () => {
+  await editFiles(["README.md"]);
+  offer("Beta");
+  await userEvent.click(screen.getByRole("menuitem", { name: "关闭其他标签" }));
+  const dialog = await screen.findByRole("alertdialog", { name: "README.md 还没保存" });
+  expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "保存" }));
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(screen.getByRole("tab", { name: "README.md" })).toBeTruthy();
+});

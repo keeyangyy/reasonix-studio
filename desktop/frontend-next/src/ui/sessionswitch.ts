@@ -8,6 +8,9 @@ export interface SessionSwitch {
   opening: (path: string) => boolean;
   begin: (path: string) => number;
   current: (ticket: number) => boolean;
+  // The current ticket, read without claiming it; a later `current(mark())`
+  // tells whether anything has been opened or picked since.
+  mark?: () => number;
   landed: (ticket: number) => void;
   end: (ticket: number) => void;
   cancel: () => void;
@@ -34,6 +37,7 @@ export function useSessionSwitch(): SessionSwitch {
   }, []);
   const opening = useCallback((candidate: string) => candidate !== "" && path.current === candidate, []);
   const current = useCallback((ticket: number) => ticket === latest.current, []);
+  const mark = useCallback(() => latest.current, []);
   const landed = useCallback((ticket: number) => {
     if (ticket === latest.current) setHeld((cur) => (cur ? { ...cur, pending: false } : cur));
   }, []);
@@ -49,7 +53,7 @@ export function useSessionSwitch(): SessionSwitch {
   }, []);
 
   return useMemo(
-    () => ({ path: held?.path ?? "", pending: held?.pending ?? false, opening, begin, current, landed, end, cancel }),
-    [held, opening, begin, current, landed, end, cancel],
+    () => ({ path: held?.path ?? "", pending: held?.pending ?? false, opening, begin, current, mark, landed, end, cancel }),
+    [held, opening, begin, current, mark, landed, end, cancel],
   );
 }
