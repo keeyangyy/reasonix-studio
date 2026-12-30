@@ -1115,7 +1115,7 @@ jobs:
   # of lint's Go checks.
   docs-rules:
     needs: changes
-    if: always() && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'false' && needs.changes.outputs.desktop == 'false' && needs.changes.outputs.sdk == 'false'))
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'false' && needs.changes.outputs.desktop == 'false' && needs.changes.outputs.sdk == 'false'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

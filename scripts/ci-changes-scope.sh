@@ -28,7 +28,8 @@ while IFS= read -r -d '' f; do
   esac
   case "$f" in
     release-notes/studio/*)
-      scripts=true ;;
+      scripts=true
+      if ! is_doc_path "$f"; then code=true; desktop=true; fi ;;
     .agents/*|docs/*|release-notes/*)
       if ! is_doc_path "$f"; then code=true; desktop=true; fi ;;
     benchmarks/*)
