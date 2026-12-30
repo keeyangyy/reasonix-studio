@@ -75,7 +75,7 @@ export function useRestorePanes({ hub, runtimes, active, panesRead, reloadPanes,
     void (async () => {
       try {
         const saved = savedPanes();
-        const fresh = runtimes.length === 0 || runtimes.every((rt) => !rt.host && !rt.sessionPath);
+        const fresh = runtimes.length > 0 && runtimes.every((rt) => !rt.host && !rt.sessionPath);
         if (!fresh || saved.panes.length === 0) return;
         for (const pane of saved.panes) {
           try {
