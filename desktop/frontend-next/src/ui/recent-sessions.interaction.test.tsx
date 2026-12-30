@@ -250,3 +250,72 @@ it("moves between sessions with the up and down arrows", async () => {
   await userEvent.keyboard("{ArrowUp}");
   expect(document.activeElement).toBe(first);
 });
+
+it("hides rows from the previous environment until the newly chosen one answers", async () => {
+  const hub = setup();
+  hub.tree = async () => [{ root: "/w", name: "local", recentOffset: 0, remaining: 0, sessions: [
+    { path: "/w/local.jsonl", name: "local row", title: "Local row", lastActiveAt: 1000 },
+  ] }];
+  let release: (rows: TreeWorkspace[]) => void = () => {};
+  const remote = vi.spyOn(hub, "remoteTree").mockImplementation(() => new Promise<TreeWorkspace[]>((resolve) => { release = resolve; }));
+  const picked = vi.fn(async () => {});
+  render(<RecentSessions hub={hub} hosts={[{ name: "gpu-box", target: "mock", status: "idle" }]} onPick={picked} />);
+  await screen.findByRole("button", { name: "Local row · local" });
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "运行环境" }), "gpu-box");
+  expect(screen.queryByRole("button", { name: "Local row · local" })).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe("正在读取会话…");
+  expect(screen.queryByText("没有匹配的会话")).toBeNull();
+  release([{ root: "/r", name: "remote", recentOffset: 0, remaining: 0, sessions: [
+    { path: "/r/a.jsonl", name: "remote row", title: "Remote row", lastActiveAt: 2000 },
+  ] }]);
+  const row = await screen.findByRole("button", { name: "Remote row · remote" });
+  await userEvent.click(row);
+  expect(picked).toHaveBeenCalledWith("gpu-box", expect.objectContaining({ root: "/r" }), expect.objectContaining({ path: "/r/a.jsonl" }));
+  expect(remote).toHaveBeenCalledWith("gpu-box", expect.objectContaining({ order: "recent", offset: 0 }));
+});
+
+it("shows the reading note on retry after a failed first read instead of an empty list", async () => {
+  const hub = setup();
+  let hold: (() => void) | null = null;
+  let first = true;
+  hub.tree = async () => {
+    if (first) { first = false; throw new Error("offline"); }
+    await new Promise<void>((resolve) => { hold = resolve; });
+    return [{ root: "/w", name: "w", recentOffset: 0, remaining: 0, sessions: [
+      { path: "/w/a.jsonl", name: "a", title: "Loaded row", lastActiveAt: 1000 },
+    ] }];
+  };
+  render(<RecentSessions hub={hub} hosts={[]} onPick={async () => {}} />);
+  expect(await screen.findByRole("alert")).toHaveProperty("textContent", "offline");
+  await userEvent.click(screen.getByRole("button", { name: "重试" }));
+  expect(await screen.findByRole("status")).toHaveProperty("textContent", "正在读取会话…");
+  expect(screen.queryByText("没有匹配的会话")).toBeNull();
+  await act(async () => hold?.());
+  expect(await screen.findByRole("button", { name: "Loaded row · w" })).toBeTruthy();
+});
+
+it("keeps the pager disabled while the next page loads, so a double click advances only one page", async () => {
+  const hub = setup();
+  const asked: number[] = [];
+  let hold: (() => void) | null = null;
+  let holds = false;
+  hub.tree = async (window) => {
+    const offset = window?.offset ?? 0;
+    asked.push(offset);
+    if (holds) await new Promise<void>((resolve) => { hold = resolve; });
+    return [{ root: "/w", name: "w", recentOffset: offset, remaining: Math.max(0, 150 - offset - 50), sessions: Array.from({ length: 50 }, (_, i) => ({
+      path: `/w/${offset + i}.jsonl`, name: `row ${offset + i}`, lastActiveAt: 1000 - offset - i,
+    })) }];
+  };
+  render(<RecentSessions hub={hub} hosts={[]} onPick={async () => {}} />);
+  await screen.findByRole("button", { name: /row 0 · w/ });
+  holds = true;
+  const next = screen.getByRole("button", { name: "下一页" });
+  await userEvent.click(next);
+  await userEvent.click(next);
+  expect((screen.getByRole("button", { name: "下一页" }) as HTMLButtonElement).disabled).toBe(true);
+  await waitFor(() => expect(hold).not.toBeNull());
+  await act(async () => hold?.());
+  expect(await screen.findByRole("button", { name: /row 50 · w/ })).toBeTruthy();
+  expect(asked).toEqual([0, 50]);
+});

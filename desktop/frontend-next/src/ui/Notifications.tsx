@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { AgentPort, NotifyPrefs, SoundStyle } from "../port/port";
 import { t } from "../i18n";
 import { SettingRow } from "./SettingRow";
+import { StudioIcon } from "./StudioIcon";
 import { Switch } from "./Switch";
 
 /** What this machine is allowed to interrupt for. A kernel with no window
@@ -60,7 +61,7 @@ export function Notifications({ port }: { port: AgentPort }) {
             <option value="back">{t("settings.sound_style_back")}</option>
           </select>
           <button type="button" className="spill" data-action="notify.preview" disabled={!prefs.sound}
-            onClick={() => { void port.previewSound(prefs.soundStyle).catch(() => {}); }}>{t("settings.preview_sound")}</button>
+            onClick={() => { void port.previewSound(prefs.soundStyle).catch(() => {}); }}><StudioIcon name="play" />{t("settings.preview_sound")}</button>
         </span>
       </div>
       {/* Drawn as branches of the first rather than as a rule you discover by

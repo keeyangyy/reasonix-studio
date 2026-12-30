@@ -44,6 +44,7 @@ import { useMachineBooks } from "./machinebooks";
 import { usePaint } from "./paint";
 import { useZoomKeys } from "./zoomkeys";
 import { rememberActivePane, savedActivePane } from "./activepane";
+import { useRestorePanes } from "./openpanes";
 import { Sidebar } from "./Sidebar";
 import { PeerThreadsProvider } from "./peerthreads";
 import { WallpaperStage } from "./WallpaperStage";import { useAddWorkspace } from "./addws";
@@ -105,6 +106,9 @@ export function App({ hub }: { hub: HubPort }) {
   const sessionTabs = useSyncExternalStore(onShowsSessionTabsChange, showsSessionTabs, showsSessionTabs);
   const [runtimes, setRuntimes] = useState<RuntimeView[]>([]);
   const [panesRead, setPanesRead] = useState(false);
+  // True once /runtimes actually answered; a failed first read reads as empty
+  // for layout but must not count as "no saved tabs to restore".
+  const [panesOk, setPanesOk] = useState(false);
   const [active, setActive] = useState(savedActivePane);
   const treeWindow = useTreeWindow();
   const { tree, treeRead, answered, readTree, reloadTree, retryTree } = useTreeRead(hub, treeWindow);
@@ -219,7 +223,7 @@ export function App({ hub }: { hub: HubPort }) {
   // one hands the row back.
   const readPanes = useMemo(() => paneReader(() => hub.runtimes()), [hub]);
   const reloadPanes = useCallback(async () => {
-    const list = await readPanes(); if (!list) return;
+    const { list, ok } = await readPanes(); if (!list) return;
     // Setup and the welcome are read through a pane's port. With none open
     // there is nothing to ask, and waiting on them would leave the window
     // blank; the next pane to open reads both again.
@@ -229,6 +233,7 @@ export function App({ hub }: { hub: HubPort }) {
     }
     setRuntimes((cur) => keepSame(cur, list));
     setPanesRead(true);
+    if (ok) setPanesOk(true);
     setActive((cur) => (list.some((rt) => rt.id === cur) ? cur : (list[0]?.id ?? "")));
     await reloadTree();
     void reloadRemoteTrees();
@@ -238,6 +243,8 @@ export function App({ hub }: { hub: HubPort }) {
   useEffect(() => {
     void refreshPanes();
   }, [refreshPanes]);
+
+  useRestorePanes({ hub, runtimes, active, panesRead, panesOk, reloadPanes, setActive, sw });
 
   useEffect(() => {
     const refresh = () => { void refreshPanes(); };
