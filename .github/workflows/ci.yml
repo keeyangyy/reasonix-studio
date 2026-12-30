@@ -19,9 +19,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/studio' }}
 
 jobs:
-  # Cheap path gate for pull requests. PRs confined to docs/release-notes
-  # (or top-level Markdown) skip the heavy Go jobs, and PRs that cannot affect
-  # the desktop module skip the desktop jobs. Job-level `if` reports skipped,
+  # Cheap path gate for pull requests. PRs confined to docs-like paths
+  # (docs/, release-notes/, .agents/, Markdown …) skip the heavy Go jobs and
+  # the studio/desktop jobs (`docs-rules` keeps repolint running for them);
+  # PRs that cannot affect the desktop module skip the desktop jobs.
+  # Job-level `if` reports skipped,
   # which satisfies the required status checks (lint, race, test) — a
   # workflow-level paths-ignore would leave required checks pending and block
   # merges. Gated jobs skip only on an explicit `false` output: wrapped in
@@ -52,23 +54,16 @@ jobs:
             base="${{ github.event.before }}"
           fi
           if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
-            files=$(git diff --name-only --no-renames "$base" HEAD)
-            if [ -n "$files" ]; then
-              code=false; desktop=false; sdk=false; scripts=false
-              # Root-module CI: desktop/ is a separate module, so only the
-              # clearly unrelated paths below can skip it.
-              if echo "$files" | grep -qvE '^(docs/|release-notes/|desktop/|[^/]+\.md$)'; then code=true; fi
-              # desktop/ imports the root kernel via `replace reasonix => ../`,
-              # so only this clearly-unrelated set is safe to skip.
-              if echo "$files" | grep -qvE '^(docs/|release-notes/|benchmarks/|npm/|[^/]+\.md$)'; then desktop=true; fi
-              # sdk/go is a nested module invisible to root `go test ./...`;
-              # its DTOs are generated from internal/ext/extension/protocol, so
-              # both paths must trigger the sdk job.
-              if echo "$files" | grep -qE '^(sdk/|internal/ext/extension/)'; then sdk=true; fi
-              # The release-note tests render every committed Studio note; npm/ holds the publish tests.
-              if echo "$files" | grep -qE '^(scripts/|npm/|release-notes/studio/|\.github/workflows/build-release-windows\.yml$)'; then scripts=true; fi
-              platform=$(git diff -z --name-only --no-renames "$base" HEAD | bash scripts/ci-platform-scope.sh)
-            fi
+            tmp=$(mktemp)
+            git diff -z --name-only --no-renames "$base" HEAD > "$tmp"
+            # Docs-like paths (Markdown anywhere, .agents/, docs/, release-notes/ …)
+            # skip the source lanes; unknown paths fail closed in the script.
+            scope=$(bash scripts/ci-changes-scope.sh < "$tmp")
+            while IFS='=' read -r k v; do
+              case "$k" in code|desktop|sdk|scripts) printf -v "$k" '%s' "$v" ;; esac
+            done <<< "$scope"
+            platform=$(bash scripts/ci-platform-scope.sh < "$tmp")
+            rm -f "$tmp"
           fi
           { echo "code=$code"; echo "desktop=$desktop"; echo "sdk=$sdk"; echo "scripts=$scripts"; echo "platform=$platform"; } >> "$GITHUB_OUTPUT"
 
@@ -89,7 +84,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - run: node --test scripts/linux-install-smoke.test.mjs scripts/studio-artifacts.test.mjs scripts/ci-platform-scope.test.mjs scripts/cli-archive-build.test.mjs scripts/cli-archive-contents.test.mjs scripts/release-credits.test.mjs scripts/update-acknowledgments.test.mjs scripts/markdown-refs.test.mjs scripts/studio-release-notes.test.mjs scripts/studio-release-flags.test.mjs scripts/studio-notes-publish.test.mjs npm/publish.test.mjs
+      - run: node --test scripts/linux-install-smoke.test.mjs scripts/studio-artifacts.test.mjs scripts/ci-platform-scope.test.mjs scripts/ci-changes-scope.test.mjs scripts/cli-archive-build.test.mjs scripts/cli-archive-contents.test.mjs scripts/release-credits.test.mjs scripts/update-acknowledgments.test.mjs scripts/markdown-refs.test.mjs scripts/studio-release-notes.test.mjs scripts/studio-release-flags.test.mjs scripts/studio-notes-publish.test.mjs npm/publish.test.mjs
 
   # The ruleset requires the per-OS check names (test (ubuntu-latest) etc.).
   # A matrix job skipped at job level reports no per-leg checks at all, so
@@ -1116,11 +1111,28 @@ jobs:
           path: coverage.out
           retention-days: 7
 
+  # Docs-only PRs skip `lint`; keep repolint running for them without the rest
+  # of lint's Go checks.
+  docs-rules:
+    needs: changes
+    if: always() && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'false' && needs.changes.outputs.desktop == 'false' && needs.changes.outputs.sdk == 'false'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: repo standards
+        run: go run ./tools/repolint
+
   studio:
+    needs: changes
+    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.desktop != 'false')
     uses: ./.github/workflows/check-studio.yml
 
   gate:
-    needs: [changes, release-notes-scripts, test, race, test-windows-shards, race-shards, sdk, desktop-windows, lint, coverage, studio]
+    needs: [changes, release-notes-scripts, docs-rules, test, race, test-windows-shards, race-shards, sdk, desktop-windows, lint, coverage, studio]
     if: always()
     runs-on: ubuntu-latest
     steps:

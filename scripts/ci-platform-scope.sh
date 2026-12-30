@@ -17,7 +17,7 @@ while IFS= read -r -d '' f; do
   [ -n "$f" ] || continue
   seen=1
   case "$f" in
-    *.md) [[ "$f" == */* && ! "$f" =~ $neutral_dir ]] && { echo true; exit 0; } ; continue ;;
+    *.md|*.mdx) continue ;;
   esac
   if [[ "$f" =~ $neutral_dir ]]; then continue; fi
   if [[ "$f" =~ $platform_dir || "$f" =~ $platform_file ]]; then echo true; exit 0; fi
