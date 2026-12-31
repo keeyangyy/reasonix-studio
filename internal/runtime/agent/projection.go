@@ -196,6 +196,85 @@ func projectionCoversTail(st sessionstore.CompactionState, total int, prefixHash
 	return st.Projection.CoveredPrefixHash != "" && prefixHash == st.Projection.CoveredPrefixHash
 }
 
+// migrateLegacyCoveredHash upgrades a sidecar written before the covered-prefix
+// hash excluded the system prompt. It accepts only an exact legacy fingerprint
+// match over the current covered prefix, so a conversation that really changed
+// still drops; it returns true when the stored hash (or the receipt's copy) was
+// rewritten and should be persisted.
+func migrateLegacyCoveredHash(st *sessionstore.CompactionState, msgs []provider.Message) bool {
+	if st == nil || len(st.Projection.Messages) == 0 || st.Projection.CoveredPrefixHash == "" {
+		return false
+	}
+	n := st.Projection.CoveredCount
+	if n <= 0 || n > len(msgs) {
+		return false
+	}
+	current := sessionstore.CoveredPrefixHash(msgs, n)
+	if current == "" || current == st.Projection.CoveredPrefixHash {
+		return false
+	}
+	legacy := sessionstore.LegacyCoveredPrefixHash(msgs, n)
+	if legacy == "" || legacy != st.Projection.CoveredPrefixHash {
+		return false
+	}
+	st.Projection.CoveredPrefixHash = current
+	if r := st.LastReceipt; r != nil && r.CoveredPrefixHash == legacy {
+		r.CoveredPrefixHash = current
+	}
+	return true
+}
+
+// sameVisibleMessage reports whether two messages are the same provider-visible
+// message, comparing them in provider form (ProjectionMessages folds
+// ProviderContent into Content) so a resumed projection is not mistaken for a
+// stale one on every load.
+func sameVisibleMessage(a, b provider.Message) bool {
+	pa, pb := provider.ProjectionMessages([]provider.Message{a}), provider.ProjectionMessages([]provider.Message{b})
+	if len(pa) != 1 || len(pb) != 1 {
+		return false
+	}
+	return sessionstore.ProviderVisibleFingerprint(provider.ModelMessages(pa)) ==
+		sessionstore.ProviderVisibleFingerprint(provider.ModelMessages(pb))
+}
+
+// syncProjectionSystemPrompt makes a reused projection carry the current
+// system prompt: a fold froze the one it was built under, but a model switch or
+// a rebuild whose memory or skills changed rewrites it, and the model must read
+// the current one. It returns true when the projection body was rewritten; a
+// canonical transcript without a system prompt drops a frozen one.
+func syncProjectionSystemPrompt(proj *sessionstore.ContextProjection, canonical []provider.Message) bool {
+	if proj == nil || len(proj.Messages) == 0 {
+		return false
+	}
+	projHasSystem := proj.Messages[0].Role == provider.RoleSystem
+	var canonSystem *provider.Message
+	for i := range canonical {
+		if canonical[i].Role == provider.RoleSystem {
+			canonSystem = &canonical[i]
+			break
+		}
+	}
+	switch {
+	case canonSystem == nil:
+		if !projHasSystem {
+			return false
+		}
+		proj.Messages = append([]provider.Message(nil), proj.Messages[1:]...)
+		return true
+	case !projHasSystem:
+		// A projection built without a system prompt stays as it is: the
+		// conversation it folded never had one to replace.
+		return false
+	case sameVisibleMessage(proj.Messages[0], *canonSystem):
+		return false
+	default:
+		next := append([]provider.Message(nil), proj.Messages...)
+		next[0] = *canonSystem
+		proj.Messages = next
+		return true
+	}
+}
+
 // modelVisibleFromProjection splices the projection with any messages appended
 // after it was built. LocalOnly messages stay excluded via ModelMessages later.
 func modelVisibleFromProjection(proj sessionstore.ContextProjection, canonical []provider.Message) []provider.Message {

@@ -92,3 +92,22 @@ func (c *Controller) AdoptHistory(msgs []provider.Message, path string) {
 		c.SetSessionPath(path)
 	}
 }
+
+// AdoptHistoryFrom is AdoptHistory for a rebuild whose outgoing controller is
+// still alive and bound to the same transcript: its in-memory session carries
+// the persistence baseline of the file, so a compatible clone spares the rebuild
+// a full re-read. A nil old, a controller without an executor, a different bound
+// path, or an incompatible history falls back to AdoptHistory, which loads the file.
+func (c *Controller) AdoptHistoryFrom(old *Controller, msgs []provider.Message, path string) {
+	if len(msgs) > 0 && path != "" && old != nil && old.SessionPath() == path {
+		if exec := old.Executor(); exec != nil {
+			if cur := exec.Session(); cur != nil {
+				if resumed, ok := cur.CloneWithMessagesIfCompatible(msgs); ok {
+					c.resume(resumed, path, false)
+					return
+				}
+			}
+		}
+	}
+	c.AdoptHistory(msgs, path)
+}

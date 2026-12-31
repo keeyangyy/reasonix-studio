@@ -232,30 +232,32 @@ func (a *contextWindow) loadProjectionSidecar(sessionPath string) {
 	a.sess.win.compactionMu.Lock()
 	key := a.currentPromptCacheKeyLocked()
 	normalized, keyOK := lineageKeyCompatible(st.PromptCacheKey, key)
+	// Take the transcript snapshot once: the legacy-hash migration, the
+	// lineage rebind and the content check all judge the same canonical prefix.
+	var msgs []provider.Message
+	var fingerprint func([]provider.Message, int) string
+	if a.sess.conversation != nil {
+		var rewriteVersion int
+		msgs, _, rewriteVersion = a.sess.conversation.SnapshotWithVersion()
+		fingerprint = a.prefixHasher(rewriteVersion)
+	}
+	migrated := migrateLegacyCoveredHash(&st, msgs)
 	// Keep receipt-only blocked/failed sidecars (no projection body) and legacy
 	// top-level BlockedInputHash so generation-scoped suppressions survive restart.
-	hasMaintenanceSignal := st.Projection.CoveredPrefixHash != "" ||
-		st.BlockedInputHash != "" ||
-		(st.LastReceipt != nil && (st.LastReceipt.Status == "blocked" || st.LastReceipt.Status == "failed" ||
-			st.LastReceipt.Status == "applied"))
-	if key != "" && !keyOK {
+	hasMaintenanceSignal := projectionMaintenanceSignal(st)
+	lineageMismatch := key != "" && !keyOK
+	if lineageMismatch {
 		// Lineage key changed (upgrade, model/workspace switch). Rebind when
 		// the projection body still matches the canonical covered prefix.
-		var msgs []provider.Message
-		var fingerprint func([]provider.Message, int) string
-		if a.sess.conversation != nil {
-			var rewriteVersion int
-			msgs, _, rewriteVersion = a.sess.conversation.SnapshotWithVersion()
-			fingerprint = a.prefixHasher(rewriteVersion)
-		}
 		if projectionContentValid(st, msgs, fingerprint) {
 			normalized, keyOK = key, true
 		}
 	}
-	if (key != "" && !keyOK) || !hasMaintenanceSignal {
+	lineageMismatch = key != "" && !keyOK
+	if lineageMismatch || !hasMaintenanceSignal {
 		a.sess.win.compactionState = sessionstore.CompactionState{}
 		a.sess.win.checkpointState = "none"
-		if key != "" && !keyOK && len(st.Projection.Messages) > 0 {
+		if lineageMismatch && len(st.Projection.Messages) > 0 {
 			a.sess.win.checkpointState = string(ProjectionDropLineage)
 		}
 		a.sess.win.compactionMu.Unlock()
@@ -268,15 +270,14 @@ func (a *contextWindow) loadProjectionSidecar(sessionPath string) {
 		st.PromptCacheKey = normalized
 		needsNormalization = !st.Foreign()
 	}
-	// Only mark restored when the projection still matches the transcript.
-	var msgs []provider.Message
-	var fingerprint func([]provider.Message, int) string
-	if a.sess.conversation != nil {
-		var rewriteVersion int
-		msgs, _, rewriteVersion = a.sess.conversation.SnapshotWithVersion()
-		fingerprint = a.prefixHasher(rewriteVersion)
+	if migrated && !st.Foreign() {
+		needsNormalization = true
 	}
+	// Only mark restored when the projection still matches the transcript.
 	valid := len(st.Projection.Messages) > 0 && projectionValid(st, msgs, key, fingerprint)
+	if valid && syncProjectionSystemPrompt(&st.Projection, msgs) && !st.Foreign() {
+		needsNormalization = true
+	}
 	dropped := !valid && len(st.Projection.Messages) > 0
 	if dropped {
 		// Keep blocked receipts / telemetry; drop unusable projection body.
@@ -296,6 +297,15 @@ func (a *contextWindow) loadProjectionSidecar(sessionPath string) {
 		a.sess.win.checkpointState = "none"
 	}
 	a.sess.win.compactionMu.Unlock()
+}
+
+// projectionMaintenanceSignal reports whether st holds a projection or a
+// blocked/failed/applied receipt worth keeping across restarts.
+func projectionMaintenanceSignal(st sessionstore.CompactionState) bool {
+	return st.Projection.CoveredPrefixHash != "" ||
+		st.BlockedInputHash != "" ||
+		(st.LastReceipt != nil && (st.LastReceipt.Status == "blocked" || st.LastReceipt.Status == "failed" ||
+			st.LastReceipt.Status == "applied"))
 }
 
 // ProjectionDrop names why a saved fold was not reused when its session was

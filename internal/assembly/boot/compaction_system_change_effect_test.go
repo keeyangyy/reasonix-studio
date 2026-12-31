@@ -56,9 +56,9 @@ func compactedSession(t *testing.T, rec *compactionEffectProvider, home, dir str
 	return from
 }
 
-// adoptCollectingNotices rebuilds on the same transcript and returns the
-// notices the adoption produced.
-func adoptCollectingNotices(t *testing.T, from *control.Controller, home, dir string) []event.Event {
+// adoptCollectingNotices rebuilds on the same transcript and returns the new
+// controller together with the notices the adoption produced.
+func adoptCollectingNotices(t *testing.T, from *control.Controller, home, dir string) (*control.Controller, []event.Event) {
 	t.Helper()
 	var notices []event.Event
 	to, err := Build(context.Background(), Options{Home: home, WorkspaceRoot: dir, Sink: event.FuncSink(func(e event.Event) {
@@ -76,7 +76,7 @@ func adoptCollectingNotices(t *testing.T, from *control.Controller, home, dir st
 	if from.History()[0].Content != to.History()[0].Content {
 		t.Logf("system prompt changed during migration: %q", firstDivergence(from.History()[0].Content, to.History()[0].Content))
 	}
-	return notices
+	return to, notices
 }
 
 func foldNotReusedNotices(notices []event.Event) []event.Event {
@@ -89,10 +89,10 @@ func foldNotReusedNotices(notices []event.Event) []event.Event {
 	return out
 }
 
-// The covered-prefix hash includes the system message, so a changed system
-// prompt retires the projection. Pinned at boot.Build so the notice is not lost
-// to a rebuild that re-binds the session.
-func TestEffectSystemPromptChangeSaysTheFoldWasNotReused(t *testing.T) {
+// The covered-prefix hash covers the conversation only, so a changed system
+// prompt keeps the projection: no "not reused" notice, the fold still rides
+// the next request, and that request already speaks the rebuilt prompt.
+func TestEffectSystemPromptChangeKeepsTheFold(t *testing.T) {
 	t.Parallel()
 	home := statedBootHome(t)
 	dir := testenv.TempDir(t)
@@ -106,12 +106,24 @@ func TestEffectSystemPromptChangeSaysTheFoldWasNotReused(t *testing.T) {
 	writeProjectionDropConfig(t, dir, kind, "BASE, edited")
 	approveWorkspaceAt(t, home, dir)
 
-	dropped := foldNotReusedNotices(adoptCollectingNotices(t, from, home, dir))
-	if len(dropped) != 1 {
-		t.Fatalf("got %d fold-not-reused notice(s), want exactly 1", len(dropped))
+	to, notices := adoptCollectingNotices(t, from, home, dir)
+	if dropped := foldNotReusedNotices(notices); len(dropped) != 0 {
+		t.Fatalf("got %d fold-not-reused notice(s) for a system prompt change, want none", len(dropped))
 	}
-	if dropped[0].Level != event.LevelWarn {
-		t.Fatalf("level = %v, want warn", dropped[0].Level)
+	before := len(rec.requests())
+	if err := to.Run(context.Background(), "after the prompt change"); err != nil {
+		t.Fatalf("Run after the prompt change: %v", err)
+	}
+	after := rec.requests()[before:]
+	if carryingProjection(after) == 0 {
+		t.Fatalf("request after the prompt change dropped the projection; messages=%s", messageDigest(after[len(after)-1].Messages))
+	}
+	last := after[len(after)-1]
+	if len(last.Messages) == 0 || last.Messages[0].Role != provider.RoleSystem {
+		t.Fatalf("request after the prompt change has no system message: %s", messageDigest(last.Messages))
+	}
+	if !strings.Contains(last.Messages[0].Content, "BASE, edited") {
+		t.Fatalf("request after the prompt change speaks %q, want the rebuilt prompt", firstDivergence(last.Messages[0].Content, "BASE, edited"))
 	}
 }
 
@@ -128,7 +140,7 @@ func TestEffectUnchangedSystemPromptKeepsTheProjectionQuietly(t *testing.T) {
 	approveWorkspaceAt(t, home, dir)
 
 	from := compactedSession(t, rec, home, dir)
-	if got := foldNotReusedNotices(adoptCollectingNotices(t, from, home, dir)); len(got) != 0 {
-		t.Fatalf("got %d fold-not-reused notice(s) for an unchanged prompt, want none", len(got))
+	if _, got := adoptCollectingNotices(t, from, home, dir); len(foldNotReusedNotices(got)) != 0 {
+		t.Fatalf("got %d fold-not-reused notice(s) for an unchanged prompt, want none", len(foldNotReusedNotices(got)))
 	}
 }

@@ -99,6 +99,9 @@ type Server struct {
 	// branchModelFallback is set while opening a branch whose saved model is gone.
 	// resumeInto consumes it when it emits the single user-facing notice.
 	branchModelFallback string
+	// retireWG tracks replaced controllers closing in the background; see
+	// retireController and waitRetired.
+	retireWG sync.WaitGroup
 }
 
 // New builds a Server. bc must be what the controller's events reach; a host
@@ -263,7 +266,7 @@ func (s *Server) switchModelLocked(ctx context.Context, ref string) error {
 		prevCtrl.CloseHandingOffJobs()
 		return nil
 	}
-	cur.Close()
+	s.retireController(cur)
 	return nil
 }
 

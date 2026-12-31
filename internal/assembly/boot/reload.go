@@ -187,7 +187,7 @@ func ApplyRuntimeMigration(ctrl, old *control.Controller, m RuntimeMigration) er
 	carried := spliceFreshSystemPrompt(m.carried, ctrl.History())
 	path := sessionstore.ContinueSessionPath(m.prevPath, ctrl.SessionDir(), ctrl.Label())
 	ctrl.InheritDispatchSession(old, path)
-	ctrl.AdoptHistory(carried, path)
+	ctrl.AdoptHistoryFrom(old, carried, path)
 	// Same conversation, different model: the carried blocks were composed
 	// for the model being replaced, so this one is owed them once.
 	if old != nil && m.prevModelRef != ctrl.ModelRef() {

@@ -116,9 +116,9 @@ context_window = 32500
 	}
 }
 
-// The covered-prefix hash includes the system message, and a switch splices the
-// rebuilt model's system prompt over the carried one. Every provider kind must
-// therefore assemble the same prompt, or a switch would invalidate the projection.
+// A switch splices the rebuilt model's system prompt over the carried one, and
+// the covered-prefix hash ignores system messages, so the projection survives
+// the switch regardless of what that prompt becomes.
 func TestBuildAssemblesTheSameSystemPromptForEveryProviderKind(t *testing.T) {
 	isolateConfigHome(t)
 	dir := robustTempDir(t)

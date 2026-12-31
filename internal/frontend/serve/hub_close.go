@@ -48,6 +48,7 @@ func (h *Hub) Close(id string) error {
 		slog.Warn("serve: snapshot before closing runtime", "id", id, "err", err)
 	}
 	rt.Server.Controller().Close()
+	rt.Server.waitRetired()
 	if rt.leases != nil {
 		rt.leases.Release()
 	}

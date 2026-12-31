@@ -154,15 +154,50 @@ func SaveCompactionState(sessionPath string, st CompactionState) error {
 	return fileutil.AtomicWriteFileStrict(path, b, 0o644)
 }
 
-// CoveredPrefixHash fingerprints the provider-visible prefix of msgs[:n].
-// LocalOnly and transport-only fields are stripped via ModelMessages; every
-// remaining provider-visible field is included so edits to images, signed
-// reasoning, Responses items, or thought signatures invalidate the projection.
+// CoveredPrefixHash fingerprints the provider-visible conversation prefix of
+// msgs[:n], excluding the system prompt: a model switch or a rebuild rewrites
+// it without changing the conversation a digest folded. ModelMessages strips
+// LocalOnly and transport-only fields; every other provider-visible field is
+// included so edits to images, signed reasoning or Responses items invalidate.
 func CoveredPrefixHash(msgs []provider.Message, n int) string {
 	if n <= 0 || n > len(msgs) {
 		return ""
 	}
+	visible := provider.ModelMessages(msgs[:n])
+	conv := make([]provider.Message, 0, len(visible))
+	for _, m := range visible {
+		if m.Role == provider.RoleSystem {
+			continue
+		}
+		conv = append(conv, m)
+	}
+	return ProviderVisibleFingerprint(conv)
+}
+
+// LegacyCoveredPrefixHash is CoveredPrefixHash as older builds wrote it, with
+// the system prompt included. It exists only to migrate sidecars saved before
+// the system prompt was excluded; new writes always use CoveredPrefixHash.
+func LegacyCoveredPrefixHash(msgs []provider.Message, n int) string {
+	if n <= 0 || n > len(msgs) {
+		return ""
+	}
 	return ProviderVisibleFingerprint(provider.ModelMessages(msgs[:n]))
+}
+
+// SystemPromptFingerprint fingerprints the system messages of msgs, so a CAS
+// that CoveredPrefixHash (which excludes the system prompt) can no longer see
+// still notices a system-prompt swap while a fold is being committed.
+func SystemPromptFingerprint(msgs []provider.Message) string {
+	var sys []provider.Message
+	for _, m := range provider.ModelMessages(msgs) {
+		if m.Role == provider.RoleSystem {
+			sys = append(sys, m)
+		}
+	}
+	if len(sys) == 0 {
+		return ""
+	}
+	return ProviderVisibleFingerprint(sys)
 }
 
 // Context-projection schema versions. Readers accept any known version;
