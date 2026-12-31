@@ -14,16 +14,14 @@ func (s *Server) retireController(c control.SessionAPI) {
 	if c == nil {
 		return
 	}
-	s.retireWG.Add(1)
-	go func() {
-		defer s.retireWG.Done()
+	s.retireWG.Go(func() {
 		defer func() {
 			if r := recover(); r != nil {
 				slog.Error("serve: closing the replaced controller panicked", "panic", r)
 			}
 		}()
 		c.Close()
-	}()
+	})
 }
 
 // waitRetired blocks until every replaced controller finished closing.
