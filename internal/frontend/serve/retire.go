@@ -14,14 +14,31 @@ func (s *Server) retireController(c control.SessionAPI) {
 	if c == nil {
 		return
 	}
+	s.retire(c.Close)
+}
+
+// retire runs one replaced controller's teardown in the background, tracked so
+// waitRetired drains it.
+func (s *Server) retire(fn func()) {
+	if fn == nil {
+		return
+	}
 	s.retireWG.Go(func() {
 		defer func() {
 			if r := recover(); r != nil {
-				slog.Error("serve: closing the replaced controller panicked", "panic", r)
+				slog.Error("serve: retiring the replaced controller panicked", "panic", r)
 			}
 		}()
-		c.Close()
+		fn()
 	})
+}
+
+// sealController refuses new work on a replaced controller synchronously, so an
+// in-flight save is turned away the moment the switch returns.
+func sealController(c control.SessionAPI) {
+	if sealer, ok := c.(interface{ Seal() }); ok {
+		sealer.Seal()
+	}
 }
 
 // waitRetired blocks until every replaced controller finished closing.

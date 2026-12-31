@@ -260,17 +260,16 @@ func (s *Server) switchModelLocked(ctx context.Context, ref string) error {
 		slog.Warn("title provider could not refresh", "err", err)
 	}
 
-	// Off-lock: tear down the old controller. Close can block up to 15s.
+	// Off-lock: seal the old controller at once, then let its teardown (job
+	// grace wait, SessionEnd hook) finish in the background. A handed-off job
+	// manager keeps its jobs running on the replacement.
 	if newCtrl.SharesJobsWith(prevCtrl) {
 		newCtrl.TakeOverJobs()
-		prevCtrl.CloseHandingOffJobs()
+		sealController(cur)
+		s.retire(prevCtrl.CloseHandingOffJobs)
 		return nil
 	}
-	// Seal synchronously so an in-flight save on the old controller is refused
-	// the moment the switch returns; Close then finishes in the background.
-	if sealer, ok := cur.(interface{ Seal() }); ok {
-		sealer.Seal()
-	}
+	sealController(cur)
 	s.retireController(cur)
 	return nil
 }

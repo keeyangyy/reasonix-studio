@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"reasonix/internal/base/testenv"
 	"reasonix/internal/contract/event"
@@ -137,12 +138,26 @@ func TestLoadProjectionSidecarMigratesLegacyHashOnce(t *testing.T) {
 	}
 
 	// A second load already matches: it must not rewrite the sidecar again.
+	// Equal bytes prove nothing on their own, so pin the mtime first: a rewrite
+	// would replace the file and move it.
+	statePath := sessionstore.ContextStatePath(path)
+	past := time.Now().Add(-2 * time.Hour).Truncate(time.Second)
+	if err := os.Chtimes(statePath, past, past); err != nil {
+		t.Fatal(err)
+	}
 	_ = build()
-	second, err := os.ReadFile(sessionstore.ContextStatePath(path))
+	info, err := os.Stat(statePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.ModTime().Equal(past) {
+		t.Fatal("a load of an already-migrated sidecar rewrote it")
+	}
+	second, err := os.ReadFile(statePath)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(first, second) {
-		t.Fatal("a load of an already-migrated sidecar rewrote it")
+		t.Fatal("a load of an already-migrated sidecar changed its contents")
 	}
 }
