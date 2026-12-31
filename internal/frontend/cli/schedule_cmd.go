@@ -12,7 +12,7 @@ import (
 // the UI language before it runs. The scheduled-run child reads no file of the
 // current directory at all.
 func readsLanguageFromConfig(cmd string, doctorRepair bool) bool {
-	return !doctorRepair && cmd != "schedule"
+	return !doctorRepair && cmd != "schedule" && cmd != "docs"
 }
 
 // unknownCommand is the fallthrough of the command switch: the internal commands

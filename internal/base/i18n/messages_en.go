@@ -768,9 +768,10 @@ Configuration:
   Run 'reasonix setup' to scaffold a config; run 'reasonix docs' for the CLI help; see docs/SPEC.md.
 
 Permissions:
-  Without --permission-mode, Windows opens the CLI in ask (writes and commands are confirmed).
-  Run 'reasonix trust --dir .' to trust the folder first, or 'reasonix run --permission-mode auto'
-  to allow writer fallbacks. Exit codes: 0 success; 1 run failed; 2 invalid arguments;
-  4 untrusted folder refused. Run 'reasonix docs' for the full user help.
+  Without --permission-mode, Windows opens the CLI in ask (writes and commands are confirmed); only an
+  OS sandbox plus a trusted folder defaults to auto. Trust the folder with 'reasonix trust --dir .';
+  on Windows, unattended runs need an explicit mode: 'reasonix run --permission-mode auto'.
+  Exit codes: 0 success; 1 run failed; 2 invalid arguments; 4 untrusted folder refused (sandboxed hosts
+  only). Run 'reasonix docs' for the full user help.
 `,
 }

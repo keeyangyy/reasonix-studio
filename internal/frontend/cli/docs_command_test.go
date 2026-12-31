@@ -40,8 +40,8 @@ func TestDocsCommandSearchesByKeywordAndLanguage(t *testing.T) {
 			t.Fatalf("docs keyword rc = %d, want 0", rc)
 		}
 	})
-	if !strings.Contains(found, "read-only") {
-		t.Fatalf("docs keyword search found nothing:\n%s", found)
+	if strings.Contains(found, "没有找到") || !strings.Contains(found, " — ") || !strings.Contains(found, "read-only") {
+		t.Fatalf("docs keyword search returned no section hit:\n%s", found)
 	}
 
 	missing := captureStdout(t, func() {
@@ -60,6 +60,15 @@ func TestDocsCommandSearchesByKeywordAndLanguage(t *testing.T) {
 	})
 	if !strings.Contains(english, "Getting started") || !strings.Contains(english, "Install and run") {
 		t.Fatalf("docs en getting started = %q", english)
+	}
+
+	after := captureStdout(t, func() {
+		if rc := docsCommand([]string{"getting", "started", "--lang", "en"}); rc != 0 {
+			t.Fatalf("docs topic-before-flag rc = %d, want 0", rc)
+		}
+	})
+	if !strings.Contains(after, "Getting started") || strings.Contains(after, "没有找到") {
+		t.Fatalf("docs topic-before-flag did not select the English section:\n%s", after)
 	}
 
 	all := captureStdout(t, func() {

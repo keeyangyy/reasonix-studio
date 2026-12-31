@@ -15,21 +15,14 @@
 
 ### 安装与运行
 
-桌面版安装器会把 `reasonix.exe` 装到：
-
-```text
-%LOCALAPPDATA%\Programs\Reasonix Studio\bin\reasonix.exe
-```
-
-安装时保持「加入用户 PATH」勾选（默认勾选），之后可在 PowerShell 或 cmd 里直接运行 `reasonix`。
-没有加入 PATH 时用完整路径运行：
+CLI 以独立压缩包发布：每个 `studio-v2.*` 发布的 Assets 里都有 `reasonix-<系统>-<架构>.zip`。
+解压后把 `reasonix.exe` 放进 PATH 中的目录，或直接用完整路径运行：
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\Reasonix Studio\bin\reasonix.exe" --help
+& "C:\Tools\reasonix\reasonix.exe" --help
 ```
 
-独立 CLI 包（zip）附在每个 `studio-v2.*` 发布的 Assets 里；解压后把 `reasonix.exe` 放进 PATH 中的目录。
-桌面版升级时，安装器里的 CLI 一起更新。
+升级时重新下载新的 CLI 压缩包，或运行 `reasonix upgrade`。
 
 ### 首次配置
 
@@ -44,15 +37,18 @@ reasonix setup
 ### 权限与信任目录
 
 Windows 没有操作系统沙盒，因此不加 `--permission-mode` 时 CLI 以 `ask` 打开：写入与命令都要确认。
-第一次在某个文件夹交互运行时，会问一次是否信任它；也可以先批准或撤销：
+只有本机 OS 沙盒约束 shell 写入（macOS 的 Seatbelt、Linux 的 bubblewrap 且 `[sandbox] bash` 不是
+`off`）且该文件夹已被信任时，默认姿态才是 `auto`。在这类主机上，第一次交互运行会问一次是否信任
+该文件夹；也可以先批准或撤销：
 
 ```sh
 reasonix trust --dir .           # 审阅并信任当前文件夹
 reasonix trust --dir . --revoke  # 撤销信任
 ```
 
-无头运行（`reasonix run`、`-p`）不会弹问：未信任的文件夹拒绝写入和命令，任务以退出码 `4` 结束。
-无人值守时显式放行普通写入：
+无头运行（`reasonix run`、`-p`）不会弹问。写入受沙盒约束的主机上，未信任文件夹的拒绝会标明文件夹
+原因并以退出码 `4` 结束；Windows 没有沙盒，不产生这个退出码，普通写入在 `ask` 下被拒。无人值守时
+显式指定模式来放行普通写入（Windows 上同样必需）：
 
 ```sh
 reasonix run --permission-mode auto "运行测试并修复失败"
@@ -78,7 +74,7 @@ reasonix web                  # 本地 Web UI
 | `0` | 成功（模型已结束；个别调用被拒或就绪检查未满足也算成功）。 |
 | `1` | 运行失败：模型服务、配置、上限或取消。 |
 | `2` | 命令行参数或用法错误。 |
-| `4` | 文件夹未被信任，写入和命令被拒，任务没有完成；用 `reasonix trust --dir <folder>` 信任或显式传 `--permission-mode`。 |
+| `4` | 文件夹未被信任，写入和命令被拒，任务没有完成（仅 OS 沙盒约束写入的主机，如 macOS / Linux）；用 `reasonix trust --dir <folder>` 信任或显式传 `--permission-mode`。 |
 
 ### 查看帮助
 

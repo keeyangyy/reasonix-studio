@@ -768,8 +768,9 @@ var Chinese = Messages{
   运行 'reasonix setup' 生成配置；运行 'reasonix docs' 查看 CLI 使用帮助；详见 docs/SPEC.md。
 
 权限：
-  不加 --permission-mode 时，Windows 上默认 ask（写入和命令逐个确认）。先运行
-  'reasonix trust --dir .' 信任当前文件夹，或用 'reasonix run --permission-mode auto' 显式放行。
-  退出码：0 成功；1 运行失败；2 参数错误；4 未信任目录被拒绝。完整说明运行 'reasonix docs' 查看。
+  不加 --permission-mode 时，Windows 上默认 ask（写入和命令逐个确认）；只有 OS 沙盒约束写入且已信任
+  当前文件夹时默认才是 auto。可用 'reasonix trust --dir .' 信任当前文件夹；Windows 上无人值守要放行
+  普通写入，需显式指定模式：'reasonix run --permission-mode auto'。退出码：0 成功；1 运行失败；
+  2 参数错误；4 未信任文件夹被拒绝（仅在使用 OS 沙盒的主机上）。完整说明运行 'reasonix docs' 查看。
 `,
 }

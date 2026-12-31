@@ -691,9 +691,10 @@ var ChineseTraditional = Messages{
   執行 'reasonix setup' 生成設定；執行 'reasonix docs' 查看 CLI 使用說明；詳見 docs/SPEC.md。
 
 權限：
-  不加 --permission-mode 時，Windows 上預設 ask（寫入和命令逐一確認）。先執行
-  'reasonix trust --dir .' 信任目前資料夾，或用 'reasonix run --permission-mode auto' 明確放行。
-  退出碼：0 成功；1 執行失敗；2 參數錯誤；4 未信任資料夾被拒絕。完整說明執行 'reasonix docs' 查看。
+  不加 --permission-mode 時，Windows 上預設 ask（寫入和命令逐一確認）；只有 OS 沙盒約束寫入且已信任
+  目前資料夾時預設才是 auto。可用 'reasonix trust --dir .' 信任目前資料夾；Windows 上無人值守要放行
+  一般寫入，需明確指定模式：'reasonix run --permission-mode auto'。退出碼：0 成功；1 執行失敗；
+  2 參數錯誤；4 未信任資料夾被拒絕（僅在使用 OS 沙盒的主機上）。完整說明執行 'reasonix docs' 查看。
 `,
 	RenameUsage:        "用法：/rename <新名稱>  或  /rename <序號> <新名稱>",
 	RenameNoSession:    "當前沒有活躍會話可重新命名",

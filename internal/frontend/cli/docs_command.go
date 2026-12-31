@@ -35,7 +35,8 @@ func docsCommand(args []string) int {
   reasonix docs --all [--lang zh|en]            print the whole CLI help
 `)
 	}
-	if code, ok := parseCommandFlags(flags, args); !ok {
+	flagArgs, topicArgs := splitDocsArgs(args)
+	if code, ok := parseCommandFlags(flags, flagArgs); !ok {
 		return code
 	}
 	doc, display, ok := cliHelpDocument(*lang)
@@ -43,7 +44,7 @@ func docsCommand(args []string) int {
 		fmt.Fprintln(os.Stderr, i18n.M.ErrorPrefix, "docs: unsupported --lang (use zh or en)")
 		return 2
 	}
-	topic := strings.TrimSpace(strings.Join(flags.Args(), " "))
+	topic := strings.TrimSpace(strings.Join(topicArgs, " "))
 	switch {
 	case *all:
 		fmt.Print(doc)
@@ -53,6 +54,30 @@ func docsCommand(args []string) int {
 		printCLIHelpTopic(doc, topic, display)
 	}
 	return 0
+}
+
+// splitDocsArgs lets the topic come before or after the flags: the standard
+// flag parser stops at the first non-flag argument.
+func splitDocsArgs(args []string) (flagArgs, topicArgs []string) {
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		switch {
+		case arg == "--":
+			return flagArgs, append(topicArgs, args[i+1:]...)
+		case arg == "--lang" || arg == "-lang":
+			flagArgs = append(flagArgs, arg)
+			if i+1 < len(args) {
+				i++
+				flagArgs = append(flagArgs, args[i])
+			}
+		case strings.HasPrefix(arg, "--lang=") || strings.HasPrefix(arg, "-lang=") ||
+			arg == "--all" || arg == "-all" || arg == "--help" || arg == "-h":
+			flagArgs = append(flagArgs, arg)
+		default:
+			topicArgs = append(topicArgs, arg)
+		}
+	}
+	return flagArgs, topicArgs
 }
 
 // cliHelpDocument returns the bundled CLI help in the requested language.
