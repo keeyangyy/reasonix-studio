@@ -74,7 +74,7 @@ func cliHelpDocument(lang string) (doc, display string, ok bool) {
 func cliHelpSections(doc string) []cliHelpSection {
 	lines := strings.Split(doc, "\n")
 	var out []cliHelpSection
-	for i := 0; i < len(lines); i++ {
+	for i := range len(lines) {
 		level, title := cliHelpHeading(lines[i])
 		if level < 2 || level > 3 {
 			continue
@@ -114,7 +114,7 @@ func printCLIHelpIndex(doc, lang string) {
 		fmt.Println("Reasonix CLI 使用帮助（内置）：")
 	}
 	fmt.Println()
-	for _, line := range strings.Split(doc, "\n") {
+	for line := range strings.SplitSeq(doc, "\n") {
 		switch level, title := cliHelpHeading(line); level {
 		case 2:
 			fmt.Println("  " + title)
@@ -178,7 +178,7 @@ func cliHelpSearch(sections []cliHelpSection, terms []string) []string {
 			continue
 		}
 		excerpt := ""
-		for _, line := range strings.Split(s.body, "\n") {
+		for line := range strings.SplitSeq(s.body, "\n") {
 			if cliHelpContainsAll(strings.ToLower(line), terms) {
 				excerpt = strings.TrimSpace(line)
 				break
