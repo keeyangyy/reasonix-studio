@@ -281,6 +281,16 @@ export type Fold = "midsteps" | "thinking" | "activity" | "steps" | "output" | "
 export type FoldMode = "folded" | "live" | "turn" | "failed" | "changed" | "open";
 export type FoldModes = Readonly<Record<Fold, FoldMode>>;
 
+// Which intermediate content joins the process block: pure steps only, replies
+// no wider than the threshold as well, or everything before the segment's answer.
+export type FoldScope = "steps" | "short" | "all";
+export const FOLD_SCOPE_CHOICES: readonly FoldScope[] = ["steps", "short", "all"];
+export const FOLD_SCOPE_DEFAULT: FoldScope = "short";
+export const SHORT_REPLY_WIDTH_MIN = 30;
+export const SHORT_REPLY_WIDTH_MAX = 240;
+export const SHORT_REPLY_WIDTH_STEP = 10;
+export const SHORT_REPLY_WIDTH_DEFAULT = 160;
+
 export const FOLD_CHOICES: Readonly<Record<Fold, readonly FoldMode[]>> = {
   midsteps: ["open", "live", "turn", "folded"],
   thinking: ["folded", "live", "open"],
@@ -291,16 +301,16 @@ export const FOLD_CHOICES: Readonly<Record<Fold, readonly FoldMode[]>> = {
 };
 
 export const FOLD_DEFAULTS: FoldModes = {
-  midsteps: "open",
+  midsteps: "live",
   thinking: "folded",
   activity: "live",
-  steps: "failed",
+  steps: "folded",
   output: "folded",
   compaction: "folded",
 };
 
 const FOLD_KEY = "rx-transcript-fold";
-type FoldPreferences = { modes: FoldModes; thinkingPreview: boolean };
+type FoldPreferences = { modes: FoldModes; thinkingPreview: boolean; scope: FoldScope; shortWidth: number };
 
 function readFolds(): FoldPreferences {
   let saved: Record<string, unknown> = {};
@@ -315,7 +325,14 @@ function readFolds(): FoldPreferences {
     const v = saved[kind];
     if (typeof v === "string" && (FOLD_CHOICES[kind] as readonly string[]).includes(v)) out[kind] = v as FoldMode;
   }
-  return { modes: out, thinkingPreview: saved.thinkingPreview === true || saved.thinking === "peek" };
+  const scope = typeof saved.scope === "string" && (FOLD_SCOPE_CHOICES as readonly string[]).includes(saved.scope)
+    ? saved.scope as FoldScope
+    : FOLD_SCOPE_DEFAULT;
+  const rawWidth = saved.shortWidth;
+  const shortWidth = typeof rawWidth === "number" && Number.isInteger(rawWidth) && rawWidth >= SHORT_REPLY_WIDTH_MIN && rawWidth <= SHORT_REPLY_WIDTH_MAX
+    ? rawWidth
+    : SHORT_REPLY_WIDTH_DEFAULT;
+  return { modes: out, thinkingPreview: saved.thinkingPreview === true || saved.thinking === "peek", scope, shortWidth };
 }
 
 let folds: FoldPreferences | null = null;
@@ -332,6 +349,14 @@ export function foldModes(): FoldModes {
 
 export function showsThinkingPreview(): boolean {
   return foldPreferences().thinkingPreview;
+}
+
+export function foldScope(): FoldScope {
+  return foldPreferences().scope;
+}
+
+export function shortReplyWidth(): number {
+  return foldPreferences().shortWidth;
 }
 
 export function onFoldModesChange(fn: () => void): () => void {
@@ -353,10 +378,21 @@ export function setShowsThinkingPreview(on: boolean): void {
   saveFolds({ ...foldPreferences(), thinkingPreview: on });
 }
 
+export function setFoldScope(scope: FoldScope): void {
+  if (!FOLD_SCOPE_CHOICES.includes(scope)) return;
+  saveFolds({ ...foldPreferences(), scope });
+}
+
+export function setShortReplyWidth(width: number): void {
+  if (!Number.isFinite(width)) return;
+  const shortWidth = Math.min(SHORT_REPLY_WIDTH_MAX, Math.max(SHORT_REPLY_WIDTH_MIN, Math.round(width)));
+  saveFolds({ ...foldPreferences(), shortWidth });
+}
+
 function saveFolds(next: FoldPreferences): void {
   folds = next;
   try {
-    localStorage.setItem(FOLD_KEY, JSON.stringify({ ...next.modes, thinkingPreview: next.thinkingPreview }));
+    localStorage.setItem(FOLD_KEY, JSON.stringify({ ...next.modes, thinkingPreview: next.thinkingPreview, scope: next.scope, shortWidth: next.shortWidth }));
   } catch {
     /* the choice holds for this window and is forgotten on the next */
   }

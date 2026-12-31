@@ -3097,6 +3097,11 @@
 
   .grp[data-setting="folding"] > .seg { margin-top: 14px }
   .fold-rows { margin-top: 12px }
+  .fold-group { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--hair) }
+  .fold-group .fold-rows { margin-top: 4px }
+  .fold-range { display: inline-flex; align-items: center; gap: 10px; flex: 0 1 auto; flex-wrap: wrap; align-self: center }
+  .fold-range input[type="range"] { width: 140px }
+  .fold-range .val { font: var(--w-med) var(--fs-meta) var(--ui); color: var(--muted); white-space: nowrap }
   .fold-row {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 12px;
     border-top: 1px solid var(--hair); border-radius: var(--r-xs);

@@ -42,8 +42,6 @@ export const SETTINGS: Messages = {
   "settings.external_tools": { zh: "外部工具", en: "External tools" },
   "settings.file_changes": { zh: "文件改动", en: "File changes" },
   "settings.find_in_the_conversation": { zh: "在对话里查找", en: "Find in the conversation" },
-  "settings.fold_the_work_in_between": { zh: "折叠中间过程", en: "Fold the work in between" },
-  "settings.fold_the_work_inside_a": { zh: "折叠一轮里的中间过程", en: "Fold the work inside a turn" },
   "settings.follow_the_system_light_or": { zh: "跟随系统、浅色或深色", en: "Follow the system, light or dark" },
   "settings.global_shortcut_disabled": { zh: "全局快捷键已关闭", en: "Global shortcut disabled" },
   "settings.global_shortcuts_are_not_supported": { zh: "当前环境不支持全局快捷键。", en: "Global shortcuts are not supported in this environment." },
@@ -250,7 +248,6 @@ export const SETTINGS: Messages = {
 
   "settings.all_shortcuts_incl_global_and_esc": { zh: "所有快捷键，含全局显示 / 隐藏、Esc 停止", en: "All shortcuts, including global show / hide and Esc to stop" },
 
-  "settings.process_card": { zh: "过程", en: "Process" },
   "settings.files_and_previews_card": { zh: "文件与预览", en: "Files and previews" },
   "settings.notices_card": { zh: "提示", en: "Notices" },
 
@@ -258,6 +255,5 @@ export const SETTINGS: Messages = {
   "settings.tabs_and_navigation_card": { zh: "标签与导航", en: "Tabs and navigation" },
   "settings.while_running_card": { zh: "运行中", en: "While running" },
   "settings.performance_card": { zh: "性能", en: "Performance" },
-  "settings.tool_calls_and_thinking_fold": { zh: "回复里工具调用和思考默认收起，只留最后的结论", en: "Tool calls and thinking fold by default, leaving the final answer" },
   "settings.show_n_files_changed_above_input": { zh: "输入框顶部显示「n 个文件已更改」", en: "Show “n files changed” at the top of the composer" },
 };

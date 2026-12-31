@@ -2,7 +2,6 @@ import { t } from "../i18n";
 import type { AgentPort } from "../port/port";
 import { ChangedFilesSetting } from "./ChangedFilesSetting";
 import { Folding } from "./Folding";
-import { FoldWorkSetting } from "./FoldWorkSetting";
 import { Group } from "./Group";
 import { NewAnswerSection } from "./NewAnswerSection";
 import { OfficePreviewSection } from "./OfficePreviewSection";
@@ -13,8 +12,7 @@ import { SectionCard } from "./SectionCard";
 export function ChatDisplaySettings({ port }: { port: AgentPort }) {
   return (
     <>
-      <SectionCard title={t("settings.process_card")}>
-        <FoldWorkSetting port={port} />
+      <SectionCard title={t("chat.transcript_folding")}>
         <Folding />
         <PlanProgressSection />
       </SectionCard>

@@ -1,12 +1,26 @@
 import { Fragment, useState } from "react";
 import { t } from "../i18n";
-import { FOLD_CHOICES, FOLD_DEFAULTS, setFoldModes, setShowsThinkingPreview, type Fold, type FoldMode, type FoldModes } from "../state/prefs";
-import { startsOpen, useFoldModes, useThinkingPreview } from "../state/foldpref";
+import {
+  FOLD_CHOICES,
+  FOLD_DEFAULTS,
+  FOLD_SCOPE_CHOICES,
+  SHORT_REPLY_WIDTH_MAX,
+  SHORT_REPLY_WIDTH_MIN,
+  SHORT_REPLY_WIDTH_STEP,
+  setFoldModes,
+  setFoldScope,
+  setShortReplyWidth,
+  setShowsThinkingPreview,
+  type Fold,
+  type FoldMode,
+  type FoldModes,
+  type FoldScope,
+} from "../state/prefs";
+import { startsOpen, useFoldModes, useFoldScope, useShortReplyWidth, useThinkingPreview } from "../state/foldpref";
 import { ApplyNote } from "./Group";
 import { Switch } from "./Switch";
 
 const PARTS: [Fold, string, string][] = [
-  ["midsteps", "chat.midsteps", "chat.midsteps_desc"],
   ["thinking", "chat.thinking_2", "chat.the_models_reasoning_before_it"],
   ["activity", "chat.activity", "chat.a_run_of_tool_calls"],
   ["steps", "chat.step_details", "chat.each_steps_arguments_output_and"],
@@ -29,42 +43,129 @@ const MIDSTEPS_MODE: Partial<Record<FoldMode, string>> = { folded: "chat.midstep
 // Long output is clipped rather than folded, so its two answers say so.
 const OUTPUT_MODE: Partial<Record<FoldMode, string>> = { folded: "chat.clipped", open: "look.full" };
 
-const PRESETS: [string, string, FoldModes][] = [
-  ["compact", "chat.compact", { midsteps: "folded", thinking: "folded", activity: "folded", steps: "failed", output: "folded", compaction: "folded" }],
-  ["standard", "look.standard", FOLD_DEFAULTS],
-  ["changes", "chat.changes_only", { midsteps: "folded", thinking: "folded", activity: "changed", steps: "changed", output: "folded", compaction: "folded" }],
-  ["full", "chat.detailed", { midsteps: "open", thinking: "open", activity: "open", steps: "open", output: "open", compaction: "open" }],
+const SCOPE_LABEL: Record<FoldScope, string> = {
+  steps: "chat.fold_scope_steps",
+  short: "chat.fold_scope_short",
+  all: "chat.fold_scope_all",
+};
+
+const SCOPE_DESC: Record<FoldScope, string> = {
+  steps: "chat.fold_scope_steps_desc",
+  short: "chat.fold_scope_short_desc",
+  all: "chat.fold_scope_all_desc",
+};
+
+interface Preset {
+  id: string;
+  name: string;
+  scope: FoldScope;
+  modes: FoldModes;
+}
+
+const PRESETS: Preset[] = [
+  {
+    id: "compact", name: "chat.compact", scope: "all",
+    modes: { midsteps: "folded", thinking: "folded", activity: "folded", steps: "folded", output: "folded", compaction: "folded" },
+  },
+  { id: "standard", name: "look.standard", scope: "short", modes: FOLD_DEFAULTS },
+  {
+    id: "changes", name: "chat.changes_only", scope: "steps",
+    modes: { midsteps: "turn", thinking: "folded", activity: "changed", steps: "changed", output: "folded", compaction: "folded" },
+  },
+  {
+    id: "full", name: "chat.detailed", scope: "steps",
+    modes: { midsteps: "open", thinking: "open", activity: "open", steps: "open", output: "open", compaction: "open" },
+  },
 ];
 
-const same = (a: FoldModes, b: FoldModes) => PARTS.every(([k]) => a[k] === b[k]);
+const sameModes = (a: FoldModes, b: FoldModes) => (Object.keys(FOLD_CHOICES) as Fold[]).every((k) => a[k] === b[k]);
 
 /** How each foldable part of a conversation starts on this machine. A block the
  *  reader has already opened or closed keeps that choice. */
 export function Folding() {
   const modes = useFoldModes();
+  const scope = useFoldScope();
+  const shortWidth = useShortReplyWidth();
   const thinkingPreview = useThinkingPreview();
   const [hot, setHot] = useState<Fold | null>(null);
   const [live, setLive] = useState(false);
-  const preset = PRESETS.find(([, , p]) => same(p, modes))?.[0];
+  const preset = PRESETS.find((p) => p.scope === scope && sameModes(p.modes, modes))?.id;
 
   return (
     <section className="grp" id="set-folding" data-setting="folding">
+      <p className="hint">{t("chat.whether_each_part_of_a")}</p>
       <div className="grp-hd">
-        <h3>{t("chat.transcript_folding")}</h3>
+        <h4>{t("chat.folding_preset")}</h4>
         {!preset && <span className="now">{t("common.custom")}</span>}
       </div>
-      <p className="hint">{t("chat.whether_each_part_of_a")}</p>
-
       <div className="seg" data-text role="radiogroup" aria-label={t("chat.folding_preset")}>
-        {PRESETS.map(([id, name, p]) => (
-          <button key={id} role="radio" data-action="transcript.fold-preset" data-value={id} aria-checked={preset === id} onClick={() => setFoldModes(p)}>
-            {t(name)}
+        {PRESETS.map((p) => (
+          <button key={p.id} role="radio" data-action="transcript.fold-preset" data-value={p.id} aria-checked={preset === p.id}
+            onClick={() => { setFoldModes(p.modes); setFoldScope(p.scope); }}>
+            {t(p.name)}
           </button>
         ))}
       </div>
 
       <FoldPreview modes={modes} thinkingPreview={thinkingPreview} hot={hot} live={live} onLive={setLive} />
 
+      <div className="fold-group" id="set-fold-work" data-setting="fold-work">
+        <div className="grp-hd"><h4>{t("chat.midsteps")}</h4></div>
+        <p className="hint">{t("chat.process_folding_hint")}</p>
+        <div className="fold-rows">
+          <div className="fold-row">
+            <span className="tx">
+              <span className="lb">{t("chat.fold_scope")}</span>
+              <span className="ds">{t(SCOPE_DESC[scope])}</span>
+            </span>
+            <div className="seg" data-text role="radiogroup" aria-label={t("chat.fold_scope")}>
+              {FOLD_SCOPE_CHOICES.map((s) => (
+                <button key={s} role="radio" data-action="transcript.fold-scope" data-value={s} aria-checked={scope === s}
+                  onClick={() => setFoldScope(s)}>
+                  {t(SCOPE_LABEL[s])}
+                </button>
+              ))}
+            </div>
+          </div>
+          {scope === "short" && (
+            <div className="fold-row">
+              <span className="tx">
+                <span className="lb">{t("chat.short_reply_width")}</span>
+                <span className="ds">{t("chat.short_reply_width_note", { n: Math.round(shortWidth / 2) })}</span>
+              </span>
+              <span className="fold-range">
+                <input
+                  type="range"
+                  aria-label={t("chat.short_reply_width")}
+                  min={SHORT_REPLY_WIDTH_MIN}
+                  max={SHORT_REPLY_WIDTH_MAX}
+                  step={SHORT_REPLY_WIDTH_STEP}
+                  value={shortWidth}
+                  data-action-change="transcript.fold-width"
+                  onChange={(e) => setShortReplyWidth(Number(e.target.value))}
+                />
+                <b className="val">{t("chat.short_reply_width_value", { n: shortWidth })}</b>
+              </span>
+            </div>
+          )}
+          <div className="fold-row">
+            <span className="tx">
+              <span className="lb">{t("chat.fold_timing")}</span>
+              <span className="ds">{t("chat.fold_timing_desc")}</span>
+            </span>
+            <div className="seg" data-text role="radiogroup" aria-label={t("chat.fold_timing")}>
+              {FOLD_CHOICES.midsteps.map((mode) => (
+                <button key={mode} role="radio" data-action="transcript.fold" data-value={`midsteps:${mode}`} aria-checked={modes.midsteps === mode}
+                  onClick={() => setFoldModes({ midsteps: mode })}>
+                  {t(MIDSTEPS_MODE[mode] || MODE[mode])}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grp-hd"><h4>{t("chat.other_folds")}</h4></div>
       <div className="grp-items fold-rows" onMouseLeave={() => setHot(null)}>
         {PARTS.map(([kind, label, why]) => (
           <Fragment key={kind}>
@@ -78,7 +179,7 @@ export function Folding() {
                 {FOLD_CHOICES[kind].map((mode) => (
                   <button key={mode} role="radio" data-action="transcript.fold" data-value={`${kind}:${mode}`}
                     aria-checked={modes[kind] === mode} onClick={() => setFoldModes({ [kind]: mode })}>
-                    {t((kind === "output" && OUTPUT_MODE[mode]) || (kind === "midsteps" && MIDSTEPS_MODE[mode]) || MODE[mode])}
+                    {t((kind === "output" && OUTPUT_MODE[mode]) || MODE[mode])}
                   </button>
                 ))}
               </div>

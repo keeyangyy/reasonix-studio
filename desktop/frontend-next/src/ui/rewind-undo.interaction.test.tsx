@@ -7,10 +7,11 @@ import { MockPort } from "../port/mock";
 import type { HistoryMessage, RewindResult, RewindUndo } from "../port/port";
 import type { WireEvent } from "../port/wire";
 import type { RuntimeView } from "../port/hub";
+import { setFoldScope } from "../state/prefs";
 
 Element.prototype.getAnimations ??= () => [];
 
-afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); localStorage.clear(); setFoldScope("steps"); vi.restoreAllMocks(); });
 const original: HistoryMessage[] = [
   { role: "user", content: "Restore this turn", msgIndex: 0, attachments: [{ path: ".reasonix/attachments/restore-picture.png" }] },
   { role: "assistant", content: "Updated file.txt", msgIndex: 1 },
@@ -26,7 +27,7 @@ async function open(conversation = true, holdInitialStatus = false, runtimePath:
   const port = new MockPort();
   const messages = display?.messages ?? original;
   let history = messages;
-  if (display) await port.saveFoldWorkSettings(display.foldWork);
+  if (display) setFoldScope(display.foldWork ? "short" : "steps");
   let session = "session-a";
   let running = false;
   let offer: RewindUndo | null = null;
@@ -82,14 +83,14 @@ it.each([false, true])("preserves speaker grouping and work folding through rest
   ];
   const { undo } = await open(true, false, "session-a", undefined, { messages, foldWork });
   const assertTranscript = () => {
-    expect(document.querySelectorAll("details.work-fold")).toHaveLength(foldWork ? 1 : 0);
+    expect(document.querySelectorAll("details.steps-fold")).toHaveLength(foldWork ? 1 : 0);
     const replies = document.querySelectorAll('[data-k="say"]');
     expect(replies).toHaveLength(2);
     expect(replies[0].hasAttribute("data-quiet")).toBe(false);
     expect(replies[1].hasAttribute("data-quiet")).toBe(true);
     expect(screen.getByRole("img", { name: "restore-picture.png" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "回到这里" }).closest("details.work-fold")).toBeNull();
-    expect(screen.getByText("Updated file.txt").closest("details.work-fold")).toBeNull();
+    expect(screen.getByRole("button", { name: "回到这里" }).closest("details.steps-fold")).toBeNull();
+    expect(screen.getByText("Updated file.txt").closest("details.steps-fold")).toBeNull();
   };
   await waitFor(assertTranscript);
   await restore();
