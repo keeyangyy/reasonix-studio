@@ -266,6 +266,11 @@ func (s *Server) switchModelLocked(ctx context.Context, ref string) error {
 		prevCtrl.CloseHandingOffJobs()
 		return nil
 	}
+	// Seal synchronously so an in-flight save on the old controller is refused
+	// the moment the switch returns; Close then finishes in the background.
+	if sealer, ok := cur.(interface{ Seal() }); ok {
+		sealer.Seal()
+	}
 	s.retireController(cur)
 	return nil
 }

@@ -105,6 +105,7 @@ type Controller struct {
 	testCacheColdAfter   time.Duration
 	startedOnce          bool      // guards the one-shot SessionStart hook on first turn
 	closeOnce            sync.Once // makes close idempotent under racing teardown paths
+	sealOnce             sync.Once // makes Seal idempotent so a switch can seal before Close
 	onSessionRecovered   func(SessionRecoveryInfo) error
 	onSessionPathChanged func(path string)
 
