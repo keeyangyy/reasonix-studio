@@ -74,7 +74,7 @@ func cliHelpDocument(lang string) (doc, display string, ok bool) {
 func cliHelpSections(doc string) []cliHelpSection {
 	lines := strings.Split(doc, "\n")
 	var out []cliHelpSection
-	for i := range len(lines) {
+	for i := range lines {
 		level, title := cliHelpHeading(lines[i])
 		if level < 2 || level > 3 {
 			continue
