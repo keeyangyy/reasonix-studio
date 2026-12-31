@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { boot, STORAGE } from "../../i18n";
+import { FOLD_DEFAULTS, setFoldModes } from "../../state/prefs";
 import { ToolCard } from "./ToolCard";
 
+// The refusal wording lives in the opened card body: ask for the steps mode
+// where a failed call opens itself, since the standard preset folds it.
+beforeEach(() => setFoldModes({ ...FOLD_DEFAULTS, steps: "failed" }));
 afterEach(() => {
   cleanup();
+  setFoldModes({ ...FOLD_DEFAULTS });
   localStorage.setItem(STORAGE, "zh");
   boot();
 });

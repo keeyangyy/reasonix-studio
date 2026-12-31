@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { boot, STORAGE } from "../../i18n";
+import { FOLD_DEFAULTS, setFoldModes } from "../../state/prefs";
 import type { Tool } from "../../port/wire";
 import { ReadsCard } from "./ReadsCard";
 import { NestedCall, ToolCard } from "./ToolCard";
@@ -11,8 +12,12 @@ const WORDS: Record<string, { zh: string; en: string }> = {
   "workspace.read_outside_scope": { zh: "无法读取目标文件：它不在这个会话允许读取的文件夹里。", en: "Cannot read the target file: it is outside the folders this session may read." },
 };
 
+// The refusal wording lives in the opened card body: ask for the steps mode
+// where a failed call opens itself, since the standard preset folds it.
+beforeEach(() => setFoldModes({ ...FOLD_DEFAULTS, steps: "failed" }));
 afterEach(() => {
   cleanup();
+  setFoldModes({ ...FOLD_DEFAULTS });
   localStorage.setItem(STORAGE, "zh");
   boot();
 });

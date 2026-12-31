@@ -31,7 +31,7 @@ for (const n of COUNTS) {
     const frame = () => new Promise((r) => requestAnimationFrame(r));
     for (let i = 0; i < k; i++) {
       const id = `t${i}`, args = JSON.stringify({ command: `go test ./pkg${i}/...` });
-      window.__feed({ kind: "turn_started" });
+      window.__feed({ kind: "turn_started", authoredTurn: i + 1, msgIndex: i * 2, text: `问题 ${i}` });
       window.__feed({ kind: "tool_dispatch", tool: { id, name: "bash", args } });
       window.__feed({ kind: "tool_result", tool: { id, name: "bash", args, output: "ok\n".repeat(20) } });
       window.__feed({ kind: "text", text: `第 ${i} 段回答。\n\n- 要点一\n- 要点二\n\n` });
@@ -82,7 +82,7 @@ for (const n of COUNTS) {
     assert.ok(await scroller.evaluate((root) => root.closest(".pane").hasAttribute("data-off")), "the original pane must actually be hidden");
     assert.equal(await page.locator(".pane").count(), n, "switching existing conversations must not open a new pane");
     await page.evaluate(() => {
-      window.__feed({ kind: "turn_started" });
+      window.__feed({ kind: "turn_started", authoredTurn: 61, msgIndex: 120, text: "继续" });
       window.__feed({ kind: "text", text: "Background scroll preservation probe." });
       window.__feed({ kind: "message" });
       window.__feed({ kind: "turn_done" });

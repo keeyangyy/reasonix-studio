@@ -1,12 +1,19 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { FOLD_DEFAULTS, setFoldModes } from "../../state/prefs";
 import { ReadsCard } from "./ReadsCard";
 import { ToolCard } from "./ToolCard";
 import { openCards } from "./openCards";
 
-afterEach(cleanup);
+// A failed call's refusal wording sits in its opened body: ask for the steps
+// mode where a failure opens itself, since the standard preset folds it.
+beforeEach(() => setFoldModes({ ...FOLD_DEFAULTS, steps: "failed" }));
+afterEach(() => {
+  cleanup();
+  setFoldModes({ ...FOLD_DEFAULTS });
+});
 
 describe("tool outcome cards", () => {
   it("identifies the session and path that refused a write", () => {

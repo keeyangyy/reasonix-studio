@@ -59,7 +59,10 @@ try {
       await page.keyboard.press("Escape");
       await dialog.waitFor({ state: "detached" });
       assert.equal(await page.locator(".user-image button").evaluate(el => el === document.activeElement), true);
-      await page.locator(".activity-group:not(.steps-fold) > summary").click();
+      const fold = page.locator("details.steps-fold:has([data-call='image-shot'])");
+      if (!(await fold.evaluate((el) => el.open))) await fold.locator(":scope > summary").click();
+      const group = page.locator("details.activity-group:not(.steps-fold):has([data-call='image-shot'])");
+      if (!(await group.evaluate((el) => el.open))) await group.locator(":scope > summary").click();
       const tool = page.locator('[data-call="image-shot"] .tool-disclosure');
       await tool.locator("summary .nm").click();
       await page.getByRole("button", { name: "查看图片 工具截图 1", exact: true }).click();
