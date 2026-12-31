@@ -9,6 +9,90 @@
 本文介绍交互式会话、一次性自动化、会话恢复、权限参数和常用会话内命令。Provider
 配置、插件和沙盒策略见[使用指南](./guide/GUIDE.zh-CN.md)。
 
+## 上手指南
+
+第一次使用 CLI 时，按下面的顺序准备环境与权限；每一节都给出可直接复制的命令。
+
+### 安装与运行
+
+桌面版安装器会把 `reasonix.exe` 装到：
+
+```text
+%LOCALAPPDATA%\Programs\Reasonix Studio\bin\reasonix.exe
+```
+
+安装时保持「加入用户 PATH」勾选（默认勾选），之后可在 PowerShell 或 cmd 里直接运行 `reasonix`。
+没有加入 PATH 时用完整路径运行：
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Reasonix Studio\bin\reasonix.exe" --help
+```
+
+独立 CLI 包（zip）附在每个 `studio-v2.*` 发布的 Assets 里；解压后把 `reasonix.exe` 放进 PATH 中的目录。
+桌面版升级时，安装器里的 CLI 一起更新。
+
+### 首次配置
+
+尚未配置模型服务时先运行配置向导；它写入用户级 `config.toml` 与 `.env`：
+
+```sh
+reasonix setup
+```
+
+密钥通过 `api_key_env` 从环境变量注入（例如 `DEEPSEEK_API_KEY`），不要写进仓库里的 `reasonix.toml`。
+
+### 权限与信任目录
+
+Windows 没有操作系统沙盒，因此不加 `--permission-mode` 时 CLI 以 `ask` 打开：写入与命令都要确认。
+第一次在某个文件夹交互运行时，会问一次是否信任它；也可以先批准或撤销：
+
+```sh
+reasonix trust --dir .           # 审阅并信任当前文件夹
+reasonix trust --dir . --revoke  # 撤销信任
+```
+
+无头运行（`reasonix run`、`-p`）不会弹问：未信任的文件夹拒绝写入和命令，任务以退出码 `4` 结束。
+无人值守时显式放行普通写入：
+
+```sh
+reasonix run --permission-mode auto "运行测试并修复失败"
+```
+
+常用模式：`read-only`、`ask`（默认）、`auto`、`acceptEdits`、`dontAsk`、`plan`、`bypassPermissions`。
+`--auto` / `-y` 与 `--yolo` 是简写；`--yolo` 只跳过审批。完整说明见[权限](#权限)。
+
+### 会话与恢复
+
+```sh
+reasonix                      # 交互式会话（终端界面）
+reasonix -c                   # 继续最近一次会话
+reasonix -r                   # 打开会话选择器；-r <查询> 直接恢复
+reasonix run "总结这个仓库"    # 一次性运行
+reasonix web                  # 本地 Web UI
+```
+
+### 退出码
+
+| 退出码 | 含义 |
+| --- | --- |
+| `0` | 成功（模型已结束；个别调用被拒或就绪检查未满足也算成功）。 |
+| `1` | 运行失败：模型服务、配置、上限或取消。 |
+| `2` | 命令行参数或用法错误。 |
+| `4` | 文件夹未被信任，写入和命令被拒，任务没有完成；用 `reasonix trust --dir <folder>` 信任或显式传 `--permission-mode`。 |
+
+### 查看帮助
+
+```sh
+reasonix --help              # 顶层用法与常用命令
+reasonix docs                # CLI 帮助目录
+reasonix docs 权限           # 查看某一节
+reasonix docs 退出码         # 按主题或关键词查看
+reasonix docs --all          # 打印整篇帮助
+reasonix docs --lang en      # 切换英文版帮助
+```
+
+`reasonix doctor` 输出脱敏的本地诊断信息（配置位置、provider、沙盒等），排错时先看它。
+
 ## 启动会话
 
 ```sh

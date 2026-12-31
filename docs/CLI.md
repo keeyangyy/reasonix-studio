@@ -10,6 +10,94 @@ This reference covers interactive sessions, one-shot automation, session
 resume, permission flags, and the most useful in-session commands. For provider
 configuration, plugins, and sandbox policy, see the [Guide](./guide/GUIDE.md).
 
+## Getting started
+
+### Install and run
+
+The desktop installer places `reasonix.exe` at:
+
+```text
+%LOCALAPPDATA%\Programs\Reasonix Studio\bin\reasonix.exe
+```
+
+Keep "Add to user PATH" checked (the default) to run `reasonix` from PowerShell or cmd. Without
+PATH, run the full path:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Reasonix Studio\bin\reasonix.exe" --help
+```
+
+A standalone CLI zip sits in the Assets of every `studio-v2.*` release; unzip it and put
+`reasonix.exe` on PATH. Desktop updates also update the CLI.
+
+### First setup
+
+When no provider is configured, run the wizard first; it writes the user-level `config.toml` and
+`.env`:
+
+```sh
+reasonix setup
+```
+
+Secrets come from environment variables through `api_key_env` (for example `DEEPSEEK_API_KEY`);
+do not put them in a project `reasonix.toml`.
+
+### Permissions and trusted folders
+
+Windows has no OS sandbox, so without `--permission-mode` the CLI opens in `ask`: writes and
+commands are confirmed. The first interactive run in a folder asks whether to trust it; you can
+also approve or revoke ahead of time:
+
+```sh
+reasonix trust --dir .           # review and trust the current folder
+reasonix trust --dir . --revoke  # revoke trust
+```
+
+Headless runs (`reasonix run`, `-p`) never prompt: an untrusted folder refuses writes and commands
+and the task ends with exit code `4`. For unattended runs, allow ordinary writer fallbacks
+explicitly:
+
+```sh
+reasonix run --permission-mode auto "run the tests and fix the failures"
+```
+
+Modes: `read-only`, `ask` (default), `auto`, `acceptEdits`, `dontAsk`, `plan`, `bypassPermissions`.
+`--auto` / `-y` and `--yolo` are shorthands; `--yolo` only skips approvals. See
+[Permissions](#permissions) for the full table.
+
+### Sessions and resume
+
+```sh
+reasonix                        # interactive session (terminal UI)
+reasonix -c                     # continue the most recent session
+reasonix -r                     # open the session picker; -r <query> resumes directly
+reasonix run "summarize this repo"   # one-shot run
+reasonix web                    # local Web UI
+```
+
+### Exit codes
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Success (the model finished, even if some calls were declined or readiness was unmet). |
+| `1` | Run failed: provider, config, limit, or cancellation. |
+| `2` | Invalid command-line arguments or usage. |
+| `4` | The folder is untrusted; edits and commands were declined and the task did not finish. Trust it with `reasonix trust --dir <folder>` or pass `--permission-mode` explicitly. |
+
+### Getting help
+
+```sh
+reasonix --help              # top-level usage and common commands
+reasonix docs                # CLI help topic list
+reasonix docs permissions    # print one section
+reasonix docs exit           # search by topic or keyword
+reasonix docs --all          # print the whole help
+reasonix docs --lang zh      # switch to the Chinese help
+```
+
+`reasonix doctor` prints redacted local diagnostics (config paths, provider, sandbox); check it
+first when troubleshooting.
+
 ## Start a session
 
 ```sh
