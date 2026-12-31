@@ -19,6 +19,7 @@ import {
 import { startsOpen, useFoldModes, useFoldScope, useShortReplyWidth, useThinkingPreview } from "../state/foldpref";
 import { ApplyNote } from "./Group";
 import { Switch } from "./Switch";
+import { displayWidth } from "./turnrows";
 
 const PARTS: [Fold, string, string][] = [
   ["thinking", "chat.thinking_2", "chat.the_models_reasoning_before_it"],
@@ -107,7 +108,7 @@ export function Folding() {
         ))}
       </div>
 
-      <FoldPreview modes={modes} thinkingPreview={thinkingPreview} hot={hot} live={live} onLive={setLive} />
+      <FoldPreview modes={modes} scope={scope} shortWidth={shortWidth} thinkingPreview={thinkingPreview} hot={hot} live={live} onLive={setLive} />
 
       <div className="fold-group" id="set-fold-work" data-setting="fold-work">
         <div className="grp-hd"><h4>{t("chat.midsteps")}</h4></div>
@@ -204,11 +205,22 @@ export function Folding() {
 
 // A schematic turn rather than real cards: it has to show a failed step and a
 // running one on demand, which no real conversation holds still for.
-function FoldPreview({ modes, thinkingPreview, hot, live, onLive }: { modes: FoldModes; thinkingPreview: boolean; hot: Fold | null; live: boolean; onLive: (v: boolean) => void }) {
+function FoldPreview({ modes, scope, shortWidth, thinkingPreview, hot, live, onLive }: {
+  modes: FoldModes; scope: FoldScope; shortWidth: number; thinkingPreview: boolean; hot: Fold | null; live: boolean; onLive: (v: boolean) => void;
+}) {
   const think = startsOpen(modes.thinking, live);
   const work = startsOpen(modes.activity, live, false, true);
   const step = (failed: boolean, changed = false) => startsOpen(modes.steps, false, failed, changed);
   const part = (kind: Fold) => ({ "data-part": kind, "data-hot": hot === kind ? "" : undefined });
+  // Representative intermediate replies: the scope and the width decide which of
+  // them join the process block (and the summary counts them as words).
+  const replies = [
+    { id: "short", text: t("chat.fold_preview_reply_short") },
+    { id: "long", text: t("chat.fold_preview_reply_long") },
+  ];
+  const joins = (text: string) => scope === "all" || (scope === "short" && displayWidth(text) <= shortWidth);
+  const inProcess = replies.filter((r) => joins(r.text));
+  const outside = replies.filter((r) => !joins(r.text));
   return (
     <figure className="fold-prev" aria-hidden="true">
       <figcaption>
@@ -233,12 +245,14 @@ function FoldPreview({ modes, thinkingPreview, hot, live, onLive }: { modes: Fol
           </span>
           {work && (
             <div className="fp-steps">
+              {inProcess.map((r) => <span key={r.id} className="fp-reply" data-reply={r.id}>{r.text}</span>)}
               <Step name="read_file" arg="src/app.ts" open={step(false)} hot={hot} />
               <Step name="edit_file" arg="src/app.ts" open={step(false, true)} hot={hot} />
               <Step name="bash" arg="npm test" open={step(!live)} failed={!live} long hot={hot} output={modes.output === "open"} />
             </div>
           )}
         </div>
+        {outside.map((r) => <div key={r.id} className="fp-block fp-reply" data-reply={r.id}>{r.text}</div>)}
         <div className="fp-block" {...part("compaction")} data-open={startsOpen(modes.compaction) ? "" : undefined}>
           <span className="fp-sum">{t("chat.see_the_digest_it_carries")}</span>
           {startsOpen(modes.compaction) && <Lines n={2} dim />}

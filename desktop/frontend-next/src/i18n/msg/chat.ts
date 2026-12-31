@@ -20,6 +20,8 @@ export const CHAT: Messages = {
   "chat.short_reply_width": { zh: "短回复阈值", en: "Short reply threshold" },
   "chat.short_reply_width_value": { zh: "≤ {n} 列", en: "≤ {n} columns" },
   "chat.short_reply_width_note": { zh: "汉字 2 列 · 约 {n} 个汉字", en: "CJK counts 2 columns · about {n} characters" },
+  "chat.fold_preview_reply_short": { zh: "先看一下失败的测试，确认它为什么没有通过。", en: "Let me check the failing test first and see why it fails." },
+  "chat.fold_preview_reply_long": { zh: "我读了一遍相关的代码、配置和最近的改动记录，发现默认值被覆盖了；接下来会调整实现并补一条回归测试，最后再检查一遍文档和说明是否需要同步更新，确保这次的修改没有留下其他隐患。", en: "I read the code, the configuration and the recent changes, and found the default was overwritten. Next I will fix the implementation, add a regression test, and check the docs to make sure the fix leaves nothing else behind." },
   "chat.process_folding_hint": { zh: "中间回复、思考与工具调用怎么合并成「过程」块，以及它默认怎样展开。", en: "How replies, thinking and tool calls merge into the Process block, and how it opens by default." },
   "chat.other_folds": { zh: "其它折叠项", en: "Other folding" },
   "chat.count_thoughts": { zh: "{count} 段思考", en: "{count} thoughts" },

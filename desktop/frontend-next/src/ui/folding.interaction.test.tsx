@@ -88,4 +88,19 @@ describe("process folding settings", () => {
     expect(foldModes().thinking).toBe("open");
     expect(screen.getByText("自定义")).toBeTruthy();
   });
+
+  it("preview follows scope and width: which intermediate replies join the process block", () => {
+    const { container } = render(<Folding />);
+    const outside = () => [...container.querySelectorAll(".fold-prev .fp-reply")].map((el) => el.getAttribute("data-reply"));
+    // Standard preset: short scope at 160 columns — the short sample joins, the long one stays outside.
+    expect(outside()).toEqual(["long"]);
+    fireEvent.click(group("范围").getByRole("radio", { name: "仅步骤" }));
+    expect(outside()).toEqual(["short", "long"]);
+    fireEvent.click(group("范围").getByRole("radio", { name: "全部中间内容" }));
+    expect(outside()).toEqual([]);
+    fireEvent.click(group("范围").getByRole("radio", { name: "短回复" }));
+    const slider = screen.getByRole("slider", { name: "短回复阈值" }) as HTMLInputElement;
+    fireEvent.change(slider, { target: { value: "30" } });
+    expect(outside()).toEqual(["short", "long"]);
+  });
 });

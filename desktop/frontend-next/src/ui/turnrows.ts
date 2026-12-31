@@ -218,7 +218,12 @@ function groupTurn(rows: Row[], turnLive: boolean, scope: FoldScope, width: numb
       const steps: Row[] = [segment[i]];
       let j = i + 1;
       while (j < segment.length && joinsProcess(segment[j], j, final, scope, width)) steps.push(segment[j++]);
-      out.push({ steps, id: rowIds(steps[0])[0] ?? `steps-${i}`, live: false, turnLive });
+      // The block keeps the identity of its first pure-process member: when an
+      // earlier short reply joins the front of the block, the reader's choice
+      // for the block (keyed by id) must survive instead of remounting under a
+      // new id. A block of replies only keeps its first member.
+      const anchor = steps.find(joinsSteps) ?? steps[0];
+      out.push({ steps, id: rowIds(anchor)[0] ?? `steps-${i}`, live: false, turnLive });
       i = j - 1;
     }
   };
