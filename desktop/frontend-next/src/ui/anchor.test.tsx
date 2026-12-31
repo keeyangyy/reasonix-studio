@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { FOLD_DEFAULTS, setFoldModes } from "../state/prefs";
 import { ToolCard } from "./cards/ToolCard";
 import type { Tool } from "../port/wire";
 
@@ -39,11 +40,16 @@ describe("the anchor a run-graph node lands on", () => {
 
 // The group above a call already says work is happening. A call that opens
 // itself moves the transcript under the reader at every step of a long turn,
-// and leaves it in a state nobody chose. Failure is the exception: that is the
-// one thing a reader is being asked to look at. Fixing this once by changing
-// the initial state left the effect still forcing it open, so both are pinned.
+// and leaves it in a state nobody chose. Failure is the exception under the
+// steps "failed" mode: that is the one thing a reader is being asked to look
+// at. The standard preset folds steps, so the mode is asked for explicitly
+// here; fixing this once by changing the initial state left the effect still
+// forcing it open, so both are pinned.
 describe("whether a call opens itself", () => {
   const opened = (html: string) => /<details[^>]*\bopen\b/.test(html);
+
+  beforeEach(() => setFoldModes({ ...FOLD_DEFAULTS, steps: "failed" }));
+  afterEach(() => setFoldModes({ ...FOLD_DEFAULTS }));
 
   it("stays shut while it runs", () => {
     expect(opened(renderToStaticMarkup(<ToolCard tool={call("t1", "todo_write")} running />))).toBe(false);

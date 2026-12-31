@@ -26,12 +26,13 @@ const failureCount = (item: Item) => (item.t === "tool" ? Number(toolFailed(item
  *  (operations, thoughts, failures, process notices) and, while it runs folded,
  *  the call still in flight. The body is always rendered, closed or not: find,
  *  copy and the graph's landing reach into it. */
-export function StepsFold({ open, onOpen, calls, failures, thoughts, notices, warns, now, children }: {
+export function StepsFold({ open, onOpen, calls, failures, thoughts, words, notices, warns, now, children }: {
   open: boolean;
   onOpen: (next: boolean) => void;
   calls: number;
   failures: number;
   thoughts: number;
+  words: number;
   notices: number;
   warns: number;
   now?: ToolItem;
@@ -53,6 +54,7 @@ export function StepsFold({ open, onOpen, calls, failures, thoughts, notices, wa
         {failures > 0 && <span className="activity-errors">{t("chat.n_failed", { n: failures })}</span>}
         <span className="activity-count">{t("chat.count_actions", { count: calls })}</span>
         {thoughts > 0 && <span className="activity-count">{t("chat.count_thoughts", { count: thoughts })}</span>}
+        {words > 0 && <span className="activity-count">{t("chat.notes_count", { count: words })}</span>}
         {notices > 0 && <span className="activity-count">{t("chat.count_notices", { count: notices })}</span>}
         <StudioIcon name="down" className="activity-fold-icon" />
       </summary>

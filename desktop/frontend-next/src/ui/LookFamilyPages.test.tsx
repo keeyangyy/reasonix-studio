@@ -30,7 +30,7 @@ it("expands appearance editors in theme, text and window cards", async () => {
 it("conversation display is process, files and previews, and notices", async () => {
   const port = new MockPort() as unknown as AgentPort;
   frame(<ChatDisplaySettings port={port} />);
-  expect(titles()).toEqual(["过程", "文件与预览", "提示"]);
+  expect(titles()).toEqual(["会话折叠", "文件与预览", "提示"]);
   for (const id of ["fold-work", "folding", "plan-progress", "changed-files", "present-files", "office-preview", "new-answer-marker"]) {
     await waitFor(() => expect(has(id), id).toBe(true));
   }

@@ -1,19 +1,24 @@
 import { visibleSurfaceOfTool } from "./surface/call";
 import type { Item } from "../state/session";
+import type { FoldScope } from "../state/prefs";
 import { chartOfTool } from "./chart/spec";
 import { isPlanGate } from "./planLive";
 
 export type Row = { item: Item; activity?: Item[] } | { activity: Item[] };
 export type StepsRow = { steps: Row[]; id: string; live: boolean; turnLive: boolean };
-export type FoldRow = { fold: Shown[]; id: string };
-export type Shown = Row | StepsRow | FoldRow;
+export type Shown = Row | StepsRow;
 
 export interface TranscriptRowsOptions {
   /** The last turn of these items is still running. */
   running?: boolean;
-  /** Fold a settled turn's work under one line (the kernel's [ui] fold_turn_work). */
-  foldWork?: boolean;
+  /** Which intermediate content joins the process block (default: steps only). */
+  scope?: FoldScope;
+  /** The widest reply, in display columns, that short scope still folds. */
+  shortWidth?: number;
 }
+
+const DEFAULT_SCOPE: FoldScope = "steps";
+const DEFAULT_SHORT_WIDTH = 160;
 
 /** drawn reports whether a sentence has anything to show. One that does not
  *  draws nothing, so it cannot host work either. */
@@ -59,8 +64,38 @@ export function sameMembers(a: ReadonlySet<string>, b: ReadonlySet<string>): boo
   return true;
 }
 
+/** Display columns of a reply: CJK and full-width characters take two, the
+ *  rest one. The short-reply threshold is measured in these so it does not
+ *  depend on the window width. */
+export function displayWidth(text: string): number {
+  let width = 0;
+  for (const ch of text) {
+    const cp = ch.codePointAt(0)!;
+    if (cp < 0x20 || cp === 0x7f) continue;
+    width += isWide(cp) ? 2 : 1;
+  }
+  return width;
+}
+
+function isWide(cp: number): boolean {
+  return (
+    cp >= 0x1100 &&
+    (cp <= 0x115f ||
+      cp === 0x2329 || cp === 0x232a ||
+      (cp >= 0x2e80 && cp <= 0xa4cf && cp !== 0x303f) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe19) ||
+      (cp >= 0xfe30 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x1f300 && cp <= 0x1faff) ||
+      (cp >= 0x20000 && cp <= 0x3fffd))
+  );
+}
+
 /** transcriptRows arranges a transcript the way it reads: a turn is one user
- *  message and everything done about it, consecutive tool steps fold into one
+ *  message and everything done about it, consecutive process rows fold into one
  *  disclosure, and each run of work sits under the sentence it followed — a turn
  *  that answers several times keeps each answer with its own work. */
 export function transcriptRows(all: Item[], opts: TranscriptRowsOptions = {}): Shown[] {
@@ -68,6 +103,8 @@ export function transcriptRows(all: Item[], opts: TranscriptRowsOptions = {}): S
   // this list's. Leaving it here also split the running turn at the moment of
   // typing and handed its work to a line the model had not read.
   const items = all.filter((i) => !(i.t === "user" && i.pending));
+  const scope = opts.scope ?? DEFAULT_SCOPE;
+  const shortWidth = opts.shortWidth ?? DEFAULT_SHORT_WIDTH;
   const rows: Shown[] = [];
   for (let at = 0; at < items.length;) {
     let end = at + 1;
@@ -93,15 +130,14 @@ export function transcriptRows(all: Item[], opts: TranscriptRowsOptions = {}): S
       turn.splice(i, 1);
     }
     const turnLive = Boolean(opts.running) && !items.slice(end).some((item) => item.t === "user" && !item.steer);
-    const grouped = groupSteps(turn, turnLive);
-    rows.push(...(opts.foldWork && !turnLive ? foldTurn(grouped) : grouped));
+    rows.push(...groupTurn(turn, turnLive, scope, shortWidth));
     at = end;
   }
   return rows;
 }
 
 /** A row that is only process — thinking with no visible text, or work with no
- *  host sentence — and can join its neighbours into one process block. */
+ *  host sentence. */
 const isStepRow = (row: Row): boolean =>
   "item" in row
     ? row.item.t === "say" && row.item.text.trim() === "" && (Boolean(row.item.reasoning?.trim()) || (row.activity?.length ?? 0) > 0)
@@ -123,8 +159,12 @@ export const STEP_NOTICES: ReadonlySet<string> = new Set([
 const isStepNotice = (row: Row): boolean =>
   "item" in row && row.item.t === "notice" && STEP_NOTICES.has(row.item.code ?? "");
 
-/** A row that joins the process block: intermediate work or a process notice. */
+/** A row that joins the process block no matter the scope: intermediate work or a process notice. */
 export const joinsSteps = (row: Row): boolean => isStepRow(row) || isStepNotice(row);
+
+/** A gate needs a person: it stays where it is and ends the segment before it,
+ *  so the last reply before it is kept outside the process block. */
+const isGate = (row: Row): boolean => "item" in row && (row.item.t === "approval" || row.item.t === "ask");
 
 /** Whether a non-step item has finished what it was producing. */
 function itemSettled(item: Item): boolean {
@@ -143,101 +183,85 @@ function rowSettled(row: Row): boolean {
   return !(row.activity ?? []).some((entry) => entry.t === "tool" && entry.running);
 }
 
-/** groupSteps gathers consecutive process rows into one block. A block is
- *  live while the non-process step right after it has not finished; it is
- *  turnLive while its turn is the running one. */
-function groupSteps(rows: Row[], turnLive: boolean): (Row | StepsRow)[] {
-  const out: (Row | StepsRow)[] = [];
-  for (let i = 0; i < rows.length; i++) {
-    if (!joinsSteps(rows[i])) {
-      out.push(rows[i]);
-      continue;
-    }
-    const steps: Row[] = [rows[i]];
-    let j = i + 1;
-    while (j < rows.length && joinsSteps(rows[j])) steps.push(rows[j++]);
-    const next = j < rows.length ? rows[j] : undefined;
-    const live = turnLive && (next === undefined || !rowSettled(next));
-    out.push({ steps, id: rowIds(steps[0])[0] ?? `steps-${i}`, live, turnLive });
-    i = j - 1;
-  }
-  return out;
+function shownSettled(row: Shown): boolean {
+  return "steps" in row ? false : rowSettled(row);
 }
 
-/** foldTurn gathers the work a turn did on the way to its last sentence (one with
- *  words: a message that is only thinking is process, not an answer) into one
- *  row, so the answer stands alone. Only what is plainly process folds: runs of
- *  tool work and the sentences before the last; a question, an approval, a plan,
- *  a steer or a notice is something to read or act on and stays where it was. A
- *  turn still running, or with no sentence to leave out, is left as it is. */
-function foldTurn(rows: (Row | StepsRow)[]): Shown[] {
-  const answers = (row: Row | StepsRow) => "item" in row && row.item.t === "say" && row.item.text.trim() !== "";
-  const last = lastIndex(rows, answers);
-  if (last < 0) return rows;
-  // Work a card hosts is process like any other; the card itself stays.
-  const turn = rows.flatMap((row, i): (Row | StepsRow)[] => (i < last && "item" in row && row.activity && !foldable(row) ? [{ item: row.item }, { activity: row.activity }] : [row]));
-  const final = lastIndex(turn, answers);
+/** The text of a reply with words, or null for any other row. */
+const replyText = (row: Row): string | null =>
+  "item" in row && row.item.t === "say" && row.item.text.trim() !== "" ? row.item.text : null;
+
+/** joinsProcess reports whether a row belongs in the process block: pure steps
+ *  and process notices always; a reply before the segment's last reply when the
+ *  scope and width include it. The last reply (and anything after it) stays. */
+function joinsProcess(row: Row, at: number, final: number, scope: FoldScope, width: number): boolean {
+  if (joinsSteps(row)) return true;
+  if (at >= final) return false;
+  const text = replyText(row);
+  if (text === null) return false;
+  return scope === "all" || (scope === "short" && displayWidth(text) <= width);
+}
+
+/** groupTurn lays a turn's rows out: a gate cuts it into segments, each segment
+ *  keeps its last reply outside, and the other process-eligible rows gather into
+ *  one block. `live` marks a block whose next non-process row is still unsettled
+ *  (or absent) in a running turn; `turnLive` marks the running turn itself. */
+function groupTurn(rows: Row[], turnLive: boolean, scope: FoldScope, width: number): Shown[] {
   const out: Shown[] = [];
-  for (let i = 0; i < turn.length; i++) {
-    const row = turn[i];
-    if (i >= final || !foldable(row)) {
-      out.push(row);
-      continue;
+  const emit = (segment: Row[]) => {
+    let final = -1;
+    for (let i = segment.length - 1; i >= 0; i--) {
+      if (replyText(segment[i]) !== null) { final = i; break; }
     }
-    const run: (Row | StepsRow)[] = [row];
-    while (i + 1 < final && foldable(turn[i + 1])) run.push(turn[++i]);
-    out.push({ fold: run, id: rowIds(run[0])[0] ?? `fold-${i}` });
+    for (let i = 0; i < segment.length; i++) {
+      if (!joinsProcess(segment[i], i, final, scope, width)) { out.push(segment[i]); continue; }
+      const steps: Row[] = [segment[i]];
+      let j = i + 1;
+      while (j < segment.length && joinsProcess(segment[j], j, final, scope, width)) steps.push(segment[j++]);
+      // The block keeps the identity of its first pure-process member: when an
+      // earlier short reply joins the front of the block, the reader's choice
+      // for the block (keyed by id) must survive instead of remounting under a
+      // new id. A block of replies only keeps its first member.
+      const anchor = steps.find(joinsSteps) ?? steps[0];
+      out.push({ steps, id: rowIds(anchor)[0] ?? `steps-${i}`, live: false, turnLive });
+      i = j - 1;
+    }
+  };
+  let segment: Row[] = [];
+  for (const row of rows) {
+    if (isGate(row)) { emit(segment); segment = []; out.push(row); }
+    else segment.push(row);
+  }
+  emit(segment);
+  for (let i = 0; i < out.length; i++) {
+    const row = out[i];
+    if (!("steps" in row)) continue;
+    const next = out[i + 1];
+    row.live = turnLive && (next === undefined || !shownSettled(next));
   }
   return out;
-}
-
-const foldable = (row: Row | StepsRow) => "steps" in row ? true : !("item" in row) ? "activity" in row : row.item.t === "say";
-
-function lastIndex<T>(list: T[], fits: (x: T) => boolean): number {
-  for (let i = list.length - 1; i >= 0; i--) if (fits(list[i])) return i;
-  return -1;
 }
 
 /** rowIds names every item a row draws, work hosted under its sentence included. */
 export function rowIds(row: Shown): string[] {
-  if ("fold" in row) return row.fold.flatMap(rowIds);
   if ("steps" in row) return row.steps.flatMap(rowIds);
   const own = "item" in row ? [row.item.id] : [];
   return [...own, ...(row.activity ?? []).map((item) => item.id)];
 }
 
-/** foldStats is what a folded line says about its contents. */
-export function foldStats(rows: readonly Shown[], failed: (item: Item) => number): { calls: number; failures: number; words: number } {
-  let calls = 0;
-  let failures = 0;
-  let words = 0;
-  for (const row of rows) {
-    if ("fold" in row) continue;
-    if ("steps" in row) {
-      const inner = foldStats(row.steps, failed);
-      calls += inner.calls;
-      failures += inner.failures;
-      words += inner.words;
-      continue;
-    }
-    if ("item" in row && row.item.t === "say") words++;
-    for (const item of row.activity ?? []) {
-      calls += item.t === "reads" ? item.tools.length : 1;
-      failures += failed(item);
-    }
-  }
-  return { calls, failures, words };
-}
-
 /** stepStats is what a process block's header says about its contents. */
-export function stepStats(rows: readonly Row[], failed: (item: Item) => number): { calls: number; failures: number; thoughts: number; notices: number; warns: number } {
+export function stepStats(rows: readonly Row[], failed: (item: Item) => number): { calls: number; failures: number; thoughts: number; words: number; notices: number; warns: number } {
   let calls = 0;
   let failures = 0;
   let thoughts = 0;
+  let words = 0;
   let notices = 0;
   let warns = 0;
   for (const row of rows) {
-    if ("item" in row && row.item.t === "say" && (row.item.reasoning ?? "").trim() !== "") thoughts++;
+    if ("item" in row && row.item.t === "say") {
+      if ((row.item.reasoning ?? "").trim() !== "") thoughts++;
+      if (row.item.text.trim() !== "") words++;
+    }
     if ("item" in row && row.item.t === "notice" && STEP_NOTICES.has(row.item.code ?? "")) {
       notices++;
       if (row.item.level === "warn" || row.item.level === "error") warns++;
@@ -247,7 +271,7 @@ export function stepStats(rows: readonly Row[], failed: (item: Item) => number):
       failures += failed(item);
     }
   }
-  return { calls, failures, thoughts, notices, warns };
+  return { calls, failures, thoughts, words, notices, warns };
 }
 
 function nearest(turn: Row[], i: number, fits: (item: Item) => boolean): number | undefined {

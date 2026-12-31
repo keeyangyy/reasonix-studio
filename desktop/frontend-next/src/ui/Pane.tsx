@@ -74,9 +74,8 @@ import { ConnectNote } from "./ConnectNote";
 import { useStatusPoll } from "./useStatusPoll";
 import { useStatusRefresh } from "./useStatusRefresh";
 import { useCheckpointRefresh } from "./useCheckpointRefresh";
-import { LiveWork, useLiveWork } from "../state/foldpref";
+import { LiveWork, useFoldScope, useLiveWork, useShortReplyWidth } from "../state/foldpref";
 import { loadChangedFilesPref, useShowsChangedFiles } from "../state/changedfiles";
-import { loadFoldWorkPref, useFoldsTurnWork } from "../state/foldwork";
 import { ChangedFilesPill } from "./ChangedFilesPill";
 import { RootMissingBanner } from "./RootMissingBanner";
 import { useConversationFiles } from "./useConversationFiles";
@@ -379,8 +378,8 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
     if (viewRequest && (viewRequest.to !== "analysis" || traj.rows.length > 0)) showView(viewRequest.to);
   });
   useEffect(() => { void loadChangedFilesPref(port); }, [port]);
-  useEffect(() => { void loadFoldWorkPref(port); }, [port]);
-  const foldWork = useFoldsTurnWork(port);
+  const foldScope = useFoldScope();
+  const foldWidth = useShortReplyWidth();
   const brought = useBroughtResults(s.items);
   const refreshTree = useCallback((git?: WorkspaceGit) => {
     void port.changes().then(setTree).catch(() => setTree(null));
@@ -539,7 +538,8 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
         scope={rt.sessionPath}
         onSettings={onSettings}
         brought={brought}
-        foldWork={foldWork}
+        foldScope={foldScope}
+        foldWidth={foldWidth}
         turnRunning={running}
         reply={fileReply}
         onResend={onResend}

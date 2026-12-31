@@ -3,18 +3,19 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import "./testkit";
 import { Transcript } from "./Transcript";
-import { FOLD_DEFAULTS, setFoldModes } from "../state/prefs";
+import { FOLD_DEFAULTS, setFoldModes, type FoldScope } from "../state/prefs";
 import type { Item } from "../state/session";
 
+const reset = () => setFoldModes({ ...FOLD_DEFAULTS, midsteps: "open" });
 afterEach(() => {
   cleanup();
-  setFoldModes(FOLD_DEFAULTS);
+  reset();
 });
-beforeEach(() => setFoldModes(FOLD_DEFAULTS));
+beforeEach(reset);
 
 const noop = async () => undefined as never;
 const same = { entering: [] as string[], onEntered: () => {}, waiting: {}, scroll: { current: null }, onExtInvoke: () => {}, checkpoints: new Map(), onOpenProject: () => {}, onKeepHere: () => {}, takeovers: {} };
-const view = (items: Item[], extra: { turnRunning?: boolean } = {}) => (
+const view = (items: Item[], extra: { turnRunning?: boolean; foldScope?: FoldScope; foldWidth?: number } = {}) => (
   <Transcript items={items} {...same} revision={items.length} hidden={false} focus={null} onApprove={noop} onFullAccess={noop} onPlan={noop} onAnswer={noop} onForget={noop}
     onExtSubmit={noop} onPrepareRewind={noop} onCommitRewind={noop} onPrepareFileRevert={noop} onCommitFileRevert={noop} needsProject={false} {...extra} />
 );
@@ -115,6 +116,28 @@ describe("process rows under one block", () => {
     render(view([{ t: "user", id: "u1", text: "fix it" }, thought("a", "try"), ran("t1", undefined, true)], { turnRunning: true }));
     expect(blocks()[0].open).toBe(false);
     expect(blocks()[0].querySelector(".activity-now")).not.toBeNull();
+  });
+
+  it("folds short replies with their work into the block and counts the words", () => {
+    setFoldModes({ ...FOLD_DEFAULTS, midsteps: "open" });
+    render(view([
+      { t: "user", id: "u1", text: "go" },
+      said("s1", "继续：查一下"),
+      ran("t1"),
+      said("s2", "完成"),
+    ], { foldScope: "short", foldWidth: 160 }));
+    expect(blocks()).toHaveLength(1);
+    const summary = blocks()[0].querySelector("summary")!.textContent!;
+    expect(summary).toContain("1 项操作");
+    expect(summary).toContain("文字 1");
+    expect(blocks()[0].querySelector('[data-item="s1"]')).not.toBeNull();
+    expect(blocks()[0].querySelector('[data-item="s2"]')).toBeNull();
+  });
+
+  it("starts closed under the default live mode once the turn has settled", () => {
+    setFoldModes(FOLD_DEFAULTS);
+    render(view(turn));
+    expect(blocks()[0].open).toBe(false);
   });
 
   it("folds process notices into the block, counts them, and marks the header warning", () => {

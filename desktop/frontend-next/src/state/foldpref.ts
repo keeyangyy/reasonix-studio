@@ -1,6 +1,6 @@
 import { createContext, useRef, useSyncExternalStore } from "react";
 import type { Item } from "./session_types";
-import { foldModes, onFoldModesChange, showsThinkingPreview, type Fold, type FoldMode, type FoldModes } from "./prefs";
+import { foldModes, foldScope, onFoldModesChange, shortReplyWidth, showsThinkingPreview, type Fold, type FoldMode, type FoldModes, type FoldScope } from "./prefs";
 
 export function useFoldModes(): FoldModes {
   return useSyncExternalStore(onFoldModesChange, foldModes, foldModes);
@@ -8,6 +8,14 @@ export function useFoldModes(): FoldModes {
 
 export function useThinkingPreview(): boolean {
   return useSyncExternalStore(onFoldModesChange, showsThinkingPreview, showsThinkingPreview);
+}
+
+export function useFoldScope(): FoldScope {
+  return useSyncExternalStore(onFoldModesChange, foldScope, foldScope);
+}
+
+export function useShortReplyWidth(): number {
+  return useSyncExternalStore(onFoldModesChange, shortReplyWidth, shortReplyWidth);
 }
 
 /** Whether a part starts open under its mode, given whether it is still being

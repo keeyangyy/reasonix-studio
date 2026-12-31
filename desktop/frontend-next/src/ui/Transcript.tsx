@@ -31,9 +31,11 @@ import { foldEarlier } from "./activityEarlier";
 import { ActivityHead, staggered } from "./ActivityHead";
 import { NewAnswerLine, useNewAnswerAnchor } from "./NewAnswerLine";
 import { WorkLanes } from "./cards/SubagentGroup";
-import { drawn, eachCall, foldStats, repeatedSpeakers, sameMembers, transcriptRows, type Shown } from "./turnrows";
+import { drawn, eachCall, repeatedSpeakers, sameMembers, transcriptRows, type Shown } from "./turnrows";
+import type { FoldScope } from "../state/prefs";
+import { SHORT_REPLY_WIDTH_DEFAULT } from "../state/prefs";
 import { BroughtResults } from "./BroughtResults";
-import { StepsBlock, WorkFold } from "./WorkFold";
+import { StepsBlock } from "./StepsFold";
 import { opensTurn, useBlocks, useBlockKeys } from "./blocks";
 import { useHistoryAnchor, useOlderPageIntent } from "./useHistoryAnchor";
 import { HistoryPageControl } from "./HistoryPageControl";
@@ -85,7 +87,8 @@ interface Props {
   onOpenProject: () => void;
   onKeepHere: () => void;
   onSuggest?: (text: string) => void;
-  foldWork?: boolean;
+  foldScope?: FoldScope;
+  foldWidth?: number;
   turnRunning?: boolean;
   scope?: string;
   checkpoints: Map<string, Checkpoint>;
@@ -103,7 +106,7 @@ interface Props {
   brought?: { ids: string[]; bring: (id: string) => void; dismiss: (id: string) => void };
 }
 
-export function Transcript({ items: every, port, historyPaging, entering, onEntered, brought, revision, waiting, scroll, hidden, focus, find, query, onApprove, onFullAccess, onPlan, onAnswer, onForget, onSettings, onExtInvoke, onExtSubmit, reply, onResend, onWithdraw, takeovers = {}, checkpoints, onPrepareRewind, onCommitRewind, onPrepareFileRevert, onCommitFileRevert, needsProject, onOpenProject, onKeepHere, onSuggest, foldWork = false, turnRunning = false, scope = "" }: Props) {
+export function Transcript({ items: every, port, historyPaging, entering, onEntered, brought, revision, waiting, scroll, hidden, focus, find, query, onApprove, onFullAccess, onPlan, onAnswer, onForget, onSettings, onExtInvoke, onExtSubmit, reply, onResend, onWithdraw, takeovers = {}, checkpoints, onPrepareRewind, onCommitRewind, onPrepareFileRevert, onCommitFileRevert, needsProject, onOpenProject, onKeepHere, onSuggest, foldScope = "steps", foldWidth = SHORT_REPLY_WIDTH_DEFAULT, turnRunning = false, scope = "" }: Props) {
   // A block the selection touches must not leave the DOM. Unmounting the node a
   // selection is anchored to makes the browser remap that selection onto
   // whatever is still mounted — which reads as "I selected up there and the
@@ -502,7 +505,8 @@ export function Transcript({ items: every, port, historyPaging, entering, onEnte
             // mounts without waiting for the observer's first callback.
             eager={i === blocks.length - 1}
             keep={held.get(i)}
-            foldWork={foldWork}
+            foldScope={foldScope}
+            foldWidth={foldWidth}
             tail={turnRunning && i === blocks.length - 1}
             {...rowProps}
           />
@@ -528,7 +532,8 @@ const Block = memo(function Block({
   watch,
   eager,
   keep,
-  foldWork,
+  foldScope,
+  foldWidth,
   tail,
   ...rowProps
 }: {
@@ -540,8 +545,9 @@ const Block = memo(function Block({
   // off-screen it scrolls: whole when a selection end is inside it, as plain
   // text when the selection only passes through.
   keep: Held | undefined;
-  // Whether a settled turn's work is folded under one line (the kernel's [ui] fold_turn_work).
-  foldWork: boolean;
+  // Which intermediate content joins the process block, and how wide a short reply may be.
+  foldScope: FoldScope;
+  foldWidth: number;
   // This block holds the end of a turn that is still being worked on, which stays open.
   tail: boolean;
 } & RowHandlers) {
@@ -559,7 +565,7 @@ const Block = memo(function Block({
 
   // Tool traffic is evidence for the answer, not a stack of equally important
   // messages; transcriptRows folds it and keeps each sentence above its own.
-  const rows = transcriptRows(items, { running: tail, foldWork });
+  const rows = transcriptRows(items, { running: tail, scope: foldScope, shortWidth: foldWidth });
   const newAnswerAt = useNewAnswerAnchor();
   const deliveries = useMemo(() => deliveriesByReply(items), [items]);
   const delivery = (id: string) => deliveries.has(id) ? <DeliveryCard files={deliveries.get(id)!} reply={rowProps.reply} /> : null;
@@ -567,15 +573,6 @@ const Block = memo(function Block({
   // does not close it.
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const drawRows = (list: Shown[]): ReactNode[] => list.map((row) => {
-    if ("fold" in row) {
-      const key = `fold:${row.id}`;
-      const stats = foldStats(row.fold, (item) => (item.t === "tool" ? Number(toolFailed(item.tool)) : item.t === "reads" ? item.tools.filter(toolFailed).length : 0));
-      return (
-        <WorkFold key={key} open={opened[key] ?? false} onOpen={(next) => setOpened((all) => (all[key] === next ? all : { ...all, [key]: next }))} {...stats}>
-          {drawRows(row.fold)}
-        </WorkFold>
-      );
-    }
     if ("steps" in row) return <StepsBlock key={`steps:${row.id}`} row={row} opened={opened} onOpened={setOpened} draw={drawRows} />;
     return "item" in row ? (
       <Fragment key={row.item.id}>
