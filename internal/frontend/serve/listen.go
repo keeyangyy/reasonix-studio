@@ -16,6 +16,7 @@ import (
 func (s *Server) Run(addr string) error {
 	s.ctl().EnableInteractiveApproval()
 	s.auth.hosts.ListenOn(addr)
+	defer s.waitRetired()
 	return http.ListenAndServe(addr, s.Handler())
 }
 
@@ -36,6 +37,7 @@ func (s *Server) RunGraceful(ctx context.Context, addr string) error {
 func (s *Server) RunGracefulListener(ctx context.Context, ln net.Listener) error {
 	s.ctl().EnableInteractiveApproval()
 	s.auth.hosts.ListenOn(ln.Addr().String())
+	defer s.waitRetired()
 	return runGracefulListener(ctx, ln, s.Handler())
 }
 

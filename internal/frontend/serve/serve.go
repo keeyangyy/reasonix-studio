@@ -99,6 +99,9 @@ type Server struct {
 	// branchModelFallback is set while opening a branch whose saved model is gone.
 	// resumeInto consumes it when it emits the single user-facing notice.
 	branchModelFallback string
+	// retireWG tracks replaced controllers closing in the background; see
+	// retireController and waitRetired.
+	retireWG sync.WaitGroup
 }
 
 // New builds a Server. bc must be what the controller's events reach; a host
@@ -257,13 +260,17 @@ func (s *Server) switchModelLocked(ctx context.Context, ref string) error {
 		slog.Warn("title provider could not refresh", "err", err)
 	}
 
-	// Off-lock: tear down the old controller. Close can block up to 15s.
+	// Off-lock: seal the old controller at once, then let its teardown (job
+	// grace wait, SessionEnd hook) finish in the background. A handed-off job
+	// manager keeps its jobs running on the replacement.
 	if newCtrl.SharesJobsWith(prevCtrl) {
 		newCtrl.TakeOverJobs()
-		prevCtrl.CloseHandingOffJobs()
+		sealController(cur)
+		s.retire(prevCtrl.CloseHandingOffJobs)
 		return nil
 	}
-	cur.Close()
+	sealController(cur)
+	s.retireController(cur)
 	return nil
 }
 

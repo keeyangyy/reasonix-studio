@@ -185,22 +185,24 @@ func TestLoadProjectionSidecarRebindsMatchingContentAcrossLineage(t *testing.T) 
 func TestLoadProjectionSidecarDropsForeignCacheKey(t *testing.T) {
 	dir := testenv.TempDir(t)
 	path := filepath.Join(dir, "s.jsonl")
-	msgs := []provider.Message{{Role: provider.RoleSystem, Content: "sys"}}
+	msgs := []provider.Message{{Role: provider.RoleSystem, Content: "sys"}, {Role: provider.RoleUser, Content: "task"}}
 	// Content validation must fail despite a model-only key change: lineage
 	// rebinding cannot resurrect a projection whose canonical prefix differs.
-	foreign := []provider.Message{{Role: provider.RoleSystem, Content: "sys-old"}}
+	foreign := []provider.Message{{Role: provider.RoleSystem, Content: "sys"}, {Role: provider.RoleUser, Content: "other task"}}
 	if err := sessionstore.SaveCompactionState(path, sessionstore.CompactionState{
 		SchemaVersion:  sessionstore.CompactionStateSchemaV1,
 		PromptCacheKey: "ws|s|other-model",
 		Projection: sessionstore.ContextProjection{
 			Messages:          msgs,
-			CoveredCount:      1,
-			CoveredPrefixHash: sessionstore.CoveredPrefixHash(foreign, 1),
+			CoveredCount:      2,
+			CoveredPrefixHash: sessionstore.CoveredPrefixHash(foreign, 2),
 		},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	a := New(nil, nil, sessionstore.NewSession("sys"), Options{
+	sess := sessionstore.NewSession("sys")
+	sess.Add(provider.Message{Role: provider.RoleUser, Content: "task"})
+	a := New(nil, nil, sess, Options{
 		SessionPath: path,
 		WorkspaceID: "ws",
 		ModelRef:    "this-model",
@@ -278,9 +280,11 @@ func TestLoadProjectionSidecarSaysWhyAFoldWasNotReused(t *testing.T) {
 		covers []provider.Message
 		want   ProjectionDrop
 	}{
-		{"history rewritten under the same lineage", "", []provider.Message{{Role: provider.RoleSystem, Content: "sys-old"}}, ProjectionDropHistory},
-		{"history rewritten under another lineage", "ws|s|other-model", []provider.Message{{Role: provider.RoleSystem, Content: "sys-old"}}, ProjectionDropLineage},
-		{"still valid", "", []provider.Message{{Role: provider.RoleSystem, Content: "sys"}}, ProjectionDropNone},
+		{"history rewritten under the same lineage", "", []provider.Message{{Role: provider.RoleSystem, Content: "sys"}, {Role: provider.RoleUser, Content: "other task"}}, ProjectionDropHistory},
+		{"history rewritten under another lineage", "ws|s|other-model", []provider.Message{{Role: provider.RoleSystem, Content: "sys"}, {Role: provider.RoleUser, Content: "other task"}}, ProjectionDropLineage},
+		// A rebuilt system prompt is not a rewrite of the conversation: the fold
+		// stays valid when only the system message differs.
+		{"system prompt rebuilt", "", []provider.Message{{Role: provider.RoleSystem, Content: "sys-old"}, {Role: provider.RoleUser, Content: "task"}}, ProjectionDropNone},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -293,14 +297,16 @@ func TestLoadProjectionSidecarSaysWhyAFoldWasNotReused(t *testing.T) {
 				SchemaVersion:  sessionstore.CompactionStateSchemaV1,
 				PromptCacheKey: key,
 				Projection: sessionstore.ContextProjection{
-					Messages:          []provider.Message{{Role: provider.RoleSystem, Content: "summary"}},
-					CoveredCount:      1,
-					CoveredPrefixHash: sessionstore.CoveredPrefixHash(tc.covers, 1),
+					Messages:          []provider.Message{{Role: provider.RoleSystem, Content: "sum"}},
+					CoveredCount:      2,
+					CoveredPrefixHash: sessionstore.CoveredPrefixHash(tc.covers, 2),
 				},
 			}); err != nil {
 				t.Fatal(err)
 			}
-			a := New(nil, nil, sessionstore.NewSession("sys"), Options{SessionPath: path, WorkspaceID: "ws", ModelRef: "this-model"}, event.Discard)
+			sess := sessionstore.NewSession("sys")
+			sess.Add(provider.Message{Role: provider.RoleUser, Content: "task"})
+			a := New(nil, nil, sess, Options{SessionPath: path, WorkspaceID: "ws", ModelRef: "this-model"}, event.Discard)
 			if got := a.ProjectionDropped(); got != tc.want {
 				t.Fatalf("ProjectionDropped = %q, want %q", got, tc.want)
 			}
@@ -310,17 +316,20 @@ func TestLoadProjectionSidecarSaysWhyAFoldWasNotReused(t *testing.T) {
 
 func TestProjectionDroppedIsClearedByANewBinding(t *testing.T) {
 	path := filepath.Join(testenv.TempDir(t), "s.jsonl")
+	other := []provider.Message{{Role: provider.RoleSystem, Content: "sys"}, {Role: provider.RoleUser, Content: "other task"}}
 	if err := sessionstore.SaveCompactionState(path, sessionstore.CompactionState{
 		SchemaVersion:  sessionstore.CompactionStateSchemaV1,
 		PromptCacheKey: promptCacheKey("ws", sessionstore.BranchID(path), "m"),
 		Projection: sessionstore.ContextProjection{
-			Messages: []provider.Message{{Role: provider.RoleSystem, Content: "summary"}}, CoveredCount: 1,
-			CoveredPrefixHash: sessionstore.CoveredPrefixHash([]provider.Message{{Role: provider.RoleSystem, Content: "other"}}, 1),
+			Messages: []provider.Message{{Role: provider.RoleSystem, Content: "summary"}}, CoveredCount: 2,
+			CoveredPrefixHash: sessionstore.CoveredPrefixHash(other, 2),
 		},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	a := New(nil, nil, sessionstore.NewSession("sys"), Options{SessionPath: path, WorkspaceID: "ws", ModelRef: "m"}, event.Discard)
+	sess := sessionstore.NewSession("sys")
+	sess.Add(provider.Message{Role: provider.RoleUser, Content: "task"})
+	a := New(nil, nil, sess, Options{SessionPath: path, WorkspaceID: "ws", ModelRef: "m"}, event.Discard)
 	if a.ProjectionDropped() != ProjectionDropHistory {
 		t.Fatalf("setup: ProjectionDropped = %q", a.ProjectionDropped())
 	}

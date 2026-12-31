@@ -37,6 +37,9 @@ func (a *contextWindow) commitSummaryProjection(commit summaryProjectionCommit) 
 	if currentVersion != commit.transcriptVersion ||
 		len(current) != len(commit.canonical) ||
 		sessionstore.CoveredPrefixHash(current, len(current)) != sessionstore.CoveredPrefixHash(commit.canonical, len(commit.canonical)) ||
+		// The covered-prefix hash excludes the system prompt, so a CAS built on
+		// it alone would install a projection frozen under an old prompt.
+		sessionstore.SystemPromptFingerprint(current) != sessionstore.SystemPromptFingerprint(commit.canonical) ||
 		a.sess.win.compactionState.Projection.ProjectionVersion != commit.projectionVersion ||
 		a.sess.win.compactionState.Generation != commit.generation {
 		a.sess.win.compactionMu.Unlock()

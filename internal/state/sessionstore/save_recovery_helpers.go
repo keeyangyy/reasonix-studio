@@ -101,9 +101,20 @@ func InheritCompactionState(sourcePath, targetPath string, msgs []provider.Messa
 	}
 	n := st.Projection.CoveredCount
 	if len(st.Projection.Messages) == 0 || n <= 0 || n > len(msgs) ||
-		st.Projection.CoveredPrefixHash == "" ||
-		CoveredPrefixHash(msgs, n) != st.Projection.CoveredPrefixHash {
+		st.Projection.CoveredPrefixHash == "" {
 		return false
+	}
+	if current := CoveredPrefixHash(msgs, n); current != st.Projection.CoveredPrefixHash {
+		// A sidecar written before the system prompt was excluded still
+		// matches the legacy fingerprint; migrate its hash on the way in so
+		// the fork keeps the projection instead of paying for it again.
+		if LegacyCoveredPrefixHash(msgs, n) != st.Projection.CoveredPrefixHash {
+			return false
+		}
+		if r := st.LastReceipt; r != nil && r.CoveredPrefixHash == st.Projection.CoveredPrefixHash {
+			r.CoveredPrefixHash = current
+		}
+		st.Projection.CoveredPrefixHash = current
 	}
 	st.Recall = RecallLedger{}
 	st.BlockedInputHash = ""

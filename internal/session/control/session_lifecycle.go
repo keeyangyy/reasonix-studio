@@ -545,36 +545,10 @@ func (c *Controller) close(fireSessionEnd bool, jobsMode closeJobsMode) {
 	// controller; make teardown idempotent so a duplicate Close cannot re-fire
 	// SessionEnd hooks or re-run cleanup. The first caller's jobsMode wins.
 	c.closeOnce.Do(func() {
-		c.goalRetry.cancel()
-		c.awaitResume.cancel()
+		c.Seal()
 		c.mu.Lock()
 		started := c.startedOnce
-		cancel := c.gate.cancel
-		// Seal turn admission and drop anything already parked: a parked turn
-		// must not start against a controller that is being torn down, and
-		// without the closed flag a submit landing after this critical
-		// section (while a running turn's TurnDone delivery is still in
-		// flight) would park again and start after teardown.
-		c.gate.closed = true
-		c.parkedTurns = nil
-		// A finishing-only controller no longer needs the delivery gate because
-		// closed seals every admission path. Keep running truthful until the
-		// foreground goroutine actually exits; clearing it here would report idle
-		// while tools and prompt waiters were still live.
-		c.gate.finishing = false
-		if cancel != nil {
-			c.gate.canceling = true
-		}
 		c.mu.Unlock()
-		c.leaveCurrencyGroup()
-		c.closePeers()
-		c.side.closeAll()
-		if cancel != nil {
-			// clearAll deliberately does not signal waiters. Pair it with the
-			// foreground cancellation so approval/ask waits always unblock.
-			c.approval.clearAll()
-			cancel()
-		}
 		if fireSessionEnd && started {
 			c.hooks.SessionEnd(context.Background(), "other")
 			c.extensionSessionEvent(extension.PointSessionEnd, dispatch.PhaseEnd, c.SessionPath())
@@ -602,6 +576,43 @@ func (c *Controller) close(fireSessionEnd bool, jobsMode closeJobsMode) {
 		}
 		if c.browser != nil {
 			c.browser.Release()
+		}
+	})
+}
+
+// Seal marks the controller retired: turn admission is closed, parked turns are
+// dropped, and in-flight waits unblock. Close runs the teardown that follows;
+// sealing first lets a switch return without waiting for it.
+func (c *Controller) Seal() {
+	c.sealOnce.Do(func() {
+		c.goalRetry.cancel()
+		c.awaitResume.cancel()
+		c.mu.Lock()
+		cancel := c.gate.cancel
+		// Seal turn admission and drop anything already parked: a parked turn
+		// must not start against a controller that is being torn down, and
+		// without the closed flag a submit landing after this critical
+		// section (while a running turn's TurnDone delivery is still in
+		// flight) would park again and start after teardown.
+		c.gate.closed = true
+		c.parkedTurns = nil
+		// A finishing-only controller no longer needs the delivery gate because
+		// closed seals every admission path. Keep running truthful until the
+		// foreground goroutine actually exits; clearing it here would report idle
+		// while tools and prompt waiters were still live.
+		c.gate.finishing = false
+		if cancel != nil {
+			c.gate.canceling = true
+		}
+		c.mu.Unlock()
+		c.leaveCurrencyGroup()
+		c.closePeers()
+		c.side.closeAll()
+		if cancel != nil {
+			// clearAll deliberately does not signal waiters. Pair it with the
+			// foreground cancellation so approval/ask waits always unblock.
+			c.approval.clearAll()
+			cancel()
 		}
 	})
 }
