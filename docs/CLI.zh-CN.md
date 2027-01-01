@@ -9,6 +9,86 @@
 本文介绍交互式会话、一次性自动化、会话恢复、权限参数和常用会话内命令。Provider
 配置、插件和沙盒策略见[使用指南](./guide/GUIDE.zh-CN.md)。
 
+## 上手指南
+
+第一次使用 CLI 时，按下面的顺序准备环境与权限；每一节都给出可直接复制的命令。
+
+### 安装与运行
+
+CLI 以独立压缩包发布：每个 `studio-v2.*` 发布的 Assets 里都有 `reasonix-<系统>-<架构>.zip`。
+解压后把 `reasonix.exe` 放进 PATH 中的目录，或直接用完整路径运行：
+
+```powershell
+& "C:\Tools\reasonix\reasonix.exe" --help
+```
+
+升级时重新下载新的 CLI 压缩包，或运行 `reasonix upgrade`。
+
+### 首次配置
+
+尚未配置模型服务时先运行配置向导；它写入用户级 `config.toml` 与 `.env`：
+
+```sh
+reasonix setup
+```
+
+密钥通过 `api_key_env` 从环境变量注入（例如 `DEEPSEEK_API_KEY`），不要写进仓库里的 `reasonix.toml`。
+
+### 权限与信任目录
+
+Windows 没有操作系统沙盒，因此不加 `--permission-mode` 时 CLI 以 `ask` 打开：写入与命令都要确认。
+只有本机 OS 沙盒约束 shell 写入（macOS 的 Seatbelt、Linux 的 bubblewrap 且 `[sandbox] bash` 不是
+`off`）且该文件夹已被信任时，默认姿态才是 `auto`。在这类主机上，第一次交互运行会问一次是否信任
+该文件夹；也可以先批准或撤销：
+
+```sh
+reasonix trust --dir .           # 审阅并信任当前文件夹
+reasonix trust --dir . --revoke  # 撤销信任
+```
+
+无头运行（`reasonix run`、`-p`）不会弹问。写入受沙盒约束的主机上，未信任文件夹的拒绝会标明文件夹
+原因并以退出码 `4` 结束；Windows 没有沙盒，不产生这个退出码，普通写入在 `ask` 下被拒。无人值守时
+显式指定模式来放行普通写入（Windows 上同样必需）：
+
+```sh
+reasonix run --permission-mode auto "运行测试并修复失败"
+```
+
+常用模式：`read-only`、`ask`（默认）、`auto`、`acceptEdits`、`dontAsk`、`plan`、`bypassPermissions`。
+`--auto` / `-y` 与 `--yolo` 是简写；`--yolo` 只跳过审批。完整说明见[权限](#权限)。
+
+### 会话与恢复
+
+```sh
+reasonix                      # 交互式会话（终端界面）
+reasonix -c                   # 继续最近一次会话
+reasonix -r                   # 打开会话选择器；-r <查询> 直接恢复
+reasonix run "总结这个仓库"    # 一次性运行
+reasonix web                  # 本地 Web UI
+```
+
+### 退出码
+
+| 退出码 | 含义 |
+| --- | --- |
+| `0` | 成功（模型已结束；个别调用被拒或就绪检查未满足也算成功）。 |
+| `1` | 运行失败：模型服务、配置、上限或取消。 |
+| `2` | 命令行参数或用法错误。 |
+| `4` | 文件夹未被信任，写入和命令被拒，任务没有完成（仅 OS 沙盒约束写入的主机，如 macOS / Linux）；用 `reasonix trust --dir <folder>` 信任或显式传 `--permission-mode`。 |
+
+### 查看帮助
+
+```sh
+reasonix --help              # 顶层用法与常用命令
+reasonix docs                # CLI 帮助目录
+reasonix docs 权限           # 查看某一节
+reasonix docs 退出码         # 按主题或关键词查看
+reasonix docs --all          # 打印整篇帮助
+reasonix docs --lang en      # 切换英文版帮助
+```
+
+`reasonix doctor` 输出脱敏的本地诊断信息（配置位置、provider、沙盒等），排错时先看它。
+
 ## 启动会话
 
 ```sh

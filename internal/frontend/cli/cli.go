@@ -149,6 +149,8 @@ func RunWithBuildInfo(args []string, info BuildInfo) int {
 		return completionCommand(rest)
 	case "docs-manifest":
 		return docsManifestCommand(rest, version)
+	case "docs":
+		return docsCommand(rest)
 	case "help", "--help", "-h":
 		usage()
 		return 0

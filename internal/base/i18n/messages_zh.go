@@ -751,6 +751,7 @@ var Chinese = Messages{
   reasonix completion bash|zsh|fish                     打印 shell 补全脚本到 stdout
   reasonix version [--verbose|--json]                   打印版本（单行）或构建元信息
   reasonix --version | -v                               单行版本（脚本安全）
+  reasonix docs [--lang zh|en] [--all] [主题|关键词]  查看给使用者的 CLI 帮助（目录/一节/关键词搜索）
   reasonix help
 
 示例：
@@ -764,6 +765,12 @@ var Chinese = Messages{
 配置：
   优先级：flag > ./reasonix.toml > <Reasonix home>/config.toml > 内置默认值
   密钥通过 api_key_env 从环境变量注入（如 DEEPSEEK_API_KEY）。
-  运行 'reasonix setup' 生成配置；详见 docs/SPEC.md。
+  运行 'reasonix setup' 生成配置；运行 'reasonix docs' 查看 CLI 使用帮助；详见 docs/SPEC.md。
+
+权限：
+  不加 --permission-mode 时，Windows 上默认 ask（写入和命令逐个确认）；只有 OS 沙盒约束写入且已信任
+  当前文件夹时默认才是 auto。可用 'reasonix trust --dir .' 信任当前文件夹；Windows 上无人值守要放行
+  普通写入，需显式指定模式：'reasonix run --permission-mode auto'。退出码：0 成功；1 运行失败；
+  2 参数错误；4 未信任文件夹被拒绝（仅在使用 OS 沙盒的主机上）。完整说明运行 'reasonix docs' 查看。
 `,
 }

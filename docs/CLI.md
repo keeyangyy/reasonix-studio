@@ -10,6 +10,91 @@ This reference covers interactive sessions, one-shot automation, session
 resume, permission flags, and the most useful in-session commands. For provider
 configuration, plugins, and sandbox policy, see the [Guide](./guide/GUIDE.md).
 
+## Getting started
+
+### Install and run
+
+The CLI ships in its own archive: every `studio-v2.*` release carries
+`reasonix-<os>-<arch>.zip` in its Assets. Unzip it and put `reasonix.exe` on PATH, or run its
+full path directly:
+
+```powershell
+& "C:\Tools\reasonix\reasonix.exe" --help
+```
+
+To upgrade, download the new CLI archive or run `reasonix upgrade`.
+
+### First setup
+
+When no provider is configured, run the wizard first; it writes the user-level `config.toml` and
+`.env`:
+
+```sh
+reasonix setup
+```
+
+Secrets come from environment variables through `api_key_env` (for example `DEEPSEEK_API_KEY`);
+do not put them in a project `reasonix.toml`.
+
+### Permissions and trusted folders
+
+Windows has no OS sandbox, so without `--permission-mode` the CLI opens in `ask`: writes and
+commands are confirmed. The default becomes `auto` only when both hold: the host OS sandbox
+confines shell writes (Seatbelt on macOS, bubblewrap on Linux with `[sandbox] bash` not `off`)
+and the folder is trusted. On such a host the first interactive run asks whether to trust the
+folder; you can also approve or revoke ahead of time:
+
+```sh
+reasonix trust --dir .           # review and trust the current folder
+reasonix trust --dir . --revoke  # revoke trust
+```
+
+Headless runs (`reasonix run`, `-p`) never prompt. On a host whose sandbox confines writes, an
+untrusted folder labels its refusals as a folder-trust refusal and ends with exit code `4`;
+Windows has no sandbox, so there is no folder-specific exit code and ordinary writes are declined
+in `ask`. For unattended runs, name a mode explicitly to allow ordinary writes (Windows included):
+
+```sh
+reasonix run --permission-mode auto "run the tests and fix the failures"
+```
+
+Modes: `read-only`, `ask` (default), `auto`, `acceptEdits`, `dontAsk`, `plan`, `bypassPermissions`.
+`--auto` / `-y` and `--yolo` are shorthands; `--yolo` only skips approvals. See
+[Permissions](#permissions) for the full table.
+
+### Sessions and resume
+
+```sh
+reasonix                        # interactive session (terminal UI)
+reasonix -c                     # continue the most recent session
+reasonix -r                     # open the session picker; -r <query> resumes directly
+reasonix run "summarize this repo"   # one-shot run
+reasonix web                    # local Web UI
+```
+
+### Exit codes
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Success (the model finished, even if some calls were declined or readiness was unmet). |
+| `1` | Run failed: provider, config, limit, or cancellation. |
+| `2` | Invalid command-line arguments or usage. |
+| `4` | The folder is untrusted; edits and commands were declined and the task did not finish (only on hosts whose OS sandbox confines writes, such as macOS and Linux). Trust it with `reasonix trust --dir <folder>` or pass `--permission-mode` explicitly. |
+
+### Getting help
+
+```sh
+reasonix --help              # top-level usage and common commands
+reasonix docs                # CLI help topic list
+reasonix docs --lang en permissions    # print one section
+reasonix docs --lang en exit           # search by topic or keyword
+reasonix docs --all          # print the whole help
+reasonix docs --lang zh      # switch to the Chinese help
+```
+
+`reasonix doctor` prints redacted local diagnostics (config paths, provider, sandbox); check it
+first when troubleshooting.
+
 ## Start a session
 
 ```sh
@@ -642,6 +727,7 @@ the displayed list matches the commands the TUI accepts.
 Switching model or effort rebuilds the runtime while preserving the
 active conversation, session-scoped permission overrides, additional directory
 access, and session ownership. `/reload` uses the same fail-atomic rebuild.
+
 `/preset` (and legacy `/work-mode` / `/profile`) updates the execution setting
 in place without rebuilding the controller; all three execution settings share the
 same provider-visible tool surface (`use_capability` for optional tools).
@@ -681,5 +767,7 @@ names, and owned archive paths.
 These commands run against the active session controller. When the session
 lives on a remote host (`reasonix remote connect` / a desktop remote web
 window), they use the remote memory catalog and never fall back to local
-desktop memory. See [Context Engine v2](./SESSION_MEMORY_RETRIEVAL.md) for
+desktop memory.
+
+See [Context Engine v2](./SESSION_MEMORY_RETRIEVAL.md) for
 authority, automatic recall, write confirmation, and migration behavior.

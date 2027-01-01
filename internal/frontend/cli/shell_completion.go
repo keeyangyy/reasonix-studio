@@ -262,6 +262,9 @@ func cliCompletionRootSpec() cliCompletionSpec {
 			completionFlag("--verbose --json", cliCompletionNoValue), help,
 		}),
 		completionSpec("docs-manifest", []cliCompletionFlag{help}),
+		completionSpec("docs", []cliCompletionFlag{
+			completionFlag("--lang", cliCompletionStaticValue), completionFlag("--all", cliCompletionNoValue), help,
+		}),
 		completionSpec("help", []cliCompletionFlag{help}),
 	}
 	return root

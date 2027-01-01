@@ -751,6 +751,7 @@ Usage:
   reasonix completion bash|zsh|fish                     print a shell completion script to stdout
   reasonix version [--verbose|--json]                   print version (single line) or build metadata
   reasonix --version | -v                               single-line version (script-safe)
+  reasonix docs [--lang zh|en] [--all] [topic|keyword]  CLI help for people using it (topics, one section, keyword search)
   reasonix help
 
 Examples:
@@ -764,6 +765,13 @@ Examples:
 Configuration:
   Resolution: flag > ./reasonix.toml > <Reasonix home>/config.toml > built-in defaults
   Secrets come from the environment via api_key_env (e.g. DEEPSEEK_API_KEY).
-  Run 'reasonix setup' to scaffold a config; see docs/SPEC.md.
+  Run 'reasonix setup' to scaffold a config; run 'reasonix docs' for the CLI help; see docs/SPEC.md.
+
+Permissions:
+  Without --permission-mode, Windows opens the CLI in ask (writes and commands are confirmed); only an
+  OS sandbox plus a trusted folder defaults to auto. Trust the folder with 'reasonix trust --dir .';
+  on Windows, unattended runs need an explicit mode: 'reasonix run --permission-mode auto'.
+  Exit codes: 0 success; 1 run failed; 2 invalid arguments; 4 untrusted folder refused (sandboxed hosts
+  only). Run 'reasonix docs' for the full user help.
 `,
 }
