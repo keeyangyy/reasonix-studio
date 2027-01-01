@@ -48,8 +48,10 @@ import { boxOf, glide, renderedBox, useFindLanding, useFindPaint } from "./findl
 import { ScrollJump } from "./ScrollJump";
 import { landing as landingOf, type Direction } from "./jumpreach";
 import { chunkText, heldBlocks, type Held } from "./chunk_text";
+import { useOwnerKeys } from "./ownerKeys";
+import type { RowHandlers } from "./TranscriptRow";
 
-interface Props {
+export interface Props {
   historyPaging?: HistoryPaging;
   items: Item[];
   port?: Pick<AgentPort, "workspaceImageURL"> & Partial<Pick<AgentPort, "surfaceAction" | "surfaceActionState" | "cancelQueued" | "engageQuestion" | "stopToolCall" | "refinePrompt" | "toolOutput">>;
@@ -529,28 +531,6 @@ export function Transcript({ items: every, port, historyPaging, entering, onEnte
   );
 }
 
-// Stable identities for rows that can grow at either end — a prepend adds
-// members to a process block's head, streaming adds to its tail. A member
-// seen before owns the key, so re-hosting or extending a block does not
-// remount it and the reader's manual open state (keyed by id) survives.
-function useOwnerKeys(): (prefix: string, ids: readonly string[]) => string {
-  const held = useRef<{ books: Map<string, Map<string, string>>; next: number } | null>(null);
-  held.current ??= { books: new Map(), next: 0 };
-  const book = held.current;
-  return (prefix, ids) => {
-    let owners = book.books.get(prefix);
-    if (!owners) { owners = new Map(); book.books.set(prefix, owners); }
-    let key: string | undefined;
-    for (const id of ids) {
-      const prior = owners.get(id);
-      if (prior !== undefined) { key = prior; break; }
-    }
-    if (key === undefined) key = `${prefix}:${++book.next}`;
-    for (const id of ids) owners.set(id, key);
-    return key;
-  };
-}
-
 // Off-screen cards leave the DOM entirely, holding their place with the height
 // they last measured. content-visibility already spared them layout and paint;
 // this is about the cost of existing at all — at 4000 turns the nodes alone put
@@ -638,29 +618,6 @@ const Block = memo(function Block({
     </div>
   );
 });
-
-interface RowHandlers {
-  onBring?: (id: string) => void;
-  owed: Set<string>;
-  echoes: Set<string>;
-  port: Props["port"];
-  onApprove: Props["onApprove"];
-  onFullAccess: Props["onFullAccess"];
-  onPlan: Props["onPlan"];
-  onAnswer: Props["onAnswer"];
-  onForget: Props["onForget"];
-  onSettings: Props["onSettings"];
-  onExtInvoke: Props["onExtInvoke"];
-  takeovers: Record<string, ExtensionSurface>;
-  onExtSubmit: Props["onExtSubmit"];
-  onPrepareRewind: Props["onPrepareRewind"];
-  onCommitRewind: Props["onCommitRewind"];
-  onPrepareFileRevert: Props["onPrepareFileRevert"];
-  reply: Props["reply"];
-  onResend: Props["onResend"];
-  onWithdraw: Props["onWithdraw"];
-  onCommitFileRevert: Props["onCommitFileRevert"];
-}
 
 const ActivityGroup = memo(function ActivityGroup({
   id,

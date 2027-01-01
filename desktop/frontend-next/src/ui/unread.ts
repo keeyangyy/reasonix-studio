@@ -167,3 +167,12 @@ export function useUnreadBadge(tree: TreeWorkspace[], remote: Trees, waiting: re
   const count = useMemo(() => unreadCount(tree, remote, waiting), [tree, remote, waiting]);
   useEffect(() => { void host().setUnreadBadge(count).catch(() => {}); }, [count]);
 }
+
+// Sessions waiting on a person — an approval or a question — count as owed the
+// same attention an unread session does, so the badge includes them.
+export function useWaitingKeys(runtimes: RuntimeView[], runs: Record<string, { waiting?: boolean } | undefined>): string[] {
+  return useMemo(
+    () => runtimes.filter((rt) => runs[rt.id]?.waiting && rt.sessionPath).map((rt) => keyOf(rt.host, rt.sessionPath!)),
+    [runtimes, runs],
+  );
+}

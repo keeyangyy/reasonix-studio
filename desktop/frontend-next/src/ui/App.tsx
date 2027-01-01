@@ -53,8 +53,7 @@ import { PaneTabs } from "./PaneTabs";
 import { paneReader } from "../state/paneread";
 import { onShowsSessionTabsChange, showsSessionTabs } from "../state/prefs";
 import { useLiveGrace } from "./useLiveGrace";
-import { isUnread, useViewed, useUnreadBadge } from "./unread";
-import { sessionKey } from "../state/newAnswers";
+import { isUnread, useViewed, useUnreadBadge, useWaitingKeys } from "./unread";
 import { dotState } from "./dotstate";
 import { useFirstRun } from "./useFirstRun";
 import { Welcome } from "./Welcome";
@@ -334,11 +333,7 @@ export function App({ hub }: { hub: HubPort }) {
   // the active id changed. Selection feedback should be immediate.
   const reloadBooks = useCallback(() => Promise.all([reloadTree(), reloadRemoteTrees()]), [reloadTree, reloadRemoteTrees]);
   const viewed = useViewed({ runtimes, ports: panePorts, active: settings ? "" : active, tree, remote: remoteTrees, reload: reloadBooks });
-  const waitingKeys = useMemo(
-    () => runtimes.filter((rt) => runs[rt.id]?.waiting && rt.sessionPath).map((rt) => sessionKey(rt.host, rt.sessionPath!)),
-    [runtimes, runs],
-  );
-  useUnreadBadge(viewed.tree, viewed.remote, waitingKeys);
+  useUnreadBadge(viewed.tree, viewed.remote, useWaitingKeys(runtimes, runs));
   const focusPane = useCallback(
     (id: string) => {
       sw.cancel();
