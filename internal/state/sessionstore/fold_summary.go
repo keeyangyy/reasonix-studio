@@ -81,7 +81,9 @@ func nextFoldSummaryPath(path string) string {
 	base := strings.TrimSuffix(path, ".summary.json")
 	for i := 2; ; i++ {
 		candidate := fmt.Sprintf("%s.%d.summary.json", base, i)
-		if _, err := os.Stat(candidate); errors.Is(err, os.ErrNotExist) {
+		// Any stat error yields the candidate: the write then fails boundedly
+		// instead of this loop spinning forever on a persistent error.
+		if _, err := os.Stat(candidate); err != nil {
 			return candidate
 		}
 	}
