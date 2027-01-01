@@ -190,3 +190,19 @@ it("rejects a continued page that does not advance without committing it", async
   expect(dispatch.mock.calls.map(([event]) => event.kind)).toEqual(["__restore"]);
   expect(result.current.paging.failed).toBe(true);
 });
+
+it("drops tool context whose call is already in the merged messages", async () => {
+  const call = { id: "call1", name: "read_file", arguments: "{}" };
+  const port = { history: vi.fn(async () => []), historyPage: vi.fn()
+    .mockResolvedValueOnce({ snapshot: "one", start: 4, end: 5, total: 5, hasMoreBefore: true, nextCursor: "c1", startsTurn: true,
+      messages: [{ role: "tool", content: "out", msgIndex: 4, toolCallId: "call1", toolName: "read_file" }],
+      toolContext: [{ messageIndex: 3, ordinal: 0, call }] })
+    .mockResolvedValueOnce({ snapshot: "one", start: 3, end: 4, total: 5, hasMoreBefore: true, nextCursor: "c2", startsTurn: true,
+      messages: [{ role: "assistant", content: "", msgIndex: 3, toolCalls: [call] }], toolContext: [] }) };
+  const dispatch = vi.fn();
+  const { result } = renderHook(() => useHistoryPages(port, dispatch));
+  await act(async () => { await result.current.load(); });
+  await act(async () => { await result.current.paging.more(); });
+  const prepend = dispatch.mock.calls[1][0];
+  expect(prepend.items.filter((item: { t: string }) => item.t === "tool").map((item: { id: string }) => item.id)).toEqual(["history:one:3:tool:0"]);
+});

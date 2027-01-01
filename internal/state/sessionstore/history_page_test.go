@@ -202,3 +202,32 @@ func TestHistoryPageTurnStartIgnoresHostAuthoredUser(t *testing.T) {
 		t.Fatalf("raw=%+v", raw)
 	}
 }
+
+func TestHistoryPageTurnStartIgnoresSyntheticContinuation(t *testing.T) {
+	s := NewSession("")
+	s.Add(provider.Message{Role: provider.RoleUser, Content: "q1"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a1"})
+	// An older record keeps the readiness continuation unflagged: ClassifyTurn
+	// still reads it as synthetic, so it does not open a turn.
+	s.Add(provider.Message{Role: provider.RoleUser, Content: "Host final-answer readiness check failed"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a2"})
+	// limit=2 → raw start 2 is the continuation, so alignment walks back to 0.
+	page, err := s.ReadHistoryPage(HistoryPageRequest{Limit: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Start != 0 || !page.StartsTurn {
+		t.Fatalf("page=%+v", page)
+	}
+	// With alignment off the raw boundary at the continuation is not a turn start.
+	prev := historyAlignMax
+	historyAlignMax = 0
+	t.Cleanup(func() { historyAlignMax = prev })
+	raw, err := s.ReadHistoryPage(HistoryPageRequest{Limit: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if raw.Start != 2 || raw.StartsTurn {
+		t.Fatalf("raw=%+v", raw)
+	}
+}

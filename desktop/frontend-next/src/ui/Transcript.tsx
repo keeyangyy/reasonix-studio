@@ -582,9 +582,9 @@ const Block = memo(function Block({
   // does not close it.
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const ownerKey = useOwnerKeys();
-  const drawRows = (list: Shown[]): ReactNode[] => list.map((row) => {
+  const drawRows = (list: Shown[], taken = new Set<string>()): ReactNode[] => list.map((row) => {
     if ("steps" in row) {
-      const key = ownerKey("steps", rowIds(row));
+      const key = ownerKey("steps", rowIds(row), taken);
       return <StepsBlock key={key} id={key} row={row} opened={opened} onOpened={setOpened} draw={drawRows} />;
     }
     const laneKey = (work: Item[]) => ownerKey("activity", work.map((item) => item.id));
@@ -601,7 +601,7 @@ const Block = memo(function Block({
         />
       </Fragment>
     ) : (
-      <Fragment key={`activity:${laneKey(row.activity)}`}>
+      <Fragment key={`activity:${ownerKey("activityRow", row.activity.map((item) => item.id))}`}>
         {row.activity.map((item) => <Fragment key={item.id}>{delivery(item.id)}</Fragment>)}
         <WorkLanes items={row.activity} port={rowProps.port} draw={(work) => <ActivityGroup id={laneKey(work)} items={work} checkpoints={checkpoints} opened={opened} onOpened={setOpened} {...rowProps} />} />
       </Fragment>

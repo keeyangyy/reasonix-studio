@@ -40,9 +40,14 @@ const projection = (page: HistoryPage, compaction?: LatestCompaction | null) => 
 const projectionOf = (pages: HistoryPage[], compaction?: LatestCompaction | null) => {
   const ordered = [...pages].reverse();
   const messages = ordered.flatMap((page) => (Array.isArray(page.messages) ? page.messages : []));
+  // A call already present in the merged messages brings its own item; the
+  // context copy exists for calls outside the window and would duplicate it.
+  const carried = new Set<string>();
+  for (const message of messages) for (const call of message.toolCalls ?? []) if (call.id) carried.add(call.id);
   const seen = new Map<string, HistoryToolContext>();
   for (const page of pages) {
     for (const ref of Array.isArray(page.toolContext) ? page.toolContext : []) {
+      if (carried.has(ref.call.id)) continue;
       const key = `${ref.messageIndex}:${ref.ordinal}`;
       if (!seen.has(key)) seen.set(key, ref);
     }

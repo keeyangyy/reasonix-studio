@@ -18,6 +18,7 @@ import (
 	"reasonix/internal/base/backgroundwork"
 	"reasonix/internal/state/sessionstore"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"reasonix/internal/assembly/boot"
@@ -83,6 +84,9 @@ func (s *Server) sessionFileInDir(path string) (string, int, error) {
 	return realPath, 0, nil
 }
 
+// resumeSeq tells concurrently running resumes apart in the timing log.
+var resumeSeq atomic.Int64
+
 // resumeInto binds this runtime to the transcript at path, answering with the
 // status a refusal deserves so both the HTTP handler and a hub opening a
 // session in a new pane refuse for the same reasons.
@@ -90,9 +94,10 @@ func (s *Server) resumeInto(path string) (int, error) {
 	defer backgroundwork.Shared.Foreground()()
 	started := time.Now()
 	last := started
+	resume := resumeSeq.Add(1)
 	mark := func(stage string) {
 		now := time.Now()
-		slog.Debug("serve: resume timing", "stage", stage, "ms", now.Sub(last).Milliseconds())
+		slog.Debug("serve: resume timing", "resume", resume, "stage", stage, "ms", now.Sub(last).Milliseconds())
 		last = now
 	}
 	realPath, status, err := s.sessionFileInDir(path)
@@ -180,7 +185,7 @@ func (s *Server) resumeInto(path string) (int, error) {
 	mark("model")
 	s.resetSessionView()
 	mark("reset")
-	slog.Debug("serve: resume timing", "stage", "total", "ms", time.Since(started).Milliseconds())
+	slog.Debug("serve: resume timing", "resume", resume, "stage", "total", "ms", time.Since(started).Milliseconds())
 	return http.StatusNoContent, nil
 }
 

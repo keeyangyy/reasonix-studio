@@ -78,12 +78,14 @@ func (idx *historyReadIndex) extend(messages []provider.Message, version uint64)
 		startsTurn := false
 		switch m.Role {
 		case provider.RoleUser:
+			class := ClassifyTurn(m, 0)
 			_, _, steer := SteerKind(m.Content)
 			if !steer && !m.HostAuthored && !(m.LocalOnly && m.Name == surfacespec.ActionMessageName) {
 				state.started = m.CreatedAt
-				startsTurn = true
+				// ClassifyTurn also excludes synthetic user text (a readiness
+				// continuation) that the inline checks above cannot see.
+				startsTurn = class.StartsTurn
 			}
-			class := ClassifyTurn(m, 0)
 			if !class.Steer {
 				state.turn, state.run = state.turn+state.run, 0
 				if class.StartsTurn {
