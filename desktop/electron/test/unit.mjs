@@ -3974,3 +3974,12 @@ test("the installer's by-name fallback for a process it cannot read the path of 
   assert.ok(listed.includes("reasonix-studio-host.exe"), "the shell's own host is matched by name");
   assert.ok(!listed.includes("cua-driver.exe"), "other computer-use apps ship the same driver name, so a path-less one is not ours");
 });
+
+test("the installer offers the bundled CLI on the user PATH", () => {
+  const nsh = fs.readFileSync(new URL("../assets/installer.nsh", import.meta.url), "utf8");
+  assert.ok(nsh.includes("!macro customPageAfterChangeDir"), "the PATH choice has a page after the directory page");
+  assert.ok(nsh.includes('"$INSTDIR\\bin"'), "the choice points at the CLI's bin folder");
+  assert.ok(nsh.includes("!macro customUnInstall"), "uninstall removes what install added");
+  const yaml = fs.readFileSync(new URL("../electron-builder.yml", import.meta.url), "utf8");
+  assert.match(yaml, /win:[\s\S]*extraFiles:[\s\S]*- reasonix\.exe/, "the CLI is packed next to the app");
+});

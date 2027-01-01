@@ -14,15 +14,17 @@ configuration, plugins, and sandbox policy, see the [Guide](./guide/GUIDE.md).
 
 ### Install and run
 
-The CLI ships in its own archive: every `studio-v2.*` release carries
-`reasonix-<os>-<arch>.zip` in its Assets. Unzip it and put `reasonix.exe` on PATH, or run its
-full path directly:
+The desktop installer puts the CLI at `%LOCALAPPDATA%\Programs\Reasonix Studio\bin\reasonix.exe`
+and updates it with the app. "Add reasonix to your user PATH" is checked by default, so a new
+terminal runs `reasonix` directly; without it, use the full path:
 
 ```powershell
-& "C:\Tools\reasonix\reasonix.exe" --help
+& "$env:LOCALAPPDATA\Programs\Reasonix Studio\bin\reasonix.exe" --help
 ```
 
-To upgrade, download the new CLI archive or run `reasonix upgrade`.
+A standalone CLI archive is also published: every `studio-v2.*` release carries
+`reasonix-<os>-<arch>.zip` in its Assets. Unzip it and put `reasonix.exe` on PATH. Uninstalling
+the desktop app removes the PATH entry it added.
 
 ### First setup
 

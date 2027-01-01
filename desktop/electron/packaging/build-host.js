@@ -32,6 +32,23 @@ const CWD = ROOT;
 const VERSION = (process.env.REASONIX_VERSION || "").trim();
 const LDFLAGS = VERSION ? `-s -w -X main.version=${VERSION}` : "-s -w";
 
+// The CLI shipped in the desktop installer (Windows). Its build identity matches
+// the standalone archive: version, revision, build time and the embedded docs.
+const CLI = "./cmd/reasonix";
+const REVISION = (process.env.REASONIX_REVISION || "").trim();
+const BUILT = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+function cliLdflags() {
+  const flags = ["-s", "-w"];
+  if (VERSION) {
+    flags.push(`-X main.version=${VERSION}`, `-X reasonix/internal/tools/productdocs.linkedVersion=${VERSION}`);
+  }
+  if (REVISION) {
+    flags.push(`-X main.gitCommit=${REVISION.slice(0, 12)}`, `-X reasonix/internal/tools/productdocs.linkedRevision=${REVISION}`);
+  }
+  flags.push(`-X main.buildTimeUTC=${BUILT}`);
+  return flags.join(" ");
+}
+
 function go(args, env) {
   const run = spawnSync("go", args, { cwd: CWD, stdio: "inherit", env: { ...process.env, ...env } });
   if (run.status !== 0) {
@@ -51,6 +68,12 @@ if (process.platform !== "darwin") {
   const goarch = (process.env.REASONIX_GOARCH || "").trim();
   go(["build", "-ldflags", LDFLAGS, "-o", OUT + path.sep, PKG], goarch ? { CGO_ENABLED: "0", GOARCH: goarch } : { CGO_ENABLED: "0" });
   console.log("built reasonix-studio-host");
+  if (process.platform === "win32") {
+    // The installer carries the CLI at bin/reasonix.exe: the same build as the
+    // standalone archive, built here so a desktop update updates it too.
+    go(["build", "-ldflags", cliLdflags(), "-o", OUT + path.sep, CLI], goarch ? { CGO_ENABLED: "0", GOARCH: goarch } : { CGO_ENABLED: "0" });
+    console.log("built reasonix");
+  }
   process.exit(0);
 }
 
