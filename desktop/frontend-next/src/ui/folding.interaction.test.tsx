@@ -30,17 +30,17 @@ const group = (name: string) => within(screen.getByRole("radiogroup", { name }))
 const preset = (name: string) => within(screen.getByRole("radiogroup", { name: "折叠预设" })).getByRole("radio", { name });
 
 describe("process folding settings", () => {
-  it("starts on the standard preset: short replies, live timing and 160 columns", () => {
+  it("starts on the standard preset: short replies, live timing and 240 columns", () => {
     render(<Folding />);
     expect(preset("标准").getAttribute("aria-checked")).toBe("true");
     expect(group("范围").getByRole("radio", { name: "短回复" }).getAttribute("aria-checked")).toBe("true");
     expect(group("时机").getByRole("radio", { name: "进行中展开" }).getAttribute("aria-checked")).toBe("true");
     const slider = screen.getByRole("slider", { name: "短回复阈值" }) as HTMLInputElement;
-    expect(slider.value).toBe("160");
+    expect(slider.value).toBe("240");
     expect(slider.min).toBe("30");
-    expect(slider.max).toBe("240");
-    expect(screen.getByText("≤ 160 列")).toBeTruthy();
-    expect(screen.getByText("汉字 2 列 · 约 80 个汉字")).toBeTruthy();
+    expect(slider.max).toBe("480");
+    expect(screen.getByText("≤ 240 列")).toBeTruthy();
+    expect(screen.getByText("汉字 2 列 · 约 120 个汉字")).toBeTruthy();
     expect(screen.queryByText("自定义")).toBeNull();
   });
 
@@ -92,8 +92,8 @@ describe("process folding settings", () => {
   it("preview follows scope and width: which intermediate replies join the process block", () => {
     const { container } = render(<Folding />);
     const outside = () => [...container.querySelectorAll(".fold-prev .fp-reply")].map((el) => el.getAttribute("data-reply"));
-    // Standard preset: short scope at 160 columns — the short sample joins, the long one stays outside.
-    expect(outside()).toEqual(["long"]);
+    // Standard preset: short scope at 240 columns — both samples fit, so both join.
+    expect(outside()).toEqual([]);
     fireEvent.click(group("范围").getByRole("radio", { name: "仅步骤" }));
     expect(outside()).toEqual(["short", "long"]);
     fireEvent.click(group("范围").getByRole("radio", { name: "全部中间内容" }));
