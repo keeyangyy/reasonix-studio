@@ -325,6 +325,9 @@ function readFolds(): FoldPreferences {
     const v = saved[kind];
     if (typeof v === "string" && (FOLD_CHOICES[kind] as readonly string[]).includes(v)) out[kind] = v as FoldMode;
   }
+  // A saved peek was "collapsed thinking with a preview": the preview bit moves
+  // to its own flag below, and the mode it stood for is still folded.
+  if (saved.thinking === "peek") out.thinking = "folded";
   const scope = typeof saved.scope === "string" && (FOLD_SCOPE_CHOICES as readonly string[]).includes(saved.scope)
     ? saved.scope as FoldScope
     : FOLD_SCOPE_DEFAULT;
