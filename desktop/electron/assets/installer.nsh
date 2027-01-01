@@ -198,19 +198,26 @@
 !macroend
 
 # The CLI rides in bin/ next to the app. PATH is the user's own Environment
-# value; the script below adds or removes exactly one entry and leaves the rest
-# alone, so another installer editing PATH is not overwritten.
+# value: the script edits it through the registry's raw value so %VAR%
+# references, its value kind and unrelated entries (empty ones included) stay.
 !macro rxPathScript
   InitPluginsDir
   FileOpen $0 "$PLUGINSDIR\rxpath.ps1" w
   FileWrite $0 "param([string]$$Dir, [string]$$Action)$\r$\n"
   FileWrite $0 "$$entry = $$Dir.TrimEnd('\')$\r$\n"
-  FileWrite $0 "$$cur = [Environment]::GetEnvironmentVariable('Path', 'User')$\r$\n"
+  FileWrite $0 "$$key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $$true)$\r$\n"
+  FileWrite $0 "if ($$key -eq $$null) { exit 0 }$\r$\n"
+  FileWrite $0 "$$kind = [Microsoft.Win32.RegistryValueKind]::ExpandString$\r$\n"
+  FileWrite $0 "$$raw = ''$\r$\n"
+  FileWrite $0 "if ($$key.GetValueNames() -contains 'Path') { $$raw = $$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); $$kind = $$key.GetValueKind('Path') }$\r$\n"
   FileWrite $0 "$$parts = @()$\r$\n"
-  FileWrite $0 "if ($$cur) { $$parts = @($$cur.Split(';') | Where-Object { $$_ -ne '' }) }$\r$\n"
+  FileWrite $0 "if ($$raw) { $$parts = @($$raw.Split(';')) }$\r$\n"
   FileWrite $0 "$$has = @($$parts | Where-Object { $$_.TrimEnd('\') -ieq $$entry }).Count -gt 0$\r$\n"
-  FileWrite $0 "if ($$Action -eq 'add' -and -not $$has) { $$parts += $$entry; [Environment]::SetEnvironmentVariable('Path', ($$parts -join ';'), 'User') }$\r$\n"
-  FileWrite $0 "if ($$Action -eq 'remove' -and $$has) { $$parts = @($$parts | Where-Object { $$_.TrimEnd('\') -ine $$entry }); [Environment]::SetEnvironmentVariable('Path', ($$parts -join ';'), 'User') }$\r$\n"
+  FileWrite $0 "if ($$Action -eq 'add' -and -not $$has) { $$parts = @($$parts + $$entry) }$\r$\n"
+  FileWrite $0 "elseif ($$Action -eq 'remove' -and $$has) { $$parts = @($$parts | Where-Object { $$_.TrimEnd('\') -ine $$entry }) }$\r$\n"
+  FileWrite $0 "else { $$key.Close(); exit 0 }$\r$\n"
+  FileWrite $0 "$$key.SetValue('Path', ($$parts -join ';'), $$kind)$\r$\n"
+  FileWrite $0 "$$key.Close()$\r$\n"
   FileClose $0
 !macroend
 
