@@ -16,7 +16,9 @@ type HistoryPageRequest struct {
 	Identity string
 	Anchor   int
 	Before   int
-	Limit    int
+	// Limit is the narrowest window the caller wants; aligning the start to a
+	// turn boundary can grow the returned page to at most 2×Limit messages.
+	Limit int
 }
 
 type HistoryToolContext struct {
@@ -33,6 +35,9 @@ type HistoryPageRead struct {
 	WorkMs            []int64
 	ToolContext       []HistoryToolContext
 	TurnStartedAt     int64
+	// StartsTurn says the first message of the page opens an authored turn
+	// (not a steer, host-authored line or synthetic re-prompt).
+	StartsTurn bool
 }
 
 type historyRun struct {
@@ -51,6 +56,9 @@ type historyReadIndex struct {
 	prefix   []historyRun
 	work     []int64
 	closedAt []int
+	// startsTurn mirrors prefix: one entry per message, true where the
+	// message opens an authored turn (the same predicate that resets started).
+	startsTurn []bool
 }
 
 func newHistoryReadIndex(rewrite int) *historyReadIndex {
@@ -67,13 +75,17 @@ func (idx *historyReadIndex) extend(messages []provider.Message, version uint64)
 		visible := !m.LocalOnly || m.Name != surfacespec.ActionMessageName
 		idx.work = append(idx.work, 0)
 		idx.closedAt = append(idx.closedAt, 0)
+		startsTurn := false
 		switch m.Role {
 		case provider.RoleUser:
+			class := ClassifyTurn(m, 0)
 			_, _, steer := SteerKind(m.Content)
 			if !steer && !m.HostAuthored && !(m.LocalOnly && m.Name == surfacespec.ActionMessageName) {
 				state.started = m.CreatedAt
+				// ClassifyTurn also excludes synthetic user text (a readiness
+				// continuation) that the inline checks above cannot see.
+				startsTurn = class.StartsTurn
 			}
-			class := ClassifyTurn(m, 0)
 			if !class.Steer {
 				state.turn, state.run = state.turn+state.run, 0
 				if class.StartsTurn {
@@ -101,6 +113,7 @@ func (idx *historyReadIndex) extend(messages []provider.Message, version uint64)
 			}
 		}
 		idx.prefix = append(idx.prefix, state)
+		idx.startsTurn = append(idx.startsTurn, startsTurn)
 	}
 	idx.version = version
 }
@@ -136,6 +149,11 @@ func (s *Session) ReadHistoryToolOutput(id string) (string, bool) {
 	return s.Messages[at].Content, true
 }
 
+// historyAlignMax bounds how far a page start may step back to reach a turn
+// start. Zero disables aligning; a page then holds at most limit messages, and
+// with aligning at most limit + min(historyAlignMax, limit).
+var historyAlignMax = 150
+
 func (s *Session) historyPageLocked(idx *historyReadIndex, count int, request HistoryPageRequest) (HistoryPageRead, error) {
 	if request.Identity != "" && request.Identity != idx.identity {
 		return HistoryPageRead{}, ErrHistorySnapshotChanged
@@ -148,8 +166,26 @@ func (s *Session) historyPageLocked(idx *historyReadIndex, count int, request Hi
 		return HistoryPageRead{}, ErrHistoryPageRange
 	}
 	start := max(0, end-request.Limit)
+	// A page boundary inside a turn cuts its process block in two; step the
+	// start back to the turn's first message when that stays in budget.
+	if budget := min(historyAlignMax, request.Limit); budget > 0 && start > 0 && !idx.startsTurn[start] {
+		floor := max(0, start-budget)
+		aligned := -1
+		for i := start - 1; i >= floor; i-- {
+			if idx.startsTurn[i] {
+				aligned = i
+				break
+			}
+		}
+		if aligned >= 0 {
+			start = aligned
+		} else if floor == 0 {
+			start = 0
+		}
+	}
 	page := HistoryPageRead{Identity: idx.identity, Version: s.version, Start: start, End: end, Total: anchor,
-		Messages: append([]provider.Message{}, s.Messages[start:end]...)}
+		Messages:   append([]provider.Message{}, s.Messages[start:end]...),
+		StartsTurn: start < len(idx.startsTurn) && idx.startsTurn[start]}
 	if start > 0 {
 		page.TurnStartedAt = idx.prefix[start-1].started
 	}

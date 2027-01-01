@@ -14,14 +14,26 @@ export interface HistoryCompaction {
   insert(out: Item[], allocate: () => string): void;
 }
 
-// The latest-compaction read is optional: it must never hold up history
-// restore, so a stalled read falls back to null after a short wait.
-export function latestCompactionWithin(port: Pick<AgentPort, "latestCompaction">, ms = 1500): Promise<LatestCompaction | null> {
-  const read = port.latestCompaction?.().catch(() => null) ?? Promise.resolve(null);
+// startLatestCompaction issues the optional latest-compaction read without
+// waiting for it; the promise never rejects. A caller that has other work to
+// start alongside holds this and awaits it through within() when it needs it.
+export function startLatestCompaction(port: Pick<AgentPort, "latestCompaction">): Promise<LatestCompaction | null> {
+  return port.latestCompaction?.().catch(() => null) ?? Promise.resolve(null);
+}
+
+// within bounds how long an already-started read is awaited: the clock starts
+// when this is called, so a request made earlier does not spend the budget.
+export function within<T>(read: Promise<T | null>, ms = 1500): Promise<T | null> {
   return new Promise((resolve) => {
     const timer = setTimeout(() => resolve(null), ms);
     read.then((record) => { clearTimeout(timer); resolve(record ?? null); });
   });
+}
+
+// The latest-compaction read is optional: it must never hold up history
+// restore, so a stalled read falls back to null after a short wait.
+export function latestCompactionWithin(port: Pick<AgentPort, "latestCompaction">, ms = 1500): Promise<LatestCompaction | null> {
+  return within(startLatestCompaction(port), ms);
 }
 
 export function historyCompaction(record: LatestCompaction | null | undefined): HistoryCompaction | null {  if (!record || typeof record.anchorMsgIndex !== "number" || record.anchorMsgIndex < 0) return null;

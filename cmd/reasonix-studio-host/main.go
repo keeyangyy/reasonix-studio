@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -106,6 +107,11 @@ func studioUpdateHost(shell shellIdentity, owner *shellOwner) appupdate.Capabili
 
 func main() {
 	provider.SetClientVersion(version)
+	// M0 timing logs sit at Debug; REASONIX_LOG_LEVEL=debug turns them on
+	// without changing the default Info-level stream.
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("REASONIX_LOG_LEVEL")), "debug") {
+		slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	}
 	// Ahead of this host's own flags: a macOS install re-executes this binary
 	// to swap the bundle, and that child's argv is the update's. Parsed as this
 	// host's, it exits on an undefined flag and the parent reads EOF.

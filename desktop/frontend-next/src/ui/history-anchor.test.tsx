@@ -38,14 +38,14 @@ it("restores through the existing landing writer only after the new page is comm
   act(() => f.result.current());
   expect(f.land).not.toHaveBeenCalled();
   f.rerender({ revision: 2, snapshot: "one", hidden: false });
-  expect(f.land).toHaveBeenCalledWith(0, 0, '[data-item="anchor"]', 20, undefined, false);
+  expect(f.land).toHaveBeenCalledWith(0, 0, '[data-item="anchor"]', 20, undefined, false, false);
 });
 
 it("anchors display-contents message wrappers using their visible child", () => {
   const f = fixture(true);
   act(() => f.result.current());
   f.rerender({ revision: 2, snapshot: "one", hidden: false });
-  expect(f.land).toHaveBeenCalledWith(0, 0, '[data-item="anchor"]', 20, undefined, false);
+  expect(f.land).toHaveBeenCalledWith(0, 0, '[data-item="anchor"]', 20, undefined, false, false);
 });
 
 it.each(["gesture", "binding", "hidden"])("does not overwrite a newer %s", (change) => {

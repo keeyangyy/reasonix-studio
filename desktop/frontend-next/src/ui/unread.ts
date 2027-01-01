@@ -148,7 +148,7 @@ export function useViewed({ runtimes, ports, active, tree, remote, reload }: Inp
 
 // One count across the local tree and every remote one, keyed by host and
 // path so the same session is never counted twice.
-export function unreadCount(tree: TreeWorkspace[], remote: Trees): number {
+export function unreadCount(tree: TreeWorkspace[], remote: Trees, waiting: readonly string[] = []): number {
   const keys = new Set<string>();
   const add = (host: string, book: TreeWorkspace[] | null | undefined) => {
     for (const ws of book ?? []) {
@@ -159,10 +159,20 @@ export function unreadCount(tree: TreeWorkspace[], remote: Trees): number {
   };
   add("", tree);
   for (const [host, book] of Object.entries(remote)) add(host, book);
+  for (const key of waiting) keys.add(key);
   return keys.size;
 }
 
-export function useUnreadBadge(tree: TreeWorkspace[], remote: Trees) {
-  const count = useMemo(() => unreadCount(tree, remote), [tree, remote]);
+export function useUnreadBadge(tree: TreeWorkspace[], remote: Trees, waiting: readonly string[] = []) {
+  const count = useMemo(() => unreadCount(tree, remote, waiting), [tree, remote, waiting]);
   useEffect(() => { void host().setUnreadBadge(count).catch(() => {}); }, [count]);
+}
+
+// Sessions waiting on a person — an approval or a question — count as owed the
+// same attention an unread session does, so the badge includes them.
+export function useWaitingKeys(runtimes: RuntimeView[], runs: Record<string, { waiting?: boolean } | undefined>): string[] {
+  return useMemo(
+    () => runtimes.filter((rt) => runs[rt.id]?.waiting && rt.sessionPath).map((rt) => keyOf(rt.host, rt.sessionPath!)),
+    [runtimes, runs],
+  );
 }

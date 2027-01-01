@@ -36,7 +36,7 @@ it.each([404, 405, 501])("restores full history through the HTTP port when pagin
   await act(async () => { await result.current.load(); });
   await act(async () => { await result.current.load(); });
   expect(paths.map((path) => path.replace(/^.*?(?=\/history|\/compaction)/, ""))).toEqual([
-    "/history/page", "/history", "/compaction/latest", "/history", "/compaction/latest",
+    "/history/page", "/compaction/latest", "/history", "/compaction/latest", "/history",
   ]);
   expect(dispatch.mock.calls.at(-1)?.[0].items[0].text).toBe("old conversation");
   expect(result.current.paging).toMatchObject({ failed: false, hasMore: false });
@@ -46,8 +46,8 @@ it("accepts the server's explicit unsupported capability code", async () => {
   const { result, paths } = server(501, "history.pagination_unsupported");
   await act(async () => { await result.current.load(); });
   expect(paths).toHaveLength(3);
-  expect(paths[1]).toMatch(/\/history$/);
-  expect(paths[2]).toMatch(/\/compaction\/latest$/);
+  expect(paths[1]).toMatch(/\/compaction\/latest$/);
+  expect(paths[2]).toMatch(/\/history$/);
 });
 
 it.each([
@@ -55,7 +55,7 @@ it.each([
 ] as const)("preserves HTTP failure %s (%s) without a full-history request", async (status, code) => {
   const { result, paths, dispatch } = server(status, code);
   await act(async () => { await expect(result.current.load()).rejects.toBeInstanceOf(HttpError); });
-  expect(paths).toHaveLength(1);
+  expect(paths.some((path) => /\/history$/.test(path))).toBe(false);
   expect(dispatch).not.toHaveBeenCalled();
   expect(result.current.paging.failed).toBe(true);
 });

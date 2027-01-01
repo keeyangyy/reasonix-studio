@@ -18,6 +18,8 @@ import (
 	"reasonix/internal/base/backgroundwork"
 	"reasonix/internal/state/sessionstore"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"reasonix/internal/assembly/boot"
 	"reasonix/internal/session/control"
@@ -82,15 +84,27 @@ func (s *Server) sessionFileInDir(path string) (string, int, error) {
 	return realPath, 0, nil
 }
 
+// resumeSeq tells concurrently running resumes apart in the timing log.
+var resumeSeq atomic.Int64
+
 // resumeInto binds this runtime to the transcript at path, answering with the
 // status a refusal deserves so both the HTTP handler and a hub opening a
 // session in a new pane refuse for the same reasons.
 func (s *Server) resumeInto(path string) (int, error) {
 	defer backgroundwork.Shared.Foreground()()
+	started := time.Now()
+	last := started
+	resume := resumeSeq.Add(1)
+	mark := func(stage string) {
+		now := time.Now()
+		slog.Debug("serve: resume timing", "resume", resume, "stage", stage, "ms", now.Sub(last).Milliseconds())
+		last = now
+	}
 	realPath, status, err := s.sessionFileInDir(path)
 	if err != nil {
 		return status, err
 	}
+	mark("resolve")
 	if sessionstore.IsCleanupPending(realPath) {
 		return http.StatusBadRequest, refusal(http.StatusBadRequest, "session.pending_cleanup", errors.New("session is pending cleanup"), nil)
 	}
@@ -98,15 +112,18 @@ func (s *Server) resumeInto(path string) (int, error) {
 	if err != nil {
 		return http.StatusInternalServerError, err
 	}
+	mark("settings")
 	// Serialize with /new, /fork, and switchModel so the controller and lease
 	// cannot land on different sessions. Validate first to avoid slow holders.
 	s.bindMu.Lock()
 	defer s.bindMu.Unlock()
+	mark("lock")
 	// Snapshot the current session before switching away — while this process
 	// still holds its lease.
 	if err := s.ctl().Snapshot(); err != nil {
 		slog.Warn("serve: snapshot before resume", "err", err)
 	}
+	mark("snapshot")
 	// Take the write lease when it is free. A session another runtime writes
 	// opens read-only rather than being refused: the lease stops two windows
 	// writing one transcript over each other, and reading is not that.
@@ -115,6 +132,7 @@ func (s *Server) resumeInto(path string) (int, error) {
 			return http.StatusInternalServerError, fmt.Errorf("session lease: %w", err)
 		}
 	}
+	mark("lease")
 	loaded, err := sessionstore.LoadSession(realPath)
 	if err != nil {
 		// The lease already moved to the target; re-point it at the session the
@@ -125,6 +143,7 @@ func (s *Server) resumeInto(path string) (int, error) {
 		}
 		return http.StatusBadRequest, fmt.Errorf("load session: %w", err)
 	}
+	mark("load")
 	if hook := resumeBindHookForTest; hook != nil {
 		hook()
 	}
@@ -135,11 +154,13 @@ func (s *Server) resumeInto(path string) (int, error) {
 		_ = s.rebindSessionLease(s.ctl().SessionPath())
 		return http.StatusConflict, err
 	}
+	mark("composition")
 	if ctrl, ok := s.ctl().(*control.Controller); ok && s.leases != nil {
 		if err := s.leases.BindControllerAuthority(ctrl); err != nil {
 			return http.StatusInternalServerError, refusal(http.StatusInternalServerError, "session.bind_failed", errors.New("session authority: unable to bind resumed session"), nil)
 		}
 	}
+	mark("authority")
 	if settings != nil {
 		if s.branchModelAvailable(settings.Model) {
 			if currentModelRef(s.ctl()) != settings.Model {
@@ -161,7 +182,10 @@ func (s *Server) resumeInto(path string) (int, error) {
 	} else {
 		s.adoptSessionModelLocked(realPath)
 	}
+	mark("model")
 	s.resetSessionView()
+	mark("reset")
+	slog.Debug("serve: resume timing", "resume", resume, "stage", "total", "ms", time.Since(started).Milliseconds())
 	return http.StatusNoContent, nil
 }
 

@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
+	"time"
 
 	"reasonix/internal/contract/event"
 	"reasonix/internal/contract/eventwire"
@@ -26,6 +28,8 @@ type historyPageResponse struct {
 	HasMoreBefore bool                     `json:"hasMoreBefore"`
 	NextCursor    string                   `json:"nextCursor,omitempty"`
 	TurnStartedAt int64                    `json:"turnStartedAt,omitempty"`
+	// StartsTurn says the page's first message opens an authored turn.
+	StartsTurn bool `json:"startsTurn"`
 }
 
 type historyPageToolContext struct {
@@ -61,11 +65,14 @@ func (s *Server) readHistoryToolOutput(id string) (string, bool) {
 }
 
 func (s *Server) historyPage(w http.ResponseWriter, r *http.Request) {
+	started := time.Now()
 	request, ok := parseHistoryPage(w, r)
 	if !ok {
 		return
 	}
+	lockStart := time.Now()
 	s.bindMu.Lock()
+	locked := time.Now()
 	ctrl := s.ctl()
 	reader, ok := ctrl.(historyPageReader)
 	if !ok {
@@ -83,8 +90,10 @@ func (s *Server) historyPage(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	readDone := time.Now()
 	attachments, stamp := pageAttachments(ctrl, page.Messages)
 	diffs := ctrl.EmbeddedDiffDetectionEnabled()
+	unlockAt := time.Now()
 	s.bindMu.Unlock()
 	identity, err := json.Marshal(struct {
 		Snapshot          string
@@ -103,8 +112,23 @@ func (s *Server) historyPage(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
+	metaDone := time.Now()
 	response := projectHistoryPage(page, func(text string) []event.Attachment { return attachments[text] }, diffs)
+	projected := time.Now()
 	writeJSON(w, response)
+	slog.Debug("serve: history page timing",
+		"lockMs", locked.Sub(lockStart).Milliseconds(),
+		"readMs", readDone.Sub(locked).Milliseconds(),
+		"attachMs", unlockAt.Sub(readDone).Milliseconds(),
+		"metaMs", metaDone.Sub(unlockAt).Milliseconds(),
+		"projectMs", projected.Sub(metaDone).Milliseconds(),
+		"writeMs", time.Since(projected).Milliseconds(),
+		"totalMs", time.Since(started).Milliseconds(),
+		"limit", request.Limit,
+		"start", page.Start,
+		"end", page.End,
+		"messages", len(response.Messages),
+	)
 }
 
 func parseHistoryPage(w http.ResponseWriter, r *http.Request) (sessionstore.HistoryPageRequest, bool) {
@@ -135,7 +159,7 @@ func parseHistoryPage(w http.ResponseWriter, r *http.Request) (sessionstore.Hist
 
 func projectHistoryPage(page sessionstore.HistoryPageRead, attachments func(string) []event.Attachment, diffs bool) historyPageResponse {
 	response := historyPageResponse{Snapshot: page.Identity, Start: page.Start, End: page.End, Total: page.Total,
-		HasMoreBefore: page.Start > 0, TurnStartedAt: page.TurnStartedAt, ToolContext: []historyPageToolContext{}}
+		HasMoreBefore: page.Start > 0, TurnStartedAt: page.TurnStartedAt, StartsTurn: page.StartsTurn, ToolContext: []historyPageToolContext{}}
 	calls := make(map[string]provider.ToolCall, len(page.ToolContext))
 	for _, ref := range page.ToolContext {
 		calls[ref.Call.ID] = ref.Call

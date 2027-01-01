@@ -4,7 +4,7 @@ import type { HistoryPaging } from "./useHistoryPages";
 import { listenAction } from "./listen";
 import { renderedBox } from "./findland";
 
-type Landing = (block: number, into: number, selector: string, clear?: number, then?: (found: HTMLElement, root: HTMLElement) => boolean, highlight?: boolean) => void;
+type Landing = (block: number, into: number, selector: string, clear?: number, then?: (found: HTMLElement, root: HTMLElement) => boolean, highlight?: boolean, reveal?: boolean) => void;
 
 interface OlderPageIntent {
   scroll: RefObject<HTMLDivElement | null>;
@@ -56,7 +56,7 @@ export function useHistoryAnchor(paging: HistoryPaging | undefined, scroll: RefO
     pending.current = null;
     if (hidden || anchor.generation !== generation.current || anchor.snapshot !== paging?.snapshot) return;
     const block = blocks.findIndex((items) => items.some((item) => item.id === anchor.id));
-    if (block >= 0) land(block, 0, `[data-item="${CSS.escape(anchor.id)}"]`, anchor.offset, undefined, false);
+    if (block >= 0) land(block, 0, `[data-item="${CSS.escape(anchor.id)}"]`, anchor.offset, undefined, false, false);
   }, [paging?.revision, paging?.snapshot, blocks, hidden, generation, land]);
   return load;
 }

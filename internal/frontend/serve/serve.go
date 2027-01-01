@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"reasonix/internal/assembly/boot"
 	"reasonix/internal/contract/config"
@@ -190,10 +191,12 @@ func (s *Server) switchModelLocked(ctx context.Context, ref string) error {
 	prevPath := cur.SessionPath()
 	migration := boot.CaptureRuntimeMigration(cur)
 
+	buildStart := time.Now()
 	newCtrl, err := s.build(ctx, ref)
 	if err != nil {
 		return fmt.Errorf("switch model: %w", err)
 	}
+	slog.Debug("serve: switch model build", "ms", time.Since(buildStart).Milliseconds())
 	// Run/RunGraceful only wire the initial controller. Every replacement must
 	// receive the same frontend hooks or the ask tool falls back to headless mode.
 	newCtrl.EnableInteractiveApproval()

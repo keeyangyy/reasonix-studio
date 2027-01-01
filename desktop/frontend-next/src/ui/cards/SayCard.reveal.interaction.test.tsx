@@ -65,6 +65,7 @@ function draw(shown = true) {
 
 describe("thinking text reveal", () => {
   it("requests no frames for bursts arriving in a folded thought", () => {
+    setFoldModes({ thinking: "folded" });
     const tick = vi.spyOn(window, "setInterval");
     const card = draw();
     expect(card.details.open).toBe(false);

@@ -31,7 +31,7 @@ import { foldEarlier } from "./activityEarlier";
 import { ActivityHead, staggered } from "./ActivityHead";
 import { NewAnswerLine, useNewAnswerAnchor } from "./NewAnswerLine";
 import { WorkLanes } from "./cards/SubagentGroup";
-import { drawn, eachCall, repeatedSpeakers, sameMembers, transcriptRows, type Shown } from "./turnrows";
+import { drawn, eachCall, repeatedSpeakers, rowIds, sameMembers, transcriptRows, type Shown } from "./turnrows";
 import type { FoldScope } from "../state/prefs";
 import { SHORT_REPLY_WIDTH_DEFAULT } from "../state/prefs";
 import { BroughtResults } from "./BroughtResults";
@@ -44,12 +44,14 @@ import { Rail, type RailMark } from "./Rail";
 import { railMarks } from "./railmarks";
 import { StudioIcon } from "./StudioIcon";
 import { LiveWork, useStartsOpen } from "../state/foldpref";
-import { glide, landingBox, renderedBox, useFindLanding, useFindPaint } from "./findland";
+import { boxOf, glide, renderedBox, useFindLanding, useFindPaint } from "./findland";
 import { ScrollJump } from "./ScrollJump";
 import { landing as landingOf, type Direction } from "./jumpreach";
 import { chunkText, heldBlocks, type Held } from "./chunk_text";
+import { useOwnerKeys } from "./ownerKeys";
+import type { RowHandlers } from "./TranscriptRow";
 
-interface Props {
+export interface Props {
   historyPaging?: HistoryPaging;
   items: Item[];
   port?: Pick<AgentPort, "workspaceImageURL"> & Partial<Pick<AgentPort, "surfaceAction" | "surfaceActionState" | "cancelQueued" | "engageQuestion" | "stopToolCall" | "refinePrompt" | "toolOutput">>;
@@ -317,7 +319,7 @@ export function Transcript({ items: every, port, historyPaging, entering, onEnte
   // or the follow would read this scroll as the transcript moving and stay
   // pinned to the bottom the reader just left.
   const land = useCallback(
-    (block: number, into: number, selector: string, clear = 12, then?: (found: HTMLElement, root: HTMLElement) => boolean, highlight = true) => {
+    (block: number, into: number, selector: string, clear = 12, then?: (found: HTMLElement, root: HTMLElement) => boolean, highlight = true, reveal = true) => {
       const root = scroll.current;
       const inner = flow.current;
       if (!root || !inner) return;
@@ -339,7 +341,11 @@ export function Transcript({ items: every, port, historyPaging, entering, onEnte
         if (mine !== landing.current || !inner.isConnected) return;
         const found = inner.querySelector<HTMLElement>(selector);
         if (found) {
-          const el = landingBox(found);
+          const el = boxOf(found, reveal);
+          if (!el) {
+            if (import.meta.env.DEV) console.warn("transcript: landing target has no layout box", selector);
+            return;
+          }
           const top = topOf(el) - clear;
           root.scrollTop = top;
           // Blocks above it mount with their real height as it comes into view,
@@ -354,8 +360,11 @@ export function Transcript({ items: every, port, historyPaging, entering, onEnte
         }
         if (tries > 0) requestAnimationFrame(() => settle(tries - 1));
       };
-      if (ready) glide(root, topOf(renderedBox(ready)) - clear, () => mine === landing.current && inner.isConnected, () => settle(20));
-      else requestAnimationFrame(() => settle(20));
+      if (ready) {
+        const box = reveal ? renderedBox(ready) : boxOf(ready, reveal);
+        if (box) glide(root, topOf(box) - clear, () => mine === landing.current && inner.isConnected, () => settle(20));
+        else requestAnimationFrame(() => settle(20));
+      } else requestAnimationFrame(() => settle(20));
     },
     [scroll, flow],
   );
@@ -572,8 +581,13 @@ const Block = memo(function Block({
   // Which runs of work are open, held here so re-hosting one under its sentence
   // does not close it.
   const [opened, setOpened] = useState<Record<string, boolean>>({});
-  const drawRows = (list: Shown[]): ReactNode[] => list.map((row) => {
-    if ("steps" in row) return <StepsBlock key={`steps:${row.id}`} row={row} opened={opened} onOpened={setOpened} draw={drawRows} />;
+  const ownerKey = useOwnerKeys();
+  const drawRows = (list: Shown[], taken = new Set<string>()): ReactNode[] => list.map((row) => {
+    if ("steps" in row) {
+      const key = ownerKey("steps", rowIds(row), taken);
+      return <StepsBlock key={key} id={key} row={row} opened={opened} onOpened={setOpened} draw={drawRows} />;
+    }
+    const laneKey = (work: Item[]) => ownerKey("activity", work.map((item) => item.id));
     return "item" in row ? (
       <Fragment key={row.item.id}>
         {row.item.id === newAnswerAt && <NewAnswerLine />}
@@ -583,13 +597,13 @@ const Block = memo(function Block({
           {...rowProps}
           cp={checkpoints.get(row.item.id)}
           settled={!row.activity?.some((item) => item.t === "tool" && item.running)}
-          afterAnswer={row.activity || deliveries.has(row.item.id) ? <>{delivery(row.item.id)}{row.activity && <WorkLanes items={row.activity} port={rowProps.port} draw={(work) => <ActivityGroup items={work} checkpoints={checkpoints} opened={opened} onOpened={setOpened} {...rowProps} />} />}</> : undefined}
+          afterAnswer={row.activity || deliveries.has(row.item.id) ? <>{delivery(row.item.id)}{row.activity && <WorkLanes items={row.activity} port={rowProps.port} draw={(work) => <ActivityGroup id={laneKey(work)} items={work} checkpoints={checkpoints} opened={opened} onOpened={setOpened} {...rowProps} />} />}</> : undefined}
         />
       </Fragment>
     ) : (
-      <Fragment key={`activity:${row.activity[0].id}`}>
+      <Fragment key={`activity:${ownerKey("activityRow", row.activity.map((item) => item.id))}`}>
         {row.activity.map((item) => <Fragment key={item.id}>{delivery(item.id)}</Fragment>)}
-        <WorkLanes items={row.activity} port={rowProps.port} draw={(work) => <ActivityGroup items={work} checkpoints={checkpoints} opened={opened} onOpened={setOpened} {...rowProps} />} />
+        <WorkLanes items={row.activity} port={rowProps.port} draw={(work) => <ActivityGroup id={laneKey(work)} items={work} checkpoints={checkpoints} opened={opened} onOpened={setOpened} {...rowProps} />} />
       </Fragment>
     );
   });
@@ -605,36 +619,15 @@ const Block = memo(function Block({
   );
 });
 
-interface RowHandlers {
-  onBring?: (id: string) => void;
-  owed: Set<string>;
-  echoes: Set<string>;
-  port: Props["port"];
-  onApprove: Props["onApprove"];
-  onFullAccess: Props["onFullAccess"];
-  onPlan: Props["onPlan"];
-  onAnswer: Props["onAnswer"];
-  onForget: Props["onForget"];
-  onSettings: Props["onSettings"];
-  onExtInvoke: Props["onExtInvoke"];
-  takeovers: Record<string, ExtensionSurface>;
-  onExtSubmit: Props["onExtSubmit"];
-  onPrepareRewind: Props["onPrepareRewind"];
-  onCommitRewind: Props["onCommitRewind"];
-  onPrepareFileRevert: Props["onPrepareFileRevert"];
-  reply: Props["reply"];
-  onResend: Props["onResend"];
-  onWithdraw: Props["onWithdraw"];
-  onCommitFileRevert: Props["onCommitFileRevert"];
-}
-
 const ActivityGroup = memo(function ActivityGroup({
+  id,
   items,
   checkpoints,
   opened,
   onOpened,
   ...rowProps
 }: {
+  id: string;
   items: Item[];
   checkpoints: Map<string, Checkpoint>;
   opened: Record<string, boolean>;
@@ -646,14 +639,14 @@ const ActivityGroup = memo(function ActivityGroup({
   // not survive the turn: a run of work starts as a row of its own and is
   // re-hosted under the sentence it belongs to once that sentence arrives,
   // which unmounts it. State kept inside would be lost at exactly that moment.
-  const gid = items[0]?.id ?? "";
-  const live = useContext(LiveWork).has(gid);
+  const liveIds = useContext(LiveWork);
+  const live = items.some((item) => liveIds.has(item.id));
   const changed = items.some((item) => item.t === "tool" && toolChangedFile(item.tool));
   const start = useStartsOpen("activity", running || live, false, changed);
-  const open = opened[gid] ?? start;
+  const open = opened[id] ?? start;
   const setOpen = useCallback(
-    (next: boolean) => onOpened((all) => (all[gid] === next ? all : { ...all, [gid]: next })),
-    [gid, onOpened],
+    (next: boolean) => onOpened((all) => (all[id] === next ? all : { ...all, [id]: next })),
+    [id, onOpened],
   );
   const calls = items.reduce((count, item) => count + (item.t === "reads" ? item.tools.length : 1), 0);
   const fold = useMemo(() => foldEarlier(items), [items]);
