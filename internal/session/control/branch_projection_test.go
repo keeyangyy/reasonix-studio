@@ -3,6 +3,7 @@ package control
 import (
 	"bytes"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -177,5 +178,69 @@ func TestBranchAtUnreadableProjectionFallsBackWithoutFailing(t *testing.T) {
 				t.Fatalf("fallback branch should have no projection: ok=%v err=%v", ok, err)
 			}
 		})
+	}
+}
+
+func TestBranchAtBeforeTheServingFoldRebuildsProjectionFromArchive(t *testing.T) {
+	c, ag, _ := runTwoTurns(t)
+	parent := c.SessionPath()
+	canonical := ag.Session().Snapshot()
+	turns := orderedTurns(t, c)
+	branchTurn := turns[0]
+	branchEnd, ok := c.checkpoints.endOfTurn(branchTurn, len(canonical))
+	if !ok || branchEnd < 2 {
+		t.Fatalf("branch boundary %d ok=%v, want room for a folded prefix and a live tail", branchEnd, ok)
+	}
+	// The source's serving fold covers the whole conversation, so it cannot be
+	// inherited by a branch cut at branchEnd.
+	seedBranchProjection(t, parent, canonical, len(canonical), 5)
+
+	covered := branchEnd - 1
+	archived := []provider.Message{
+		{Role: provider.RoleUser, Content: "<compaction-summary>\nrebuilt branch summary\n</compaction-summary>"},
+		{Role: provider.RoleUser, Content: "kept at the fork"},
+	}
+	outputs := store.SessionOutputsDir(parent)
+	if err := sessionstore.WriteFoldSummary(filepath.Join(outputs, "fold-abcdef.md"), sessionstore.FoldSummary{
+		MD: "fold-abcdef.md", Trigger: "manual", CreatedAt: time.Now().UTC(),
+		Messages: archived, CoveredCount: covered, SummaryInputCount: branchEnd,
+		CoveredPrefixHash: sessionstore.CoveredPrefixHash(canonical[:branchEnd], covered),
+		SummaryHash:       "sh", ProjectionVersion: 2, Generation: 1,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	path, err := c.BranchAt(branchTurn, "from archive")
+	if err != nil {
+		t.Fatalf("BranchAt: %v", err)
+	}
+	st, ok, err := sessionstore.LoadCompactionState(path)
+	if err != nil || !ok {
+		t.Fatalf("rebuilt branch projection ok=%v err=%v", ok, err)
+	}
+	if st.Projection.CoveredCount != covered || st.Projection.ProjectionVersion != 2 ||
+		st.Projection.CoveredPrefixHash != sessionstore.CoveredPrefixHash(canonical[:branchEnd], covered) ||
+		len(st.Projection.Messages) != 1+len(archived) ||
+		st.Projection.Messages[0].Role != provider.RoleSystem {
+		t.Fatalf("rebuilt projection = %+v", st.Projection)
+	}
+
+	loaded, err := sessionstore.LoadSession(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Resume(loaded, path)
+	if dropped := ag.ProjectionDropped(); dropped != "" {
+		t.Fatalf("rebuilt projection dropped on open: %s", dropped)
+	}
+	visible := branchProjectionVisibleText(ag.ModelVisibleMessages())
+	if !strings.Contains(visible, "rebuilt branch summary") || !strings.Contains(visible, "kept at the fork") {
+		t.Fatalf("opened branch does not carry the archived projection:\n%s", visible)
+	}
+	if strings.Contains(visible, "first prompt") {
+		t.Fatalf("folded prefix is still model-visible:\n%s", visible)
+	}
+	if !strings.Contains(visible, "first answer") {
+		t.Fatalf("canonical tail after the archive's CoveredCount is missing:\n%s", visible)
 	}
 }

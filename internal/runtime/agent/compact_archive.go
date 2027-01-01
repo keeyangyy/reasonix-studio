@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"reasonix/internal/contract/provider"
 	"reasonix/internal/state/sessionstore"
@@ -96,6 +97,7 @@ func (a *contextWindow) foldToArchive(ctx context.Context, fold, visible []provi
 		}
 		return res, fmt.Errorf("archive: %w", werr)
 	}
+	res.ArchivePath = path
 	if err != nil {
 		if ctx.Err() != nil {
 			res.Text = archivePointer(path, len(archived), instructions, false)
@@ -111,6 +113,44 @@ func (a *contextWindow) foldToArchive(ctx context.Context, fold, visible []provi
 	res.Text = archivePointer(path, len(archived), instructions, true) + "\n\n" +
 		summaryHeading + "\n" + summaryArchiveNote + "\n" + summary
 	return res, nil
+}
+
+// archiveFoldSummary records the projection that was serving when this fold's
+// archive was written, as a companion record beside the md file. A branch
+// created mid-conversation later can rebuild the same context from it. A
+// failed write never fails the fold.
+func (a *contextWindow) archiveFoldSummary(archivePath, trigger string, state sessionstore.CompactionState, serving bool) {
+	if archivePath == "" {
+		return
+	}
+	rec := sessionstore.FoldSummary{
+		MD:        filepath.Base(archivePath),
+		Trigger:   trigger,
+		CreatedAt: time.Now().UTC(),
+	}
+	if serving {
+		rec.Messages = projectionBodyWithoutSystem(state.Projection.Messages)
+		rec.CoveredCount = state.Projection.CoveredCount
+		rec.CoveredPrefixHash = state.Projection.CoveredPrefixHash
+		rec.SummaryHash = state.Projection.SummaryHash
+		rec.SummaryInputCount = state.Projection.SummaryInputCount
+		rec.ProjectionVersion = state.Projection.ProjectionVersion
+		rec.Generation = state.Generation
+	}
+	_ = sessionstore.WriteFoldSummary(archivePath, rec)
+}
+
+// projectionBodyWithoutSystem copies a projection body without its system
+// prompt: whoever rebuilds from the record supplies the current prompt.
+func projectionBodyWithoutSystem(msgs []provider.Message) []provider.Message {
+	out := make([]provider.Message, 0, len(msgs))
+	for _, m := range msgs {
+		if m.Role == provider.RoleSystem {
+			continue
+		}
+		out = append(out, m)
+	}
+	return out
 }
 
 func archivePointer(path string, n int, instructions string, summarized bool) string {

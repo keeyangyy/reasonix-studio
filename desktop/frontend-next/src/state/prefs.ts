@@ -287,9 +287,9 @@ export type FoldScope = "steps" | "short" | "all";
 export const FOLD_SCOPE_CHOICES: readonly FoldScope[] = ["steps", "short", "all"];
 export const FOLD_SCOPE_DEFAULT: FoldScope = "short";
 export const SHORT_REPLY_WIDTH_MIN = 30;
-export const SHORT_REPLY_WIDTH_MAX = 240;
+export const SHORT_REPLY_WIDTH_MAX = 480;
 export const SHORT_REPLY_WIDTH_STEP = 10;
-export const SHORT_REPLY_WIDTH_DEFAULT = 160;
+export const SHORT_REPLY_WIDTH_DEFAULT = 240;
 
 export const FOLD_CHOICES: Readonly<Record<Fold, readonly FoldMode[]>> = {
   midsteps: ["open", "live", "turn", "folded"],

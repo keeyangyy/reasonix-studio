@@ -6,7 +6,7 @@ export const CHAT: Messages = {
   "chat.a_subagent_running_under_the": { zh: "按技能 {name} 的设定运行的子代理", en: "A subagent running under the {name} skill's settings" },
   "chat.a_tool_provided_by_the": { zh: "外部服务 {name} 提供的工具", en: "A tool provided by the external service {name}" },
   "chat.activity": { zh: "执行过程", en: "Activity" },
-  "chat.midsteps": { zh: "过程", en: "Process" },
+  "chat.midsteps": { zh: "中间过程", en: "Mid-process" },
   "chat.midsteps_folded": { zh: "折叠", en: "Folded" },
   "chat.fold_scope": { zh: "范围", en: "Scope" },
   "chat.fold_scope_steps": { zh: "仅步骤", en: "Steps only" },

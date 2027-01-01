@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { effectsMode, onEffectsChange, type EffectsMode } from "../state/prefs";
 import { adopt as adoptLang } from "../i18n";
 import type { Appearance as Look, ThemePack } from "../port/port";
@@ -13,6 +13,12 @@ import { host } from "../port/host";
 export interface Paint {
   theme: string;
   setTheme: (v: string) => void;
+  // A manual switch from the chrome button: it repaints this window only and
+  // is never saved, so the next scheduled boundary or a restart takes it back.
+  themeOverride: "light" | "dark" | null;
+  overrideTheme: (v: "light" | "dark") => void;
+  // The chrome button: temporary under a schedule, the saved preference otherwise.
+  toggleTheme: () => void;
   // The resolved colour mode, independent of the selected preference.
   scheme: "light" | "dark";
   contrast: string;
@@ -31,14 +37,40 @@ export interface Paint {
  *  writes `documentElement`'s dataset, so nothing else has to know the order
  *  a pack and a look have to be applied in. */
 export function usePaint(hub: HubPort, runtimes: RuntimeView[], running: boolean, onError: (e: unknown) => void): Paint {
-  const [theme, setTheme] = useState(() => {
+  const [theme, setThemeState] = useState(() => {
     try {
       const saved = localStorage.getItem("rx-theme");
       return saved && ["auto", "light", "dark", "scheduled"].includes(saved) ? saved : "auto";
     } catch { return "auto"; }
   });
+  const [themeOverride, setThemeOverride] = useState<"light" | "dark" | null>(null);
+  // When the override expires: the next scheduled boundary at the moment it
+  // was picked, kept across repaints so a boundary missed while asleep still
+  // ends it on the next focus, timer turn or visibility change.
+  const overrideExpiry = useRef<number | null>(null);
   const schedule = useSyncExternalStore(onThemeScheduleChange, themeSchedule);
   const [scheme, setScheme] = useState<"light" | "dark">("dark");
+  // Choosing a mode in the settings is the saved preference: it ends any
+  // temporary override from the chrome button.
+  const setTheme = useCallback((v: string) => {
+    overrideExpiry.current = null;
+    setThemeOverride(null);
+    setThemeState(v);
+  }, []);
+  const overrideTheme = useCallback((v: "light" | "dark") => {
+    const delay = nextScheduledBoundary(schedule, new Date());
+    overrideExpiry.current = delay === null ? null : Date.now() + delay;
+    setThemeOverride(v);
+  }, [schedule]);
+  // The chrome button is temporary only under a schedule; every other mode
+  // keeps saving the switch as the preference, as it always did (the host
+  // rejects a painted scheme disagreeing with a fixed mode, and auto keeps
+  // following the system).
+  const toggleTheme = useCallback(() => {
+    const next = scheme === "dark" ? "light" : "dark";
+    if (theme === "scheduled") overrideTheme(next);
+    else setTheme(next);
+  }, [scheme, theme, overrideTheme, setTheme]);
   // "" means never chosen, which is what lets the system's own contrast setting
   // decide. Any explicit pick wins over it from then on.
   const [contrast, setContrast] = useState(() => localStorage.getItem("rx-contrast") ?? "");
@@ -99,8 +131,17 @@ export function usePaint(hub: HubPort, runtimes: RuntimeView[], running: boolean
     const paint = () => {
       clearTimeout(timer);
       const clock = new Date();
-      const now = theme === "scheduled" ? scheduledScheme(schedule, clock) :
+      let override = themeOverride;
+      if (override !== null && overrideExpiry.current !== null && clock.getTime() >= overrideExpiry.current) {
+        // A boundary passed while no timer could fire (the machine slept):
+        // the manual switch ends here just as it would have at the boundary.
+        override = null;
+        overrideExpiry.current = null;
+        setThemeOverride(null);
+      }
+      const scheduled = theme === "scheduled" ? scheduledScheme(schedule, clock) :
         theme === "auto" ? (mq.matches ? "dark" : "light") : theme;
+      const now = override ?? scheduled;
       document.documentElement.dataset.theme = now;
       setScheme(now as "light" | "dark");
       // The active pack is the same state shown by the appearance picker.
@@ -120,7 +161,14 @@ export function usePaint(hub: HubPort, runtimes: RuntimeView[], running: boolean
       host().syncTheme(theme, now as "light" | "dark");
       if (theme === "scheduled") {
         const delay = nextScheduledBoundary(schedule, clock);
-        if (delay !== null) timer = window.setTimeout(paint, delay);
+        if (delay !== null) timer = window.setTimeout(() => {
+          // The boundary ends a manual override and hands the window back to
+          // the schedule; the effect then paints again with the new scheme.
+          if (themeOverride) {
+            overrideExpiry.current = null;
+            setThemeOverride(null);
+          } else paint();
+        }, delay);
       }
     };
     paint();
@@ -137,7 +185,7 @@ export function usePaint(hub: HubPort, runtimes: RuntimeView[], running: boolean
       window.removeEventListener("pageshow", paint);
       document.removeEventListener("visibilitychange", paint);
     };
-  }, [theme, schedule, pack, running, look, contrast]);
+  }, [theme, themeOverride, schedule, pack, running, look, contrast]);
 
   useEffect(() => {
     if (contrast) document.documentElement.dataset.contrast = contrast;
@@ -153,5 +201,5 @@ export function usePaint(hub: HubPort, runtimes: RuntimeView[], running: boolean
     else delete document.documentElement.dataset.effects;
   }, [effects]);
 
-  return { theme, setTheme, scheme, contrast, setContrast, weight, setWeight, effects, look, onLook, pack, reloadThemes };
+  return { theme, setTheme, themeOverride, overrideTheme, toggleTheme, scheme, contrast, setContrast, weight, setWeight, effects, look, onLook, pack, reloadThemes };
 }
