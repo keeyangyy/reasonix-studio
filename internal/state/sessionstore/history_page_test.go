@@ -23,7 +23,9 @@ func TestHistoryPageKeepsAbsoluteRangeAndCrossPageToolContext(t *testing.T) {
 	}
 	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "done"})
 	previous, err := s.ReadHistoryPage(HistoryPageRequest{Identity: page.Identity, Anchor: page.Total, Before: page.Start, Limit: 1})
-	if err != nil || previous.Start != 2 || previous.Total != 4 {
+	// The raw boundary (2, an assistant call) steps back to the turn start (1):
+	// a page never begins inside a turn when the align budget reaches its start.
+	if err != nil || previous.Start != 1 || previous.End != 3 || previous.Total != 4 || len(previous.Messages) != 2 {
 		t.Fatalf("previous=%+v err=%v", previous, err)
 	}
 	s.Replace([]provider.Message{{Role: provider.RoleUser, Content: "new binding"}})
@@ -104,4 +106,99 @@ func TestHistoryPageCursorSurvivesConcurrentAppends(t *testing.T) {
 		}
 	}
 	workers.Wait()
+}
+
+func TestHistoryPageAlignsStartToTurnStart(t *testing.T) {
+	s := NewSession("")
+	s.Add(provider.Message{Role: provider.RoleUser, Content: "q1"})       // 0 turn start
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a1"})  // 1
+	s.Add(provider.Message{Role: provider.RoleUser, Content: "q2"})       // 2 turn start
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a2a"}) // 3
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a2b"}) // 4
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a2c"}) // 5
+	// Raw start is 4 (inside the second turn); the align budget (limit=2) reaches its start at 2.
+	page, err := s.ReadHistoryPage(HistoryPageRequest{Limit: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Start != 2 || page.End != 6 || !page.StartsTurn || len(page.Messages) != 4 {
+		t.Fatalf("page=%+v", page)
+	}
+}
+
+func TestHistoryPageKeepsStartAlreadyAtTurnStart(t *testing.T) {
+	s := NewSession("")
+	s.Add(provider.Message{Role: provider.RoleUser, Content: "q1"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a1"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a2"})
+	s.Add(provider.Message{Role: provider.RoleUser, Content: "q2"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a3"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a4"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a5"})
+	// limit=4 → raw start 3 is already a turn start, so it stays there.
+	page, err := s.ReadHistoryPage(HistoryPageRequest{Limit: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Start != 3 || page.End != 7 || !page.StartsTurn {
+		t.Fatalf("page=%+v", page)
+	}
+}
+
+func TestHistoryPageLeavesStartMidTurnBeyondBudget(t *testing.T) {
+	s := NewSession("")
+	s.Add(provider.Message{Role: provider.RoleUser, Content: "q1"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a1"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a2"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a3"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a4"})
+	// limit=1 → raw start 4, budget 1 can only look back to 3: no turn start there, so it stays.
+	page, err := s.ReadHistoryPage(HistoryPageRequest{Limit: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Start != 4 || page.End != 5 || page.StartsTurn {
+		t.Fatalf("page=%+v", page)
+	}
+}
+
+func TestHistoryPageAlignsToZeroWithoutAnyTurnStart(t *testing.T) {
+	s := NewSession("")
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a0"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a1"})
+	// limit=1 → raw start 1, budget 1 → floor 0 and no turn start before it, so it goes to 0.
+	page, err := s.ReadHistoryPage(HistoryPageRequest{Limit: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Start != 0 || page.End != 2 || page.StartsTurn {
+		t.Fatalf("page=%+v", page)
+	}
+}
+
+func TestHistoryPageTurnStartIgnoresHostAuthoredUser(t *testing.T) {
+	s := NewSession("")
+	s.Add(provider.Message{Role: provider.RoleUser, Content: "q1"})
+	s.Add(provider.Message{Role: provider.RoleUser, Content: "host follow-up", HostAuthored: true})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a1"})
+	s.Add(provider.Message{Role: provider.RoleAssistant, Content: "a2"})
+	// limit=2 → raw start 2, budget 2 → walks past the host-authored line and lands on the authored start 0.
+	page, err := s.ReadHistoryPage(HistoryPageRequest{Limit: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Start != 0 || !page.StartsTurn {
+		t.Fatalf("page=%+v", page)
+	}
+	// With alignment off the raw boundary reports StartsTurn=false for that host-authored start.
+	prev := historyAlignMax
+	historyAlignMax = 0
+	t.Cleanup(func() { historyAlignMax = prev })
+	raw, err := s.ReadHistoryPage(HistoryPageRequest{Limit: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if raw.Start != 1 || raw.StartsTurn {
+		t.Fatalf("raw=%+v", raw)
+	}
 }
