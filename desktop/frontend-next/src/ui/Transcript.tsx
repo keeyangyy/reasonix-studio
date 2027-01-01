@@ -31,7 +31,7 @@ import { foldEarlier } from "./activityEarlier";
 import { ActivityHead, staggered } from "./ActivityHead";
 import { NewAnswerLine, useNewAnswerAnchor } from "./NewAnswerLine";
 import { WorkLanes } from "./cards/SubagentGroup";
-import { drawn, eachCall, repeatedSpeakers, sameMembers, transcriptRows, type Shown } from "./turnrows";
+import { drawn, eachCall, repeatedSpeakers, rowIds, sameMembers, transcriptRows, type Shown } from "./turnrows";
 import type { FoldScope } from "../state/prefs";
 import { SHORT_REPLY_WIDTH_DEFAULT } from "../state/prefs";
 import { BroughtResults } from "./BroughtResults";
@@ -44,7 +44,7 @@ import { Rail, type RailMark } from "./Rail";
 import { railMarks } from "./railmarks";
 import { StudioIcon } from "./StudioIcon";
 import { LiveWork, useStartsOpen } from "../state/foldpref";
-import { glide, landingBox, renderedBox, useFindLanding, useFindPaint } from "./findland";
+import { boxOf, glide, renderedBox, useFindLanding, useFindPaint } from "./findland";
 import { ScrollJump } from "./ScrollJump";
 import { landing as landingOf, type Direction } from "./jumpreach";
 import { chunkText, heldBlocks, type Held } from "./chunk_text";
@@ -317,7 +317,7 @@ export function Transcript({ items: every, port, historyPaging, entering, onEnte
   // or the follow would read this scroll as the transcript moving and stay
   // pinned to the bottom the reader just left.
   const land = useCallback(
-    (block: number, into: number, selector: string, clear = 12, then?: (found: HTMLElement, root: HTMLElement) => boolean, highlight = true) => {
+    (block: number, into: number, selector: string, clear = 12, then?: (found: HTMLElement, root: HTMLElement) => boolean, highlight = true, reveal = true) => {
       const root = scroll.current;
       const inner = flow.current;
       if (!root || !inner) return;
@@ -339,7 +339,11 @@ export function Transcript({ items: every, port, historyPaging, entering, onEnte
         if (mine !== landing.current || !inner.isConnected) return;
         const found = inner.querySelector<HTMLElement>(selector);
         if (found) {
-          const el = landingBox(found);
+          const el = boxOf(found, reveal);
+          if (!el) {
+            if (import.meta.env.DEV) console.warn("transcript: landing target has no layout box", selector);
+            return;
+          }
           const top = topOf(el) - clear;
           root.scrollTop = top;
           // Blocks above it mount with their real height as it comes into view,
@@ -354,8 +358,11 @@ export function Transcript({ items: every, port, historyPaging, entering, onEnte
         }
         if (tries > 0) requestAnimationFrame(() => settle(tries - 1));
       };
-      if (ready) glide(root, topOf(renderedBox(ready)) - clear, () => mine === landing.current && inner.isConnected, () => settle(20));
-      else requestAnimationFrame(() => settle(20));
+      if (ready) {
+        const box = reveal ? renderedBox(ready) : boxOf(ready, reveal);
+        if (box) glide(root, topOf(box) - clear, () => mine === landing.current && inner.isConnected, () => settle(20));
+        else requestAnimationFrame(() => settle(20));
+      } else requestAnimationFrame(() => settle(20));
     },
     [scroll, flow],
   );
@@ -522,6 +529,28 @@ export function Transcript({ items: every, port, historyPaging, entering, onEnte
   );
 }
 
+// Stable identities for rows that can grow at either end — a prepend adds
+// members to a process block's head, streaming adds to its tail. A member
+// seen before owns the key, so re-hosting or extending a block does not
+// remount it and the reader's manual open state (keyed by id) survives.
+function useOwnerKeys(): (prefix: string, ids: readonly string[]) => string {
+  const held = useRef<{ books: Map<string, Map<string, string>>; next: number } | null>(null);
+  held.current ??= { books: new Map(), next: 0 };
+  const book = held.current;
+  return (prefix, ids) => {
+    let owners = book.books.get(prefix);
+    if (!owners) { owners = new Map(); book.books.set(prefix, owners); }
+    let key: string | undefined;
+    for (const id of ids) {
+      const prior = owners.get(id);
+      if (prior !== undefined) { key = prior; break; }
+    }
+    if (key === undefined) key = `${prefix}:${++book.next}`;
+    for (const id of ids) owners.set(id, key);
+    return key;
+  };
+}
+
 // Off-screen cards leave the DOM entirely, holding their place with the height
 // they last measured. content-visibility already spared them layout and paint;
 // this is about the cost of existing at all — at 4000 turns the nodes alone put
@@ -572,8 +601,13 @@ const Block = memo(function Block({
   // Which runs of work are open, held here so re-hosting one under its sentence
   // does not close it.
   const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const ownerKey = useOwnerKeys();
   const drawRows = (list: Shown[]): ReactNode[] => list.map((row) => {
-    if ("steps" in row) return <StepsBlock key={`steps:${row.id}`} row={row} opened={opened} onOpened={setOpened} draw={drawRows} />;
+    if ("steps" in row) {
+      const key = ownerKey("steps", rowIds(row));
+      return <StepsBlock key={key} id={key} row={row} opened={opened} onOpened={setOpened} draw={drawRows} />;
+    }
+    const laneKey = (work: Item[]) => ownerKey("activity", work.map((item) => item.id));
     return "item" in row ? (
       <Fragment key={row.item.id}>
         {row.item.id === newAnswerAt && <NewAnswerLine />}
@@ -583,13 +617,13 @@ const Block = memo(function Block({
           {...rowProps}
           cp={checkpoints.get(row.item.id)}
           settled={!row.activity?.some((item) => item.t === "tool" && item.running)}
-          afterAnswer={row.activity || deliveries.has(row.item.id) ? <>{delivery(row.item.id)}{row.activity && <WorkLanes items={row.activity} port={rowProps.port} draw={(work) => <ActivityGroup items={work} checkpoints={checkpoints} opened={opened} onOpened={setOpened} {...rowProps} />} />}</> : undefined}
+          afterAnswer={row.activity || deliveries.has(row.item.id) ? <>{delivery(row.item.id)}{row.activity && <WorkLanes items={row.activity} port={rowProps.port} draw={(work) => <ActivityGroup id={laneKey(work)} items={work} checkpoints={checkpoints} opened={opened} onOpened={setOpened} {...rowProps} />} />}</> : undefined}
         />
       </Fragment>
     ) : (
-      <Fragment key={`activity:${row.activity[0].id}`}>
+      <Fragment key={`activity:${laneKey(row.activity)}`}>
         {row.activity.map((item) => <Fragment key={item.id}>{delivery(item.id)}</Fragment>)}
-        <WorkLanes items={row.activity} port={rowProps.port} draw={(work) => <ActivityGroup items={work} checkpoints={checkpoints} opened={opened} onOpened={setOpened} {...rowProps} />} />
+        <WorkLanes items={row.activity} port={rowProps.port} draw={(work) => <ActivityGroup id={laneKey(work)} items={work} checkpoints={checkpoints} opened={opened} onOpened={setOpened} {...rowProps} />} />
       </Fragment>
     );
   });
@@ -629,12 +663,14 @@ interface RowHandlers {
 }
 
 const ActivityGroup = memo(function ActivityGroup({
+  id,
   items,
   checkpoints,
   opened,
   onOpened,
   ...rowProps
 }: {
+  id: string;
   items: Item[];
   checkpoints: Map<string, Checkpoint>;
   opened: Record<string, boolean>;
@@ -646,14 +682,14 @@ const ActivityGroup = memo(function ActivityGroup({
   // not survive the turn: a run of work starts as a row of its own and is
   // re-hosted under the sentence it belongs to once that sentence arrives,
   // which unmounts it. State kept inside would be lost at exactly that moment.
-  const gid = items[0]?.id ?? "";
-  const live = useContext(LiveWork).has(gid);
+  const liveIds = useContext(LiveWork);
+  const live = items.some((item) => liveIds.has(item.id));
   const changed = items.some((item) => item.t === "tool" && toolChangedFile(item.tool));
   const start = useStartsOpen("activity", running || live, false, changed);
-  const open = opened[gid] ?? start;
+  const open = opened[id] ?? start;
   const setOpen = useCallback(
-    (next: boolean) => onOpened((all) => (all[gid] === next ? all : { ...all, [gid]: next })),
-    [gid, onOpened],
+    (next: boolean) => onOpened((all) => (all[id] === next ? all : { ...all, [id]: next })),
+    [id, onOpened],
   );
   const calls = items.reduce((count, item) => count + (item.t === "reads" ? item.tools.length : 1), 0);
   const fold = useMemo(() => foldEarlier(items), [items]);

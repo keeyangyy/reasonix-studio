@@ -65,18 +65,18 @@ export function StepsFold({ open, onOpen, calls, failures, thoughts, words, noti
 
 /** StepsBlock reads the current mode and the manual open state for one steps
  *  row of the transcript and hands everything to StepsFold. */
-export function StepsBlock({ row, opened, onOpened, draw }: {
+export function StepsBlock({ id, row, opened, onOpened, draw }: {
+  id: string;
   row: StepsRow;
   opened: Record<string, boolean>;
   onOpened: Dispatch<SetStateAction<Record<string, boolean>>>;
   draw: (rows: Row[]) => ReactNode;
 }) {
   const foldModes = useFoldModes();
-  const key = `steps:${row.id}`;
-  const open = opened[key] ?? startsOpenSteps(foldModes.midsteps, row.live, row.turnLive);
+  const open = opened[id] ?? startsOpenSteps(foldModes.midsteps, row.live, row.turnLive);
   const stats = stepStats(row.steps, failureCount);
   return (
-    <StepsFold open={open} onOpen={(next) => onOpened((all) => (all[key] === next ? all : { ...all, [key]: next }))} {...stats} now={runningStepTool(row.steps)}>
+    <StepsFold open={open} onOpen={(next) => onOpened((all) => (all[id] === next ? all : { ...all, [id]: next }))} {...stats} now={runningStepTool(row.steps)}>
       {draw(row.steps)}
     </StepsFold>
   );

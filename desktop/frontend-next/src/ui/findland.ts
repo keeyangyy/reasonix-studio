@@ -9,6 +9,8 @@ type Land = (
   selector: string,
   clear?: number,
   then?: (found: HTMLElement, root: HTMLElement) => boolean,
+  highlight?: boolean,
+  reveal?: boolean,
 ) => void;
 
 // The find bar floats over the transcript's top edge, so a found row is landed
@@ -117,6 +119,18 @@ export function landingBox(el: HTMLElement): HTMLElement {
 export function renderedBox(el: HTMLElement): HTMLElement {
   if (el.getClientRects().length > 0) return el;
   return (el.firstElementChild as HTMLElement | null) ?? el;
+}
+
+/** What a landing measures for its target. With reveal the folds around it
+ *  open first (rail and find jumps); without, folds stay as the reader left
+ *  them and an element with no layout box yields its enclosing fold, or null,
+ *  so a caller never writes a bogus scrollTop from an empty rect. */
+export function boxOf(found: HTMLElement, reveal: boolean): HTMLElement | null {
+  if (reveal) return landingBox(found);
+  const box = renderedBox(found);
+  if (box.getClientRects().length > 0) return box;
+  const fold = found.closest("details");
+  return fold && fold.getClientRects().length > 0 ? (fold as HTMLElement) : null;
 }
 
 /** Keeps the find paint on what is mounted. Rows mount as the reader scrolls and

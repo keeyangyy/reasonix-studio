@@ -106,7 +106,7 @@ describe("process rows gathered into one block", () => {
     expect(shape([me("u", "go"), ran("t1"), ran("t2")])).toEqual(["user", "steps:1"]);
   });
 
-  it("marks a block live while the non-intermediate step right after it has not ended", () => {
+  it("keeps a block live while the row after it is still the running turn's last, until more content follows", () => {
     const items = [me("u", "go"), thought("a", "one"), ran("t1"), { ...said("s1", "found it"), done: false } as Item];
     const block = transcriptRows(items, { running: true }).find((r) => "steps" in r)!;
     expect("steps" in block && block.turnLive).toBe(true);
@@ -114,8 +114,15 @@ describe("process rows gathered into one block", () => {
 
     const settled = [me("u", "go"), thought("a", "one"), ran("t1"), said("s1", "found it")];
     const done = transcriptRows(settled, { running: true }).find((r) => "steps" in r)!;
-    expect("steps" in done && done.live).toBe(false);
+    // The reply was finished, but it is still the last thing said: it may be the
+    // final answer, so the block stays open until more content follows.
+    expect("steps" in done && done.live).toBe(true);
     expect("steps" in done && done.turnLive).toBe(true);
+
+    const more = [...settled, thought("b", "still going")];
+    const after = transcriptRows(more, { running: true }).find((r) => "steps" in r)!;
+    expect("steps" in after && after.live).toBe(false);
+    expect("steps" in after && after.turnLive).toBe(true);
   });
 
   it("marks a block not live once its turn is no longer the running one", () => {
@@ -213,8 +220,13 @@ describe("process block timing metadata", () => {
 
     const settled = [me("u", "q"), said("s1", "继续：查一下"), ran("t1"), said("s2", "found it")];
     const done = transcriptRows(settled, { running: true, scope: "short" }).find((r) => "steps" in r)!;
-    expect("steps" in done && done.live).toBe(false);
+    expect("steps" in done && done.live).toBe(true);
     expect("steps" in done && done.turnLive).toBe(true);
+
+    const more = [...settled, thought("a", "more work")];
+    const after = transcriptRows(more, { running: true, scope: "short" }).find((r) => "steps" in r)!;
+    expect("steps" in after && after.live).toBe(false);
+    expect("steps" in after && after.turnLive).toBe(true);
   });
 });
 

@@ -237,7 +237,11 @@ function groupTurn(rows: Row[], turnLive: boolean, scope: FoldScope, width: numb
     const row = out[i];
     if (!("steps" in row)) continue;
     const next = out[i + 1];
-    row.live = turnLive && (next === undefined || !shownSettled(next));
+    // Running turn: a block stays open while the row after it is still the
+    // last thing the turn has said — its reply may yet be the final one — and
+    // folds once more content follows (it is a mid-process block) or the turn
+    // ends.
+    row.live = turnLive && (next === undefined || !shownSettled(next) || i + 1 === out.length - 1);
   }
   return out;
 }

@@ -162,12 +162,16 @@ describe("process rows under one block", () => {
 });
 
 describe("the process-fold mode decides when a block is open", () => {
-  it("进行中展开: open while the next non-intermediate step is still streaming, closed once it ends", () => {
+  it("进行中展开: open while the next row is streaming or still the turn's last, closed once more content follows or the turn ends", () => {
     setFoldModes({ midsteps: "live" });
     const streaming = [...turn.slice(0, 4), said("s1", "found it", false)];
     const { rerender } = render(view(streaming, { turnRunning: true }));
     expect(blocks()[0].open).toBe(true);
     rerender(view(turn, { turnRunning: true }));
+    expect(blocks()[0].open).toBe(true); // the finished reply may still be the final answer
+    rerender(view([...turn, thought("c", "more work")], { turnRunning: true }));
+    expect(blocks()[0].open).toBe(false); // more content followed: confirmed mid-process
+    rerender(view(turn, { turnRunning: false }));
     expect(blocks()[0].open).toBe(false);
   });
 
@@ -185,5 +189,33 @@ describe("the process-fold mode decides when a block is open", () => {
     expect(blocks()[0].open).toBe(false);
     rerender(view(turn, { turnRunning: false }));
     expect(blocks()[0].open).toBe(false);
+  });
+});
+
+describe("a process block keeps its identity when its rows grow at either end", () => {
+  it("keeps the same element and the manual open state when an older page prepends rows into it", () => {
+    setFoldModes({ midsteps: "folded" });
+    const later: Item[] = [thought("b", "second thought"), ran("t2"), said("s1", "found it")];
+    const { rerender } = render(view(later));
+    expect(blocks()).toHaveLength(1);
+    const first = blocks()[0];
+    expect(first.open).toBe(false);
+    fireEvent.click(first.querySelector("summary")!);
+    first.open = true;
+    fireEvent(first, new Event("toggle"));
+    expect(blocks()[0].open).toBe(true);
+
+    rerender(view([thought("a", "first thought"), ran("t1"), ...later]));
+    expect(blocks()).toHaveLength(1);
+    expect(blocks()[0]).toBe(first); // not remounted
+    expect(blocks()[0].open).toBe(true); // the reader's choice survives
+  });
+
+  it("keeps the same element when streaming appends rows to its tail", () => {
+    setFoldModes({ midsteps: "folded" });
+    const { rerender } = render(view([thought("b", "second thought"), ran("t2"), said("s1", "found it")]));
+    const first = blocks()[0];
+    rerender(view([thought("b", "second thought"), ran("t2"), ran("t3"), said("s1", "found it")]));
+    expect(blocks()[0]).toBe(first);
   });
 });
