@@ -19,18 +19,20 @@
     - **低风险**（`Blast-radius: local`）：至少有一个 review 引擎实际评审过即可——主审查引擎实际评审通过，或任意其他 review 引擎实际评审通过（其 check 为 `success`）。主审查引擎限流（`neutral`）不阻塞。
     - **高风险**（`Blast-radius: cross-component` / `broad`，或未声明、声明无效）：必须主审查引擎（当前 CodeRabbit）实际评审通过；它限流时按下方限流规则等够时间补审，不能用其他 review 引擎顶替。
     - 没有任何 review 引擎实际评审过（全部限流、失败或未运行）：不能合并。
-  - 「主审查引擎已实际评审」= `CodeRabbit` check 为 `success`，或曾成功评审、后续 push 使当前 head 的 check 变为 `skipped`；「其他 review 引擎已实际评审」= 该引擎的 check 为 `success`（当前为 `PR-Agent Review`）。
+  - 「主审查引擎已实际评审」= `CodeRabbit` check 为 `success`，或曾成功评审、后续 push 使当前 head 的 check 变为 `skipped`。
+  - 「其他 review 引擎已实际评审」= 该引擎的 check 为 `success`，且其审查产出（汇总评论/行内评论）能证明它评审了当前 head；被引擎自身忽略或跳过的 `success` 不算——例如 PR-Agent 对 `[Auto]` 等忽略标题会跳过评审仍退出 0，此时 `PR-Agent Review` 虽为 `success` 也不计入。
   - 例外（无需评审即可合并）：PR 描述含 `@coderabbitai ignore`；或标题命中 `ignore_title_keywords`；或用户明确授权跳过当前 PR 的评审（含限流场景）。这些情况下 `CodeRabbit` check 为 `skipped` 也无须先前成功评审。
   - 用户授权跳过的留痕：在 PR 评论里留一句 comment 说明用户已授权跳过本 PR 的评审。
   - `CodeRabbit` check 结论：`success` = 评审完成；`skipped` = 主动跳过/命中 ignore 标题，或已评审过后的 push 跳过（`Review skipped: incremental reviews are disabled`）；`neutral`（标题 `Review rate limited`，summary 为 `Review limit reached`）= 限流未实际评审；`pending` / `cancelled` = 未出结论。
   - **`neutral` 不算评审通过**；GitHub 的 required check 把 `neutral`/`skipped` 当通过，不能只看门禁颜色。低风险 PR 可按审查门槛由任意其他 review 引擎通过顶上；高风险 PR 的 `neutral` 仍不能合并。
   - **`pending` / `cancelled` 会阻塞合并**：required check 未满足，GitHub 直接阻止合并（不论风险分级、其他引擎是否通过），须等主审查引擎给出结论再判断；check 尚未出现（刚转 ready 约 1 分钟）同样等它出现。
   - **合并前核对（`gh` 只读）**：
-    - 门禁结论：`gh pr view <n> --json reviewDecision,statusCheckRollup --jq '{rd:.reviewDecision, cr:[.statusCheckRollup[]|select(.name=="CodeRabbit")|.conclusion], pa:[.statusCheckRollup[]|select(.name=="PR-Agent Review")|.conclusion]}'` → 判定顺序：
+    - 门禁结论：`gh pr view <n> --json reviewDecision,statusCheckRollup --jq '{rd:.reviewDecision, cr:[.statusCheckRollup[]|select(.name=="CodeRabbit")|{status,conclusion}], pa:[.statusCheckRollup[]|select(.name=="PR-Agent Review")|{status,conclusion}]}'` → 判定顺序：
       - 先看 PR 描述的 `Blast-radius` 判风险：`local` 低风险；`cross-component` / `broad` / 缺失或无效为高风险。
       - `rd` 不是 `CHANGES_REQUESTED`。
-      - `cr` 为 `SUCCESS` 即主审查引擎（当前 CodeRabbit）已实际评审；`NEUTRAL` 表示限流未评审：高风险不能合并，低风险看其他 review 引擎是否有 `SUCCESS`（当前 `pa`，任意一个实际评审通过即可合并）；`SKIPPED` 按下条区分。
-      - `PENDING` / `CANCELLED` 时 required check 未满足，等它出结论；`cr` 为空（刚转 ready 时 CodeRabbit check 约 1 分钟才出现）= 未评审，等 check 出现后再判断。
+      - 先看 `status`：`QUEUED` / `IN_PROGRESS` 表示还在运行（此时 `conclusion` 为空），等它完成再判断。
+      - `cr.conclusion` 为 `SUCCESS` 即主审查引擎（当前 CodeRabbit）已实际评审；`SKIPPED` 按下条区分；`NEUTRAL` 表示限流未评审——高风险不能合并，低风险看 `pa.conclusion`（任意一个实际评审通过即可合并）。
+      - `conclusion` 为 `CANCELLED` 时 required check 未满足，等它重跑出结论；`cr` 为空或尚未出现（刚转 ready 约 1 分钟才出现）= 未评审，等 check 出现后再判断。
     - `SKIPPED` 含义：看是否有成功评审的痕迹：
       - 评审摘要评论：`gh pr view <n> --json comments --jq '[.comments[]|select(.author.login|startswith("coderabbitai"))|select(.body|test("Review (limit reached|skipped)")|not)]|length'` > 0
       - 或 review 记录：`gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews --jq '.[].user.login'` 含 `coderabbitai`（没有 actionable 评论时可能没有 review 记录，只发摘要评论）
