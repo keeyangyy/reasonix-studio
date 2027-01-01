@@ -1,6 +1,9 @@
 package agent
 
 import (
+	"encoding/json"
+	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -40,9 +43,9 @@ func TestDroppingASavedProjectionOnLoadLeavesItsReasonOnDisk(t *testing.T) {
 	if got := a.window().projectionDropped(); got != ProjectionDropHistory {
 		t.Fatalf("drop = %q, want %q", got, ProjectionDropHistory)
 	}
-	rec, err := sessionstore.ReadContextDrop(path)
-	if err != nil || rec == nil {
-		t.Fatalf("ReadContextDrop = %v, %v", rec, err)
+	rec := readContextDropFile(t, path)
+	if rec == nil {
+		t.Fatal("no context drop record written")
 	}
 	if rec.Stage != "load" || rec.Reason != string(ProjectionDropHistory) || rec.At.IsZero() ||
 		rec.CanonicalCount != 2 || rec.CoveredCount != 2 || rec.ProjectionVersion != 3 ||
@@ -80,9 +83,9 @@ func TestDroppingAProjectionForAnotherLineageLeavesItsReasonOnDisk(t *testing.T)
 	if got := a.window().projectionDropped(); got != ProjectionDropLineage {
 		t.Fatalf("drop = %q, want %q", got, ProjectionDropLineage)
 	}
-	rec, err := sessionstore.ReadContextDrop(path)
-	if err != nil || rec == nil {
-		t.Fatalf("ReadContextDrop = %v, %v", rec, err)
+	rec := readContextDropFile(t, path)
+	if rec == nil {
+		t.Fatal("no context drop record written")
 	}
 	if rec.Stage != "load" || rec.Reason != string(ProjectionDropLineage) ||
 		rec.LineageStored != "other-lineage" || rec.LineageOK ||
@@ -119,13 +122,30 @@ func TestWideningTheViewMidRunLeavesTheDropReasonOnDisk(t *testing.T) {
 
 	a.window().visibleByFullScan()
 
-	rec, err := sessionstore.ReadContextDrop(path)
-	if err != nil || rec == nil {
-		t.Fatalf("ReadContextDrop = %v, %v", rec, err)
+	rec := readContextDropFile(t, path)
+	if rec == nil {
+		t.Fatal("no context drop record written")
 	}
 	if rec.Stage != "runtime" || rec.Reason != string(ProjectionDropHistory) || rec.At.IsZero() ||
 		rec.CanonicalCount != 2 || rec.ProjectionVersion != 4 || rec.CoveredCount != 2 ||
 		rec.CoveredPrefixHash != "stale" || !rec.LineageOK {
 		t.Fatalf("drop record = %+v", rec)
 	}
+}
+
+// readContextDropFile reads the drop record a session left beside its checkpoints.
+func readContextDropFile(t *testing.T, path string) *sessionstore.ContextDropRecord {
+	t.Helper()
+	b, err := os.ReadFile(sessionstore.ContextDropPath(path))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		t.Fatalf("read context drop: %v", err)
+	}
+	var rec sessionstore.ContextDropRecord
+	if err := json.Unmarshal(b, &rec); err != nil {
+		t.Fatalf("decode context drop: %v", err)
+	}
+	return &rec
 }

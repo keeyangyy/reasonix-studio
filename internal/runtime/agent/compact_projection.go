@@ -527,8 +527,7 @@ func (a *contextWindow) compactToProjection(ctx context.Context, trigger, instru
 		a.emitCompactionAborted(trigger, compactionFailureCode(err))
 		return CompactionNoop, "", err
 	}
-	// Remember the finished fold beside the session so a reopened tab can
-	// rebuild its compression card; failure to record it never fails the fold.
+	// Remember the finished fold for a reopened tab's card; failure never fails the fold.
 	_ = sessionstore.WriteLatestCompaction(a.sessionPath(), sessionstore.LatestCompaction{
 		Trigger: trigger, Messages: len(fold), Summary: summary,
 		SourceTokens: sourceTokens, ProjectionTokens: projTokens,

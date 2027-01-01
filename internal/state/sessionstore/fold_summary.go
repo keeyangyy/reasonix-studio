@@ -14,12 +14,10 @@ import (
 	"reasonix/internal/state/store"
 )
 
-// FoldSummary is the companion record written beside a fold archive
-// (fold-<hash>.md). It keeps the projection that was serving when that archive
-// was written — its body without the system prompt, which a reader replaces
-// with the current one — so a branch created in the middle of the
-// conversation can rebuild the context the fold left behind instead of
-// summarizing the same span again.
+// FoldSummary is the companion record beside a fold archive (fold-<hash>.md):
+// the projection serving when that archive was written, without its system
+// prompt (a reader brings the current one). A branch cut mid-conversation
+// rebuilds its context from it instead of summarizing the span again.
 type FoldSummary struct {
 	// MD is the archive file this record belongs to (its base name).
 	MD      string `json:"md,omitempty"`
@@ -88,16 +86,11 @@ func ReadFoldSummary(archivePath string) (*FoldSummary, error) {
 	return &rec, nil
 }
 
-// RebuildCompactionStateFromFoldArchives gives targetPath a context projection
-// rebuilt from the companion records beside sourcePath's fold archives. A
-// branch cut before the source's serving fold cannot inherit that fold, but
-// the record written with an earlier fold carries the whole projection that
-// was serving then; the newest record whose covered prefix still matches msgs
-// supplies that body verbatim, led by this branch's own system prompt. The
-// recent tail (msgs[covered:]) is spliced live by the reader, so the branch's
-// model-visible view equals the source's was at the fork (except the system
-// prompt, which is allowed to be the current one). Reports whether targetPath
-// now holds a projection.
+// RebuildCompactionStateFromFoldArchives installs on targetPath a projection
+// rebuilt from sourcePath's fold records: the newest record whose covered prefix
+// still matches msgs supplies the body verbatim, led by this branch's own
+// system prompt; the reader splices msgs[covered:] live, so the branch's view
+// equals the source's at the fork. Reports whether targetPath now holds one.
 func RebuildCompactionStateFromFoldArchives(sourcePath, targetPath string, msgs []provider.Message) bool {
 	if strings.TrimSpace(targetPath) == "" || len(msgs) == 0 {
 		return false

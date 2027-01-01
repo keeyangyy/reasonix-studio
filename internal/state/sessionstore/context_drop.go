@@ -2,7 +2,6 @@ package sessionstore
 
 import (
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
 	"time"
@@ -59,25 +58,4 @@ func WriteContextDrop(sessionPath string, rec ContextDropRecord) error {
 	}
 	b = append(b, '\n')
 	return fileutil.AtomicWriteFileStrict(path, b, 0o644)
-}
-
-// ReadContextDrop returns the last projection drop recorded for a session, or
-// nil when none was.
-func ReadContextDrop(sessionPath string) (*ContextDropRecord, error) {
-	path := ContextDropPath(sessionPath)
-	if path == "" {
-		return nil, nil
-	}
-	b, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var rec ContextDropRecord
-	if err := json.Unmarshal(b, &rec); err != nil {
-		return nil, err
-	}
-	return &rec, nil
 }
