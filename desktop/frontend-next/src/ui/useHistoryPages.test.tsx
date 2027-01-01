@@ -140,3 +140,53 @@ it("does not treat a missing runtime as an unsupported paging route", async () =
   await act(async () => { await expect(result.current.load()).rejects.toBeInstanceOf(HttpError); });
   expect(port.history).not.toHaveBeenCalled();
 });
+
+it("continues to the next older page when the server stopped a page inside a turn, merging into one prepend", async () => {
+  const port = { history: vi.fn(async () => []), historyPage: vi.fn()
+    .mockResolvedValueOnce({ snapshot: "one", start: 4, end: 6, total: 6, hasMoreBefore: true, nextCursor: "c1", startsTurn: true,
+      messages: [{ role: "user", content: "tail", msgIndex: 4 }], toolContext: [] })
+    .mockResolvedValueOnce({ snapshot: "one", start: 2, end: 4, total: 6, hasMoreBefore: true, nextCursor: "c2", startsTurn: false,
+      messages: [{ role: "assistant", content: "mid", msgIndex: 3 }], toolContext: [] })
+    .mockResolvedValueOnce({ snapshot: "one", start: 0, end: 2, total: 6, hasMoreBefore: false, startsTurn: true,
+      messages: [{ role: "user", content: "head", msgIndex: 0 }], toolContext: [] }) };
+  const dispatch = vi.fn();
+  const { result } = renderHook(() => useHistoryPages(port, dispatch));
+  await act(async () => { await result.current.load(); });
+  expect(result.current.paging.revision).toBe(1);
+  await act(async () => { await result.current.paging.more(); });
+  expect(port.historyPage.mock.calls).toEqual([[], ["c1"], ["c2"]]);
+  expect(dispatch.mock.calls.map(([event]) => event.kind)).toEqual(["__restore", "__history_prepend"]);
+  expect(result.current.paging.revision).toBe(2);
+  expect(result.current.paging.hasMore).toBe(false);
+  expect(result.current.paging.earlier).toBe(0);
+});
+
+it("stops continuing after two pages when the server still has not reached a turn start", async () => {
+  const turn = (start: number, end: number, nextCursor?: string): HistoryPage => ({ snapshot: "one", start, end, total: 8, hasMoreBefore: start > 0,
+    nextCursor, startsTurn: false, messages: [{ role: "assistant", content: "m" + start, msgIndex: start }], toolContext: [] });
+  const port = { history: vi.fn(async () => []), historyPage: vi.fn()
+    .mockResolvedValueOnce({ ...turn(6, 8, "c1"), startsTurn: true })
+    .mockResolvedValueOnce(turn(4, 6, "c2"))
+    .mockResolvedValueOnce(turn(2, 4, "c3"))
+    .mockResolvedValueOnce(turn(0, 2)) };
+  const dispatch = vi.fn();
+  const { result } = renderHook(() => useHistoryPages(port, dispatch));
+  await act(async () => { await result.current.load(); });
+  await act(async () => { await result.current.paging.more(); });
+  expect(port.historyPage.mock.calls).toEqual([[], ["c1"], ["c2"]]);
+  expect(dispatch.mock.calls.map(([event]) => event.kind)).toEqual(["__restore", "__history_prepend"]);
+  expect(result.current.paging.hasMore).toBe(true);
+  expect(result.current.paging.earlier).toBe(2);
+});
+
+it("rejects a continued page that does not advance without committing it", async () => {
+  const port = { history: vi.fn(async () => []), historyPage: vi.fn()
+    .mockResolvedValueOnce(page())
+    .mockResolvedValueOnce(page()) };
+  const dispatch = vi.fn();
+  const { result } = renderHook(() => useHistoryPages(port, dispatch));
+  await act(async () => { await result.current.load(); });
+  await act(async () => { await expect(result.current.paging.more()).rejects.toThrow("history page did not advance"); });
+  expect(dispatch.mock.calls.map(([event]) => event.kind)).toEqual(["__restore"]);
+  expect(result.current.paging.failed).toBe(true);
+});

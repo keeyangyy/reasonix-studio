@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HttpError, type AgentPort } from "../port/port";
-import type { HistoryPage, LatestCompaction } from "../port/session";
+import type { HistoryPage, HistoryToolContext, LatestCompaction } from "../port/session";
 import { fromHistory, type SessionEvent } from "../state/session";
-import { latestCompactionWithin } from "../state/history_compaction";
+import { startLatestCompaction, within } from "../state/history_compaction";
+
+// One more() may continue into the next older page when the server's turn
+// alignment left the boundary inside a turn (a turn longer than its budget);
+// the loop stops at this many pages so a huge turn cannot load the whole log.
+const CONTINUED_PAGES = 2;
 
 export interface HistoryPaging {
   snapshot: string;
@@ -28,6 +33,25 @@ const projection = (page: HistoryPage, compaction?: LatestCompaction | null) => 
   snapshot: page.snapshot, toolContext: Array.isArray(page.toolContext) ? page.toolContext : [], turnStartedAt: page.turnStartedAt, compaction,
 });
 
+// Older pages come newest first; a continued fetch hands them to one
+// fromHistory so turn boundaries, tool pairing and the compaction anchor still
+// span the merged run (the server's turn alignment can leave a boundary page
+// before a turn start).
+const projectionOf = (pages: HistoryPage[], compaction?: LatestCompaction | null) => {
+  const ordered = [...pages].reverse();
+  const messages = ordered.flatMap((page) => (Array.isArray(page.messages) ? page.messages : []));
+  const seen = new Map<string, HistoryToolContext>();
+  for (const page of pages) {
+    for (const ref of Array.isArray(page.toolContext) ? page.toolContext : []) {
+      const key = `${ref.messageIndex}:${ref.ordinal}`;
+      if (!seen.has(key)) seen.set(key, ref);
+    }
+  }
+  const toolContext = [...seen.values()].sort((a, b) => a.messageIndex - b.messageIndex || a.ordinal - b.ordinal);
+  const oldest = pages[pages.length - 1];
+  return fromHistory(messages, { snapshot: pages[0].snapshot, toolContext, turnStartedAt: oldest?.turnStartedAt, compaction });
+};
+
 function checkedPage(page: HistoryPage): HistoryPage {
   if (!page || !Array.isArray(page.messages) || typeof page.snapshot !== "string" ||
       !Number.isSafeInteger(page.start) || !Number.isSafeInteger(page.end) || !Number.isSafeInteger(page.total) ||
@@ -52,22 +76,41 @@ export function useHistoryPages(port: Pick<AgentPort, "history" | "historyPage" 
   const load = useCallback(async (applies: () => boolean = () => true) => {
     const epoch = ++owner.epoch;
     const valid = () => current.current === owner && epoch === owner.epoch && applies();
+    const started = performance.now();
     owner.cursor = "";
     owner.more = null;
     setState((old) => ({ ...old, hasMore: false, busy: true, failed: false }));
     try {
       let page: HistoryPage | undefined;
-      if (owner.paging && port.historyPage) {
-        try { page = checkedPage(await port.historyPage()); }
+      const pageRead = owner.paging && port.historyPage ? port.historyPage() : undefined;
+      // The compaction read runs beside the page request; its wait budget
+      // starts at within() below, so a slow page request does not spend it.
+      const compactionRead = startLatestCompaction(port);
+      if (pageRead) {
+        try { page = checkedPage(await pageRead); }
         catch (error) {
           if (!unsupported(error)) throw error;
           owner.paging = false;
         }
       }
+      const sent = performance.now();
       const messages = page ? null : await port.history();
-      const compaction = await latestCompactionWithin(port);
+      const fetched = performance.now();
+      const compaction = await within(compactionRead, 1500);
+      const compacted = performance.now();
       if (!valid()) return;
       const restored = page ? projection(page, compaction) : fromHistory(messages ?? [], { compaction });
+      if (import.meta.env.DEV) {
+        const projected = performance.now();
+        console.debug("history: load timing", {
+          pageMs: Math.round(sent - started),
+          historyMs: Math.round(fetched - sent),
+          compactionMs: Math.round(compacted - fetched),
+          projectMs: Math.round(projected - compacted),
+          totalMs: Math.round(projected - started),
+          items: restored.items.length,
+        });
+      }
       owner.cursor = page?.nextCursor ?? "";
       owner.snapshot = page?.snapshot ?? "";
       owner.before = page?.start ?? 0;
@@ -88,17 +131,30 @@ export function useHistoryPages(port: Pick<AgentPort, "history" | "historyPage" 
     const cursor = owner.cursor;
     const valid = () => current.current === owner && epoch === owner.epoch;
     setState((old) => ({ ...old, busy: true, failed: false }));
-    const pending = port.historyPage(cursor).then((page) => {
-      if (!valid()) return;
-      checkedPage(page);
-      if (page.snapshot !== owner.snapshot) return load();
-      if (page.end !== owner.before || page.total !== owner.total || page.start >= page.end) throw new Error("history page did not advance");
-      owner.cursor = page.nextCursor ?? "";
-      owner.before = page.start;
+    const pending = (async () => {
+      const pages: HistoryPage[] = [];
+      for (;;) {
+        const at = pages[pages.length - 1]?.nextCursor ?? cursor;
+        const page = checkedPage(await port.historyPage!(at));
+        if (!valid()) return;
+        if (page.snapshot !== owner.snapshot) { await load(); return; }
+        const first = pages[0];
+        if (first) {
+          if (page.total !== first.total || page.end !== first.start || page.start >= page.end) throw new Error("history page did not advance");
+        } else if (page.end !== owner.before || page.total !== owner.total || page.start >= page.end) {
+          throw new Error("history page did not advance");
+        }
+        pages.push(page);
+        if (page.startsTurn === false && page.nextCursor && pages.length < CONTINUED_PAGES) continue;
+        break;
+      }
+      const oldest = pages[pages.length - 1];
+      owner.cursor = oldest.nextCursor ?? "";
+      owner.before = oldest.start;
       owner.more = null;
-      dispatch({ kind: "__history_prepend", ...projection(page, owner.compaction) });
+      dispatch({ kind: "__history_prepend", ...projectionOf(pages, owner.compaction) });
       setState((old) => ({ ...old, revision: old.revision + 1, hasMore: !!owner.cursor, busy: false, failed: false, earlier: owner.before }));
-    }).catch(async (error) => {
+    })().catch(async (error) => {
       if (!valid()) return;
       if (error instanceof HttpError && error.reason?.code === "history.snapshot_changed") { await load(); return; }
       setState((old) => ({ ...old, busy: false, failed: true }));

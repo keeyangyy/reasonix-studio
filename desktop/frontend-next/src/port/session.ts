@@ -70,6 +70,9 @@ export interface HistoryPage {
   hasMoreBefore: boolean;
   nextCursor?: string;
   turnStartedAt?: number;
+  /** The first message of this page opens an authored turn (backend-reported;
+   *  absent on servers without turn alignment). */
+  startsTurn?: boolean;
 }
 
 // The last completed compaction recorded beside the session: GET
