@@ -3,9 +3,11 @@ package sessionstore
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"time"
 
@@ -29,9 +31,12 @@ type FoldSummary struct {
 	CoveredCount      int                `json:"covered_count,omitempty"`
 	CoveredPrefixHash string             `json:"covered_prefix_hash,omitempty"`
 	SummaryHash       string             `json:"summary_hash,omitempty"`
-	ProjectionVersion uint64             `json:"projection_version,omitempty"`
-	Generation        uint64             `json:"generation,omitempty"`
-	CreatedAt         time.Time          `json:"created_at"`
+	// SummaryInputCount is how many canonical messages the summary was written
+	// over; a rebuild rejects a record whose input reached past the fork point.
+	SummaryInputCount int       `json:"summary_input_count,omitempty"`
+	ProjectionVersion uint64    `json:"projection_version,omitempty"`
+	Generation        uint64    `json:"generation,omitempty"`
+	CreatedAt         time.Time `json:"created_at"`
 }
 
 // FoldSummaryPath is the companion path for a fold archive path: the same
@@ -45,7 +50,10 @@ func FoldSummaryPath(archivePath string) string {
 }
 
 // WriteFoldSummary publishes rec beside the archive at archivePath. The write
-// is atomic so a reader never sees half a record.
+// is atomic so a reader never sees half a record. A repeated span reuses the
+// archive's content-hash name, so a differing record is kept under an
+// occurrence name (fold-<hash>.2.summary.json) instead of replacing the
+// projection snapshot already there.
 func WriteFoldSummary(archivePath string, rec FoldSummary) error {
 	path := FoldSummaryPath(archivePath)
 	if path == "" {
@@ -53,6 +61,9 @@ func WriteFoldSummary(archivePath string, rec FoldSummary) error {
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
+	}
+	if existing, err := ReadFoldSummary(archivePath); err == nil && existing != nil && !sameFoldSummary(*existing, rec) {
+		path = nextFoldSummaryPath(path)
 	}
 	if rec.CreatedAt.IsZero() {
 		rec.CreatedAt = time.Now().UTC()
@@ -65,13 +76,27 @@ func WriteFoldSummary(archivePath string, rec FoldSummary) error {
 	return fileutil.AtomicWriteFileStrict(path, b, 0o644)
 }
 
-// ReadFoldSummary returns the record beside archivePath, or nil when the
-// archive has none.
-func ReadFoldSummary(archivePath string) (*FoldSummary, error) {
-	path := FoldSummaryPath(archivePath)
-	if path == "" {
-		return nil, nil
+// nextFoldSummaryPath finds the first free occurrence name for a companion path.
+func nextFoldSummaryPath(path string) string {
+	base := strings.TrimSuffix(path, ".summary.json")
+	for i := 2; ; i++ {
+		candidate := fmt.Sprintf("%s.%d.summary.json", base, i)
+		if _, err := os.Stat(candidate); errors.Is(err, os.ErrNotExist) {
+			return candidate
+		}
 	}
+}
+
+// sameFoldSummary reports whether two records describe the same projection.
+func sameFoldSummary(a, b FoldSummary) bool {
+	return a.CoveredCount == b.CoveredCount && a.CoveredPrefixHash == b.CoveredPrefixHash &&
+		a.SummaryHash == b.SummaryHash && a.SummaryInputCount == b.SummaryInputCount &&
+		a.ProjectionVersion == b.ProjectionVersion && a.Generation == b.Generation &&
+		len(a.Messages) == len(b.Messages) && reflect.DeepEqual(a.Messages, b.Messages)
+}
+
+// readFoldSummaryFile reads one companion record from its own path.
+func readFoldSummaryFile(path string) (*FoldSummary, error) {
 	b, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
@@ -86,11 +111,21 @@ func ReadFoldSummary(archivePath string) (*FoldSummary, error) {
 	return &rec, nil
 }
 
+// ReadFoldSummary returns the record beside archivePath, or nil when the
+// archive has none.
+func ReadFoldSummary(archivePath string) (*FoldSummary, error) {
+	path := FoldSummaryPath(archivePath)
+	if path == "" {
+		return nil, nil
+	}
+	return readFoldSummaryFile(path)
+}
+
 // RebuildCompactionStateFromFoldArchives installs on targetPath a projection
-// rebuilt from sourcePath's fold records: the newest record whose covered prefix
-// still matches msgs supplies the body verbatim, led by this branch's own
-// system prompt; the reader splices msgs[covered:] live, so the branch's view
-// equals the source's at the fork. Reports whether targetPath now holds one.
+// rebuilt from sourcePath's fold records: the newest record whose covered
+// prefix matches msgs and whose summary input ended by the fork supplies the
+// body verbatim, led by this branch's own system prompt; the reader then
+// splices msgs[covered:] live. Reports whether targetPath now holds one.
 func RebuildCompactionStateFromFoldArchives(sourcePath, targetPath string, msgs []provider.Message) bool {
 	if strings.TrimSpace(targetPath) == "" || len(msgs) == 0 {
 		return false
@@ -112,8 +147,13 @@ func RebuildCompactionStateFromFoldArchives(sourcePath, targetPath string, msgs 
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".summary.json") {
 			continue
 		}
-		rec, err := ReadFoldSummary(filepath.Join(dir, strings.TrimSuffix(e.Name(), ".summary.json")+".md"))
+		rec, err := readFoldSummaryFile(filepath.Join(dir, e.Name()))
 		if err != nil || rec == nil || len(rec.Messages) == 0 {
+			continue
+		}
+		// The summary was written over the whole visible history, not only the
+		// covered prefix: reject a record whose input reached past the fork.
+		if rec.SummaryInputCount <= 0 || rec.SummaryInputCount > len(msgs) {
 			continue
 		}
 		cov := rec.CoveredCount
@@ -153,6 +193,7 @@ func RebuildCompactionStateFromFoldArchives(sourcePath, targetPath string, msgs 
 			CoveredCount:      best.CoveredCount,
 			CoveredPrefixHash: bestHash,
 			SummaryHash:       best.SummaryHash,
+			SummaryInputCount: best.SummaryInputCount,
 		},
 		UpdatedAt: time.Now().UTC(),
 	}

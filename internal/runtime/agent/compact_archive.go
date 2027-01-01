@@ -133,6 +133,7 @@ func (a *contextWindow) archiveFoldSummary(archivePath, trigger string, state se
 		rec.CoveredCount = state.Projection.CoveredCount
 		rec.CoveredPrefixHash = state.Projection.CoveredPrefixHash
 		rec.SummaryHash = state.Projection.SummaryHash
+		rec.SummaryInputCount = state.Projection.SummaryInputCount
 		rec.ProjectionVersion = state.Projection.ProjectionVersion
 		rec.Generation = state.Generation
 	}

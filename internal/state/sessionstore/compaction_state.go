@@ -228,8 +228,12 @@ type ContextProjection struct {
 	// so append-only growth can be distinguished from prefix edits/rewrites.
 	CoveredPrefixHash string `json:"covered_prefix_hash,omitempty"`
 	SummaryHash       string `json:"summary_hash,omitempty"`
-	SourceTokens      int    `json:"source_tokens,omitempty"`
-	ProjectionTokens  int    `json:"projection_tokens,omitempty"`
+	// SummaryInputCount is the canonical prefix length the summary saw (the
+	// whole visible history, not only the covered prefix); a branch rebuild
+	// refuses a body that saw past the fork. Zero means unknown.
+	SummaryInputCount int `json:"summary_input_count,omitempty"`
+	SourceTokens      int `json:"source_tokens,omitempty"`
+	ProjectionTokens  int `json:"projection_tokens,omitempty"`
 	// ViewInputHash/ViewOutputHash make free maintenance idempotent across
 	// retries and resume. They fingerprint the visible view, not canonical
 	// storage, so a projection can evolve without rewriting the transcript.

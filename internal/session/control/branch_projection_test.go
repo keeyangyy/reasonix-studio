@@ -203,7 +203,7 @@ func TestBranchAtBeforeTheServingFoldRebuildsProjectionFromArchive(t *testing.T)
 	outputs := store.SessionOutputsDir(parent)
 	if err := sessionstore.WriteFoldSummary(filepath.Join(outputs, "fold-abcdef.md"), sessionstore.FoldSummary{
 		MD: "fold-abcdef.md", Trigger: "manual", CreatedAt: time.Now().UTC(),
-		Messages: archived, CoveredCount: covered,
+		Messages: archived, CoveredCount: covered, SummaryInputCount: branchEnd,
 		CoveredPrefixHash: sessionstore.CoveredPrefixHash(canonical[:branchEnd], covered),
 		SummaryHash:       "sh", ProjectionVersion: 2, Generation: 1,
 	}); err != nil {

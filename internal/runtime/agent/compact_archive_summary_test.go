@@ -52,6 +52,7 @@ func TestALaterFoldArchiveKeepsTheServingProjectionWithoutItsSystemPrompt(t *tes
 			CoveredCount:      12,
 			CoveredPrefixHash: "hash12",
 			SummaryHash:       "sh",
+			SummaryInputCount: 12,
 		},
 	}
 	(&contextWindow{}).archiveFoldSummary(archive, CompactionTriggerManual, state, true)
@@ -64,7 +65,7 @@ func TestALaterFoldArchiveKeepsTheServingProjectionWithoutItsSystemPrompt(t *tes
 		t.Fatalf("companion record = %+v", rec)
 	}
 	if rec.CoveredCount != 12 || rec.CoveredPrefixHash != "hash12" || rec.SummaryHash != "sh" ||
-		rec.ProjectionVersion != 2 || rec.Generation != 5 {
+		rec.SummaryInputCount != 12 || rec.ProjectionVersion != 2 || rec.Generation != 5 {
 		t.Fatalf("companion record lost the serving projection's identity: %+v", rec)
 	}
 	if len(rec.Messages) != 3 {

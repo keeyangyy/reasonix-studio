@@ -251,6 +251,7 @@ func (a *contextWindow) compressVisibleRange(
 		transcriptVersion: snap.transcriptVersion, projectionVersion: snap.projectionVersion, generation: snap.generation,
 		activeTurn: a.activeTurnCreatedAt.Load(), trigger: trigger, summary: summary,
 		inputHash: inputHash, outputHash: outputHash, sourceTokens: result.SourceTokens, projectionTokens: projectionTokens,
+		summaryInputCount: len(snap.canonical),
 	})
 	if err != nil {
 		if errors.Is(err, errCompressStaleContext) {
@@ -521,7 +522,7 @@ func (a *contextWindow) compactToProjection(ctx context.Context, trigger, instru
 		transcriptVersion: transcriptVersion, projectionVersion: startProjectionVersion,
 		generation: startGeneration, activeTurn: activeTurn, trigger: trigger,
 		summary: summary, inputHash: viewInputHash, outputHash: viewOutputHash,
-		sourceTokens: sourceTokens, projectionTokens: projTokens,
+		sourceTokens: sourceTokens, projectionTokens: projTokens, summaryInputCount: len(canonical),
 	})
 	if err != nil {
 		a.emitCompactionAborted(trigger, compactionFailureCode(err))

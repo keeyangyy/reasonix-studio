@@ -20,6 +20,8 @@ type summaryProjectionCommit struct {
 	activeTurn                                       int64
 	trigger, summary, inputHash, outputHash          string
 	sourceTokens, projectionTokens                   int
+	// summaryInputCount is how many canonical messages the summary saw.
+	summaryInputCount int
 }
 
 // commitSummaryProjection CAS-installs a checkpoint under compactionMu:
@@ -112,7 +114,8 @@ func (a *contextWindow) summaryProjectionState(commit summaryProjectionCommit) s
 			Messages: commit.projected, TranscriptVersion: commit.transcriptVersion,
 			ProjectionVersion: projectionVersion, CoveredCount: commit.covered, CoveredPrefixHash: coveredHash,
 			SummaryHash: summaryHash, SourceTokens: commit.sourceTokens, ProjectionTokens: commit.projectionTokens,
-			ViewInputHash: commit.inputHash, ViewOutputHash: commit.outputHash, CreatedAt: now,
+			SummaryInputCount: commit.summaryInputCount,
+			ViewInputHash:     commit.inputHash, ViewOutputHash: commit.outputHash, CreatedAt: now,
 		},
 		LastReceipt: receipt, UpdatedAt: now,
 	}
