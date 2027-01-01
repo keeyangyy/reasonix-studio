@@ -15,14 +15,16 @@
 
 ### 安装与运行
 
-CLI 以独立压缩包发布：每个 `studio-v2.*` 发布的 Assets 里都有 `reasonix-<系统>-<架构>.zip`。
-解压后把 `reasonix.exe` 放进 PATH 中的目录，或直接用完整路径运行：
+桌面版安装器把 CLI 装到 `%LOCALAPPDATA%\Programs\Reasonix Studio\bin\reasonix.exe`，并随桌面
+应用一起更新。安装时默认勾选「把 reasonix 加入用户 PATH」，新开的终端可直接运行 `reasonix`；
+不勾选时用完整路径运行：
 
 ```powershell
-& "C:\Tools\reasonix\reasonix.exe" --help
+& "$env:LOCALAPPDATA\Programs\Reasonix Studio\bin\reasonix.exe" --help
 ```
 
-升级时重新下载新的 CLI 压缩包，或运行 `reasonix upgrade`。
+也可以单独下载 CLI 压缩包：每个 `studio-v2.*` 发布的 Assets 里都有 `reasonix-<系统>-<架构>.zip`，
+解压后把 `reasonix.exe` 放进 PATH 中的目录。卸载桌面应用时会从用户 PATH 移除它添加的那一项。
 
 ### 首次配置
 

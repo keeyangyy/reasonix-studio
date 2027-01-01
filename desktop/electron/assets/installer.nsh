@@ -50,6 +50,7 @@
     SetRegView 32
   ${EndIf}
   Pop $R9
+  !insertmacro rxSyncCliPath
 !macroend
 
 # An update runs the *previous* install's uninstaller, and that uninstaller
@@ -194,4 +195,81 @@
       Goto rxCloseLoop
     rxClosed:
   ${endIf}
+!macroend
+
+# The CLI rides in bin/ next to the app. PATH is the user's own Environment
+# value: the script edits it through the registry's raw value so %VAR%
+# references, its value kind and unrelated entries (empty ones included) stay.
+!macro rxPathScript
+  InitPluginsDir
+  FileOpen $0 "$PLUGINSDIR\rxpath.ps1" w
+  FileWrite $0 "param([string]$$Dir, [string]$$Action)$\r$\n"
+  FileWrite $0 "$$entry = $$Dir.TrimEnd('\')$\r$\n"
+  FileWrite $0 "$$key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $$true)$\r$\n"
+  FileWrite $0 "if ($$key -eq $$null) { exit 0 }$\r$\n"
+  FileWrite $0 "$$kind = [Microsoft.Win32.RegistryValueKind]::ExpandString$\r$\n"
+  FileWrite $0 "$$raw = ''$\r$\n"
+  FileWrite $0 "if ($$key.GetValueNames() -contains 'Path') { $$raw = $$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); $$kind = $$key.GetValueKind('Path') }$\r$\n"
+  FileWrite $0 "$$parts = @()$\r$\n"
+  FileWrite $0 "if ($$raw) { $$parts = @($$raw.Split(';')) }$\r$\n"
+  FileWrite $0 "$$has = @($$parts | Where-Object { $$_.TrimEnd('\') -ieq $$entry }).Count -gt 0$\r$\n"
+  FileWrite $0 "if ($$Action -eq 'add' -and -not $$has) { $$parts = @($$parts + $$entry) }$\r$\n"
+  FileWrite $0 "elseif ($$Action -eq 'remove' -and $$has) { $$parts = @($$parts | Where-Object { $$_.TrimEnd('\') -ine $$entry }) }$\r$\n"
+  FileWrite $0 "else { $$key.Close(); exit 0 }$\r$\n"
+  FileWrite $0 "$$key.SetValue('Path', ($$parts -join ';'), $$kind)$\r$\n"
+  FileWrite $0 "$$key.Close()$\r$\n"
+  FileClose $0
+!macroend
+
+!macro rxPathApply action
+  Push $0
+  Push $1
+  !insertmacro rxPathScript
+  nsExec::Exec `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\rxpath.ps1" "$INSTDIR\bin" ${action}`
+  Pop $1
+  Pop $1
+  Pop $0
+!macroend
+
+!macro rxSyncCliPath
+  ${If} $RxAddPath == "0"
+    !insertmacro rxPathApply remove
+  ${Else}
+    !insertmacro rxPathApply add
+  ${EndIf}
+!macroend
+
+!ifndef BUILD_UNINSTALLER
+  !include nsDialogs.nsh
+  Var RxPathCheckbox
+  Var RxAddPath
+
+  !macro customPageAfterChangeDir
+    Page custom rxPathPageCreate rxPathPageLeave
+  !macroend
+
+  Function rxPathPageCreate
+    nsDialogs::Create 1018
+    Pop $0
+    ${If} $0 == error
+      Abort
+    ${EndIf}
+    StrCmp $LANGUAGE 2052 rxPathZh
+      ${NSD_CreateCheckbox} 0 0 100% 12u "Add reasonix to your user PATH (run reasonix in a new terminal)"
+      Goto rxPathCheckboxDone
+    rxPathZh:
+      ${NSD_CreateCheckbox} 0 0 100% 12u "把 reasonix 加入用户 PATH（新开的终端可直接运行 reasonix）"
+    rxPathCheckboxDone:
+    Pop $RxPathCheckbox
+    ${NSD_Check} $RxPathCheckbox
+    nsDialogs::Show
+  FunctionEnd
+
+  Function rxPathPageLeave
+    ${NSD_GetState} $RxPathCheckbox $RxAddPath
+  FunctionEnd
+!endif
+
+!macro customUnInstall
+  !insertmacro rxPathApply remove
 !macroend

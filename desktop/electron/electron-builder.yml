@@ -61,6 +61,13 @@ win:
     - zip
   icon: assets/icon.ico
   artifactName: ReasonixStudio-windows-${arch}-portable.${ext}
+  # The CLI sits next to the app, not under resources: the installer's PATH
+  # option points at %LOCALAPPDATA%\Programs\Reasonix Studio\bin.
+  extraFiles:
+    - from: bin
+      to: bin
+      filter:
+        - reasonix.exe
 
 nsis:
   oneClick: false

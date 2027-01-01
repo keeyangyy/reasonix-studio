@@ -200,6 +200,7 @@ jobs:
         # kernel on a remote machine, and those routes name a release by it.
         env:
           REASONIX_VERSION: ${{ needs.resolve.outputs.version }}
+          REASONIX_REVISION: ${{ needs.resolve.outputs.sha }}
           REASONIX_GOARCH: ${{ matrix.goarch }}
         run: pnpm install --frozen-lockfile && pnpm run build:host
 
