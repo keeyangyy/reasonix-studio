@@ -31,6 +31,16 @@ it("counts every unread session across hosts, once per host and path", () => {
   expect(unreadCount([local[0], local[0]], {})).toBe(2);
 });
 
+it("counts waiting sessions with unread ones, once per session", () => {
+  const waiting = ["\n/session", "\n/other"];
+  expect(unreadCount(book(false), {}, waiting)).toBe(2);
+  expect(unreadCount(book(true), {}, waiting)).toBe(2);
+  expect(unreadCount(book(true), {})).toBe(1);
+  const badge = vi.spyOn(host(), "setUnreadBadge").mockResolvedValue();
+  renderHook(() => useUnreadBadge(book(false), {}, waiting));
+  expect(badge).toHaveBeenLastCalledWith(2);
+});
+
 it("does not reissue an unchanged badge or break the app when a host refuses", async () => {
   const badge = vi.spyOn(host(), "setUnreadBadge").mockRejectedValue(new Error("unavailable"));
   const { rerender } = renderHook(() => useUnreadBadge(book(true), {}));

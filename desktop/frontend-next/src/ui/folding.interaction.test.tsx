@@ -56,12 +56,12 @@ describe("process folding settings", () => {
 
     fireEvent.click(preset("只看改动"));
     expect(foldScope()).toBe("steps");
-    expect(foldModes()).toEqual({ midsteps: "turn", thinking: "folded", activity: "changed", steps: "changed", output: "folded", compaction: "folded" });
+    expect(foldModes()).toEqual({ midsteps: "turn", thinking: "live", activity: "changed", steps: "changed", output: "folded", compaction: "folded" });
     expect(preset("只看改动").getAttribute("aria-checked")).toBe("true");
 
     fireEvent.click(preset("详尽"));
     expect(foldScope()).toBe("steps");
-    expect(foldModes()).toEqual({ midsteps: "open", thinking: "open", activity: "open", steps: "open", output: "open", compaction: "open" });
+    expect(foldModes()).toEqual({ midsteps: "open", thinking: "live", activity: "open", steps: "open", output: "open", compaction: "open" });
     expect(preset("详尽").getAttribute("aria-checked")).toBe("true");
   });
 

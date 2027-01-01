@@ -17,6 +17,7 @@ const peek = (el: HTMLElement) => el.querySelector(".thinking-preview");
 
 describe("collapsed thinking previews", () => {
   it("shows the opening text only when enabled and collapsed", async () => {
+    setFoldModes({ thinking: "folded" });
     const { container } = render(<SayCard item={item} />);
     expect(peek(container)).toBeNull();
     act(() => setShowsThinkingPreview(true));
@@ -30,6 +31,7 @@ describe("collapsed thinking previews", () => {
   });
 
   it("retains the opening as more reasoning streams, then survives completion", () => {
+    setFoldModes({ thinking: "folded" });
     setShowsThinkingPreview(true);
     const { container, rerender } = render(<SayCard item={{ ...item, done: false, text: "", reasoning: "  First step." }} />);
     expect(peek(container)?.textContent).toBe("First step.");
@@ -90,8 +92,9 @@ describe("the independent preview setting", () => {
     const presets = within(choices as HTMLElement).getAllByRole("radio");
     await userEvent.click(presets[3]);
     expect(sw.getAttribute("aria-checked")).toBe("true");
-    expect(card.container.querySelector("details")!.open).toBe(true);
-    expect(peek(card.container)).toBeNull();
+    // 详尽 preset now uses live thinking too: a finished thought is folded, so its preview shows.
+    expect(card.container.querySelector("details")!.open).toBe(false);
+    expect(peek(card.container)?.textContent).toBe(item.reasoning);
     await userEvent.click(presets[1]);
     expect(sw.getAttribute("aria-checked")).toBe("true");
     expect(peek(card.container)?.textContent).toBe(item.reasoning);

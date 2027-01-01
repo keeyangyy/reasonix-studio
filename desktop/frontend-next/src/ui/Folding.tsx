@@ -71,11 +71,11 @@ const PRESETS: Preset[] = [
   { id: "standard", name: "look.standard", scope: "short", modes: FOLD_DEFAULTS },
   {
     id: "changes", name: "chat.changes_only", scope: "steps",
-    modes: { midsteps: "turn", thinking: "folded", activity: "changed", steps: "changed", output: "folded", compaction: "folded" },
+    modes: { midsteps: "turn", thinking: "live", activity: "changed", steps: "changed", output: "folded", compaction: "folded" },
   },
   {
     id: "full", name: "chat.detailed", scope: "steps",
-    modes: { midsteps: "open", thinking: "open", activity: "open", steps: "open", output: "open", compaction: "open" },
+    modes: { midsteps: "open", thinking: "live", activity: "open", steps: "open", output: "open", compaction: "open" },
   },
 ];
 

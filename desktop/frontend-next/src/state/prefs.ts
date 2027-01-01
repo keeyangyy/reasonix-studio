@@ -302,7 +302,7 @@ export const FOLD_CHOICES: Readonly<Record<Fold, readonly FoldMode[]>> = {
 
 export const FOLD_DEFAULTS: FoldModes = {
   midsteps: "live",
-  thinking: "folded",
+  thinking: "live",
   activity: "live",
   steps: "folded",
   output: "folded",
