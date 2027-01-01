@@ -1,0 +1,73 @@
+name: PR-Agent Review
+
+# Auxiliary review engine, independent of CodeRabbit and of the required gate.
+# Runs the community PR-Agent action with a DeepSeek model through an
+# OpenAI-compatible endpoint. Draft PRs are not reviewed; once a PR is ready,
+# every push starts a new review. Fork PRs are skipped because pull_request
+# workflows from forks get no repository secrets and a read-only token.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-agent-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-agent:
+    name: PR-Agent Review
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !startsWith(github.event.pull_request.title, 'docs:') &&
+      !startsWith(github.event.pull_request.title, 'docs(') &&
+      !startsWith(github.event.pull_request.title, 'release:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Run PR-Agent review
+        uses: The-PR-Agent/pr-agent@e34269a5faca6de7c5ef29b0a8eee417ee3019d0 # v0.51.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+          # Model: DeepSeek Flash through the SenseNova OpenAI-compatible endpoint.
+          OPENAI__KEY: ${{ secrets.PR_AGENT_LLM_API_KEY }}
+          OPENAI__API_BASE: https://token.sensenova.cn/v1
+          config.model: openai/deepseek-flash
+          config.fallback_models: '["openai/sensenova-6.9-flash"]'
+          config.custom_model_max_tokens: "1000000"
+          config.response_language: zh-CN
+          # The shared endpoint rate-limits aggressively (429): retry more and
+          # allow a longer call before giving up, so one review survives a flaky call.
+          config.num_retries: "8"
+          config.ai_timeout: "300"
+          config.reasoning_effort: "low"
+
+          # Review only: no PR description rewrite, no auto-approval, no committable suggestions.
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "false"
+          github_action_config.auto_improve: "false"
+          github_action_config.pr_actions: '["opened", "reopened", "ready_for_review", "synchronize"]'
+          config.enable_auto_approval: "false"
+          pr_code_suggestions.committable_code_suggestions: "false"
+
+          # Findings become inline review threads (resolve them like CodeRabbit's);
+          # resolved findings are not re-raised. Skip noise.
+          pr_reviewer.inline_key_issues: "true"
+          pr_reviewer.require_ticket_analysis_review: "false"
+          pr_reviewer.publish_output_no_suggestions: "false"
+          pr_reviewer.final_update_message: "false"
+
+          # Run details in the summary comment: model, tokens, duration, estimated cost.
+          config.output_run_details: "true"
+          config.output_run_cost: "true"
+          config.custom_comment_footer: "*PR-Agent 辅助审查（非门禁）· 主审查：CodeRabbit*"
