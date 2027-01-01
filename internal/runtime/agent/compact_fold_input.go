@@ -18,6 +18,9 @@ type foldSummary struct {
 	// RequestCount stays the HTTP attempt count.
 	Calls int
 	Usage *provider.Usage
+	// ArchivePath is the verbatim archive file written for this fold; empty
+	// when the fold held only an earlier digest and wrote no file.
+	ArchivePath string
 }
 
 // summaryInputTokens sizes messages as summarizer input in the real tokens

@@ -120,7 +120,11 @@ func (c *Controller) createBranchPrefix(src []provider.Message, name string) (*s
 		}
 		// A fold may travel only while its digest ends inside the branch;
 		// history after the fork point must never leak into its summary.
-		sessionstore.InheritCompactionState(c.SessionPath(), path, child.Messages)
+		if !sessionstore.InheritCompactionState(c.SessionPath(), path, child.Messages) {
+			// Cut before the serving fold: rebuild the projection that was
+			// serving at the fork from the companion record beside an archive.
+			sessionstore.RebuildCompactionStateFromFoldArchives(c.SessionPath(), path, child.Messages)
+		}
 		if name != "" {
 			return sessionstore.RenameSession(path, name)
 		}

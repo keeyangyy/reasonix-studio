@@ -68,6 +68,10 @@ type explicitCompressionSnapshot struct {
 	projectionVersion uint64
 	generation        uint64
 	promptCacheKey    string
+	// projection is the sidecar projection serving when the snapshot was
+	// taken, and projected says the visible view was built from it.
+	projection sessionstore.ContextProjection
+	projected  bool
 }
 
 func (a *contextWindow) snapshotExplicitCompression() explicitCompressionSnapshot {
@@ -78,9 +82,11 @@ func (a *contextWindow) snapshotExplicitCompression() explicitCompressionSnapsho
 	state := a.sess.win.compactionState
 	a.sess.win.compactionMu.Unlock()
 	visible := canonical
+	projected := false
 	if projectionValid(state, canonical, cacheKey, snap.fingerprint) {
-		if projected := modelVisibleFromProjection(state.Projection, canonical); len(projected) > 0 {
-			visible = projected
+		if projectedView := modelVisibleFromProjection(state.Projection, canonical); len(projectedView) > 0 {
+			visible = projectedView
+			projected = true
 		}
 	}
 	return explicitCompressionSnapshot{
@@ -91,6 +97,8 @@ func (a *contextWindow) snapshotExplicitCompression() explicitCompressionSnapsho
 		projectionVersion: state.Projection.ProjectionVersion,
 		generation:        state.Generation,
 		promptCacheKey:    cacheKey,
+		projection:        state.Projection,
+		projected:         projected,
 	}
 }
 
@@ -259,6 +267,9 @@ func (a *contextWindow) compressVisibleRange(
 		CoveredCount:      len(snap.canonical),
 		CoveredPrefixHash: sessionstore.CoveredPrefixHash(snap.canonical, len(snap.canonical)),
 	})
+	a.archiveFoldSummary(res.ArchivePath, trigger, sessionstore.CompactionState{
+		Projection: snap.projection, Generation: snap.generation,
+	}, snap.projected)
 	a.emitCompactionTelemetry(tele)
 	a.svc.sink.Emit(event.Event{Kind: event.CompactionDone, Compaction: a.compactionFrame(event.Compaction{
 		Trigger: trigger, Messages: len(plan.fold), Summary: summary,
@@ -525,6 +536,7 @@ func (a *contextWindow) compactToProjection(ctx context.Context, trigger, instru
 		CoveredCount:      boundary.Covered,
 		CoveredPrefixHash: sessionstore.CoveredPrefixHash(canonical, boundary.Covered),
 	})
+	a.archiveFoldSummary(res.ArchivePath, trigger, stateSnapshot, fromProjection)
 	a.svc.sink.Emit(event.Event{Kind: event.CompactionDone, Compaction: a.compactionFrame(event.Compaction{
 		Trigger: trigger, Messages: len(fold), Summary: summary,
 		SourceTokens: sourceTokens, ProjectionTokens: projTokens,

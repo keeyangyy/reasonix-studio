@@ -94,14 +94,14 @@ func (a *contextWindow) visibleByFullScan() []provider.Message {
 			return visible
 		}
 	}
-	a.announceWidenedView(st, key)
+	a.announceWidenedView(st, key, len(msgs))
 	return msgs
 }
 
 // announceWidenedView says why a fold that was installed stopped being used: the
 // request that widens the view to the whole history is the one that carries the
 // reason, once per cause. A session that never had a fold has nothing to say.
-func (a *contextWindow) announceWidenedView(st sessionstore.CompactionState, key string) {
+func (a *contextWindow) announceWidenedView(st sessionstore.CompactionState, key string, canonicalCount int) {
 	if len(st.Projection.Messages) == 0 {
 		return
 	}
@@ -116,8 +116,32 @@ func (a *contextWindow) announceWidenedView(st sessionstore.CompactionState, key
 	if already {
 		return
 	}
+	a.recordProjectionDrop("runtime", drop, st.Projection, st.PromptCacheKey, canonicalCount, key)
 	if code, text, ok := FoldNotReusedNotice(drop); ok {
 		a.svc.sink.Emit(event.Event{Kind: event.Notice, Level: event.LevelWarn, Code: code, Text: text})
+	}
+}
+
+// recordProjectionDrop leaves why a fold stopped being used beside the
+// session's checkpoints: the in-memory drop state does not outlive the
+// process, and a fold that stopped being used should be explainable from disk
+// afterwards. A failed write never changes the outcome.
+func (a *contextWindow) recordProjectionDrop(stage string, drop ProjectionDrop, proj sessionstore.ContextProjection, lineageStored string, canonicalCount int, key string) {
+	rec := sessionstore.ContextDropRecord{
+		Stage: stage, Reason: string(drop),
+		ProjectionVersion: proj.ProjectionVersion,
+		CoveredCount:      proj.CoveredCount,
+		CoveredPrefixHash: proj.CoveredPrefixHash,
+		SummaryHash:       proj.SummaryHash,
+		CanonicalCount:    canonicalCount,
+		LineageStored:     lineageStored,
+		LineageCurrent:    key,
+	}
+	if key != "" {
+		_, rec.LineageOK = lineageKeyCompatible(lineageStored, key)
+	}
+	if err := sessionstore.WriteContextDrop(a.sessionPath(), rec); err != nil {
+		slog.Warn("agent: context drop record not written", "err", err)
 	}
 }
 
@@ -257,10 +281,14 @@ func (a *contextWindow) loadProjectionSidecar(sessionPath string) {
 	if lineageMismatch || !hasMaintenanceSignal {
 		a.sess.win.compactionState = sessionstore.CompactionState{}
 		a.sess.win.checkpointState = "none"
-		if lineageMismatch && len(st.Projection.Messages) > 0 {
+		droppedLineage := lineageMismatch && len(st.Projection.Messages) > 0
+		if droppedLineage {
 			a.sess.win.checkpointState = string(ProjectionDropLineage)
 		}
 		a.sess.win.compactionMu.Unlock()
+		if droppedLineage {
+			a.recordProjectionDrop("load", ProjectionDropLineage, st.Projection, st.PromptCacheKey, len(msgs), key)
+		}
 		return
 	}
 	// Only rewrite legacy native-editing lineage keys; exact matches and
@@ -279,6 +307,7 @@ func (a *contextWindow) loadProjectionSidecar(sessionPath string) {
 		needsNormalization = true
 	}
 	dropped := !valid && len(st.Projection.Messages) > 0
+	droppedProjection := st.Projection
 	if dropped {
 		// Keep blocked receipts / telemetry; drop unusable projection body.
 		st.Projection = sessionstore.ContextProjection{}
@@ -296,7 +325,11 @@ func (a *contextWindow) loadProjectionSidecar(sessionPath string) {
 	} else {
 		a.sess.win.checkpointState = "none"
 	}
+	lineageStored := st.PromptCacheKey
 	a.sess.win.compactionMu.Unlock()
+	if dropped {
+		a.recordProjectionDrop("load", ProjectionDropHistory, droppedProjection, lineageStored, len(msgs), key)
+	}
 }
 
 // projectionMaintenanceSignal reports whether st holds a projection or a
