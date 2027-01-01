@@ -11,6 +11,7 @@ $script:PeExtensions = @(".exe", ".dll", ".node")
 # a PE file nobody listed stops the release until a person decides who signs it.
 $script:ReleaseSignedPe = @(
     "Reasonix Studio.exe",
+    "bin/reasonix.exe",
     "dxcompiler.dll",
     "electron_wer.dll",
     "ffmpeg.dll",
