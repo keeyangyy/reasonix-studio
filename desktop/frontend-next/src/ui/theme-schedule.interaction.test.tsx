@@ -188,3 +188,27 @@ it("ends a manual override when the saved mode is chosen again in settings", asy
   expect(result.current.themeOverride).toBeNull();
   expect(result.current.scheme).toBe("light");
 });
+
+it("keeps the chrome switch saved outside a schedule", async () => {
+  localStorage.setItem("rx-theme", "light");
+  const { result } = await setup();
+  expect(result.current.scheme).toBe("light");
+  act(() => result.current.toggleTheme());
+  expect(result.current.theme).toBe("dark");
+  expect(result.current.scheme).toBe("dark");
+  expect(result.current.themeOverride).toBeNull();
+  expect(localStorage.getItem("rx-theme")).toBe("dark");
+});
+
+it("expires a manual switch when a boundary is missed while away", async () => {
+  localStorage.setItem("rx-theme", "scheduled");
+  vi.useFakeTimers(); vi.setSystemTime(at(19));
+  const { result } = await setup();
+  act(() => result.current.toggleTheme());
+  expect(result.current.scheme).toBe("dark");
+  // The machine slept through both 20:00 and 07:00; focus repaints at noon.
+  vi.setSystemTime(new Date(2026, 9, 30, 12));
+  act(() => window.dispatchEvent(new Event("focus")));
+  expect(result.current.themeOverride).toBeNull();
+  expect(result.current.scheme).toBe("light");
+});
