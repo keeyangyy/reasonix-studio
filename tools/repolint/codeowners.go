@@ -1,6 +1,7 @@
 // codeowners.go — who answers for a path, read from .github/CODEOWNERS.
-// The first owner on a line is the primary and the second the backup; GitHub
-// requests review from both, and the documentation gate reads the order.
+// The first owner on a line is the primary; an optional second owner is the
+// backup. GitHub requests review from both, and the documentation gate reads
+// the order.
 package main
 
 import (
@@ -79,8 +80,8 @@ func ownerPattern(pattern string) *regexp.Regexp {
 	return regexp.MustCompile(prefix + b.String() + suffix)
 }
 
-// checkCodeOwners holds every rule to a path that exists and to a primary and
-// a backup who are two different people. A rule for a deleted file routes
+// checkCodeOwners holds every rule to a path that exists and to a primary and,
+// if a backup is named, a different one. A rule for a deleted file routes
 // nothing, and reading it tells a newcomer the file is still owned.
 func checkCodeOwners(root string) []Finding {
 	rules, err := loadOwnerRules(root)
@@ -90,9 +91,9 @@ func checkCodeOwners(root string) []Finding {
 	paths, err := repoFiles(root)
 	var out []Finding
 	for _, r := range rules {
-		if len(r.owners) < 2 || r.owners[0] == r.owners[1] {
+		if len(r.owners) < 1 || (len(r.owners) > 1 && r.owners[0] == r.owners[1]) {
 			out = append(out, Finding{codeownersPath, r.line, ruleCodeOwners,
-				fmt.Sprintf("%s names %v; a rule needs a primary and a different backup", r.pattern, r.owners), 1})
+				fmt.Sprintf("%s names %v; a rule needs a primary and, if a backup is named, a different one", r.pattern, r.owners), 1})
 		}
 		if err == nil && !anyMatch(r.match, paths) {
 			out = append(out, Finding{codeownersPath, r.line, ruleCodeOwners,

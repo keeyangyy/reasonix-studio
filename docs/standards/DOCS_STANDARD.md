@@ -1,8 +1,7 @@
 ---
-owner: @esengine
-backup: @SivanCola
+owner: "@keeyangyy"
 status: active
-reviewed: 2026-09-17
+reviewed: 2027-01-03
 ---
 
 # Documentation standard
@@ -14,21 +13,12 @@ Enforcement: `make check` and CI run `repolint`; rule IDs below name its finding
 
 | ID | Rule |
 | --- | --- |
-| O1 | Every path MUST match a `.github/CODEOWNERS` rule listing exactly a primary and a backup. |
-| O2 | The primary MUST review and merge changes to the path; the backup acts when the primary is unavailable. |
+| O1 | Every path MUST match a `.github/CODEOWNERS` rule listing at least a primary owner; a backup is optional. |
+| O2 | The primary MUST review and merge changes to the path. |
 | O3 | A CODEOWNERS rule MUST match at least one file. Delete the rule with the file. |
 | O4 | Owners MUST have write access to the repository. |
 
-Current areas:
-
-| Area | Paths | Primary | Backup |
-| --- | --- | --- | --- |
-| Kernel, Studio shell, tooling, standing instructions | `*` | @esengine | @SivanCola |
-| User guides and references | `docs/`, `sdk/`, `README*`, `SECURITY.md` | @SivanCola | @esengine |
-| Studio contracts and processes | `docs/STUDIO_*.md`, `docs/DOCS_STANDARD.md`, `docs/*_CONTRACT.md`, `docs/TOOL_APPROVAL_MODES.md`, `docs/CAPABILITY_DIAGNOSTICS.md`, `docs/CHECKPOINTS.md`, `docs/EXTENSION_*.md`, `docs/SUBAGENT_*.md`, `docs/SESSION_MEMORY_RETRIEVAL.md` | @esengine | @SivanCola |
-| Release lines and moving between them | `docs/ROADMAP.md`, `docs/MIGRATING.md` | @esengine | @SivanCola |
-| Kernel design proposals | `docs/design/` | @esengine | @SivanCola |
-| Release notes and release signing | `release-notes/`, `.signpath/`, `build-release-windows.yml` | @esengine | @SivanCola |
+Current ownership: `* @keeyangyy` (single maintainer).
 
 ## 2. Document classes
 
@@ -48,7 +38,6 @@ A document MUST start with this block:
 ```yaml
 ---
 owner: @github-handle      # CODEOWNERS primary for this path
-backup: @github-handle     # CODEOWNERS backup for this path
 status: active             # active | deprecated
 reviewed: YYYY-MM-DD       # last time the owner confirmed it matches the code
 ---
@@ -56,7 +45,7 @@ reviewed: YYYY-MM-DD       # last time the owner confirmed it matches the code
 
 | ID | Rule |
 | --- | --- |
-| H1 | `owner` and `backup` MUST equal the first and second owner of the matching CODEOWNERS rule. |
+| H1 | `owner` MUST equal the first owner of the matching CODEOWNERS rule. |
 | H2 | `status: deprecated` means scheduled for deletion; link the replacement in the first line. |
 | H3 | The owner SHOULD update `reviewed` whenever the described behavior changes. |
 

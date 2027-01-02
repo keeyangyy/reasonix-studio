@@ -77,8 +77,8 @@ func TestCodeOwnersNeedsALivePathAndTwoPeople(t *testing.T) {
 	for _, f := range got {
 		lines[f.Line] = true
 	}
-	if len(got) != 3 || !lines[2] || !lines[3] || !lines[4] {
-		t.Fatalf("findings = %+v, want the single owner (2), the dead path (3) and the repeated owner (4)", got)
+	if len(got) != 2 || !lines[3] || !lines[4] || lines[2] {
+		t.Fatalf("findings = %+v, want the dead path (3) and the repeated owner (4), not the single owner (2)", got)
 	}
 }
 
