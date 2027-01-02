@@ -20,7 +20,8 @@
     - **高风险**（`Blast-radius: cross-component` / `broad`，或未声明、声明无效）：必须主审查引擎（当前 CodeRabbit）实际评审通过；它限流时按下方限流规则等够时间补审，不能用其他 review 引擎顶替。
     - 没有任何 review 引擎实际评审过（全部限流、失败或未运行）：不能合并。
   - 「主审查引擎已实际评审」= `CodeRabbit` check 为 `success`，或曾成功评审、后续 push 使当前 head 的 check 变为 `skipped`。
-  - 「其他 review 引擎已实际评审」= 该引擎的 check 为 `success`，且其审查产出（汇总评论/行内评论）能证明它评审了当前 head；被引擎自身忽略或跳过的 `success` 不算——例如 PR-Agent 对 `[Auto]` 等忽略标题会跳过评审仍退出 0，此时 `PR-Agent Review` 虽为 `success` 也不计入。
+  - 「其他 review 引擎已实际评审」= 该引擎的 check 为 `success`，且同一次运行有评审产出（汇总评论/行内评论，或运行日志里有实际审查调用，如 PR-Agent 汇总评论的运行详情 `AI 调用次数 ≥ 1`）证明它评审了当前 head。
+  - 被引擎自身忽略或跳过的 `success` 不算——例如 PR-Agent 对 `[Auto]` 等忽略标题会跳过评审仍退出 0，此时 `PR-Agent Review` 虽为 `success` 也不计入。
   - 例外（无需评审即可合并）：PR 描述含 `@coderabbitai ignore`；或标题命中 `ignore_title_keywords`；或用户明确授权跳过当前 PR 的评审（含限流场景）。这些情况下 `CodeRabbit` check 为 `skipped` 也无须先前成功评审。
   - 用户授权跳过的留痕：在 PR 评论里留一句 comment 说明用户已授权跳过本 PR 的评审。
   - `CodeRabbit` check 结论：`success` = 评审完成；`skipped` = 主动跳过/命中 ignore 标题，或已评审过后的 push 跳过（`Review skipped: incremental reviews are disabled`）；`neutral`（标题 `Review rate limited`，summary 为 `Review limit reached`）= 限流未实际评审；`pending` / `cancelled` = 未出结论。
@@ -31,7 +32,8 @@
       - 先看 PR 描述的 `Blast-radius` 判风险：`local` 低风险；`cross-component` / `broad` / 缺失或无效为高风险。
       - `rd` 不是 `CHANGES_REQUESTED`。
       - 先看 `status`：`QUEUED` / `IN_PROGRESS` 表示还在运行（此时 `conclusion` 为空），等它完成再判断。
-      - `cr.conclusion` 为 `SUCCESS` 即主审查引擎（当前 CodeRabbit）已实际评审；`SKIPPED` 按下条区分；`NEUTRAL` 表示限流未评审——高风险不能合并，低风险看 `pa.conclusion`（任意一个实际评审通过即可合并）。
+      - `cr.conclusion` 为 `SUCCESS` 即主审查引擎（当前 CodeRabbit）已实际评审；`SKIPPED` 按下条区分；`NEUTRAL` 表示限流未评审——高风险不能合并，低风险时需满足下面一条由其他 review 引擎顶上。
+      - 其他 review 引擎顶上（低风险）：`pa.conclusion` 为 `SUCCESS` 还不够，还要按其评审产出确认它确实评审了当前 head（见上条定义；PR-Agent 的汇总评论运行详情 `AI 调用次数 ≥ 1`，被忽略跳过时没有任何产出）；没有产出按未评审处理，不能合并。
       - `conclusion` 为 `CANCELLED` 时 required check 未满足，等它重跑出结论；`cr` 为空或尚未出现（刚转 ready 约 1 分钟才出现）= 未评审，等 check 出现后再判断。
     - `SKIPPED` 含义：看是否有成功评审的痕迹：
       - 评审摘要评论：`gh pr view <n> --json comments --jq '[.comments[]|select(.author.login|startswith("coderabbitai"))|select(.body|test("Review (limit reached|skipped)")|not)]|length'` > 0
