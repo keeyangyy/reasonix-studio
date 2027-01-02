@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   sign:
-    if: github.repository == 'esengine/DeepSeek-Reasonix' && github.ref == 'refs/heads/studio'
+    if: github.repository == 'keeyangyy/reasonix-studio' && github.ref == 'refs/heads/main'
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
