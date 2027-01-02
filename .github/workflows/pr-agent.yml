@@ -62,10 +62,11 @@ jobs:
           pr_code_suggestions.committable_code_suggestions: "false"
 
           # Findings become inline review threads (resolve them like CodeRabbit's);
-          # resolved findings are not re-raised. Skip noise.
+          # resolved findings are not re-raised.
           pr_reviewer.inline_key_issues: "true"
           pr_reviewer.require_ticket_analysis_review: "false"
-          pr_reviewer.publish_output_no_suggestions: "false"
+          # Keep the clean-run summary comment: it is the evidence that a review ran.
+          pr_reviewer.publish_output_no_suggestions: "true"
           pr_reviewer.final_update_message: "false"
 
           # Run details in the summary comment: model, tokens, duration, estimated cost.
