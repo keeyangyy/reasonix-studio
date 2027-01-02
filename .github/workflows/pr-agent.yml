@@ -1,32 +1,36 @@
 name: PR-Agent Review
 
-# Auxiliary review engine, independent of CodeRabbit and of the required gate.
+# PR-Agent is the automatic approval engine; CodeRabbit stays advisory.
 # Runs the community PR-Agent action with a DeepSeek model through an
 # OpenAI-compatible endpoint. Draft PRs are not reviewed; once a PR is ready,
 # every push starts a new review. Fork PRs are skipped because pull_request
-# workflows from forks get no repository secrets and a read-only token.
+# workflows from forks get no repository secrets and a read-only token; the
+# repository owner can trigger the same review with an exact `/review` comment.
 
 on:
   pull_request:
     branches: [main]
     types: [opened, reopened, ready_for_review, synchronize]
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: read
 
-concurrency:
-  group: pr-agent-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   pr-agent:
     name: PR-Agent Review
+    concurrency:
+      group: ${{ (github.event_name == 'pull_request' || (github.event_name == 'issue_comment' && github.event.comment.user.login == github.repository_owner && github.event.comment.body == '/review')) && format('pr-agent-{0}', github.event.pull_request.number || github.event.issue.number) || format('pr-agent-nocancel-{0}', github.run_id) }}
+      cancel-in-progress: true
     if: >-
-      github.event.pull_request.draft == false &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      !startsWith(github.event.pull_request.title, 'docs:') &&
-      !startsWith(github.event.pull_request.title, 'docs(') &&
-      !startsWith(github.event.pull_request.title, 'release:')
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.draft == false &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request != null &&
+       github.event.comment.user.login == github.repository_owner &&
+       github.event.comment.body == '/review')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -34,7 +38,33 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      - name: Check the manual review command
+        id: review_command
+        if: github.event_name == 'issue_comment'
+        env:
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          echo "auto_approve=0" >> "$GITHUB_OUTPUT"
+          if [ "$COMMENT_BODY" != "/review" ]; then
+            echo "run=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "run=1" >> "$GITHUB_OUTPUT"
+          draft="$(gh api "repos/${REPOSITORY}/pulls/${NUMBER}" --jq .draft 2>/dev/null || true)"
+          if [ "$draft" = "true" ]; then
+            echo "run=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          head_repo="$(gh api "repos/${REPOSITORY}/pulls/${NUMBER}" --jq .head.repo.full_name 2>/dev/null || true)"
+          if [ "$head_repo" = "$REPOSITORY" ]; then
+            echo "auto_approve=1" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Run PR-Agent review
+        if: github.event_name == 'pull_request' || steps.review_command.outputs.run == '1'
         # Runtime image pinned by digest for v0.51.0 (same image as tag 0.51.0-github_action).
         uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd
         env:
@@ -53,12 +83,17 @@ jobs:
           config.ai_timeout: "300"
           config.reasoning_effort: "low"
 
-          # Review only: no PR description rewrite, no auto-approval, no committable suggestions.
+          # Review + gated auto-approval; no PR description rewrite or committable suggestions.
           github_action_config.auto_review: "true"
           github_action_config.auto_describe: "false"
           github_action_config.auto_improve: "false"
           github_action_config.pr_actions: '["opened", "reopened", "ready_for_review", "synchronize"]'
-          config.enable_auto_approval: "false"
+          config.enable_auto_approval: ${{ github.event_name == 'pull_request' || steps.review_command.outputs.auto_approve == '1' }}
+          pr_reviewer.require_merge_recommendation: "true"
+          pr_reviewer.require_risk_assessment: "true"
+          # Auto-approval requires the review to cover the whole PR; the default
+          # 100 changed-line cap would keep normal PRs from ever qualifying.
+          pr_reviewer.max_changed_lines: "2000"
           pr_code_suggestions.committable_code_suggestions: "false"
 
           # Findings become inline review threads (resolve them like CodeRabbit's);
@@ -72,4 +107,4 @@ jobs:
           # Run details in the summary comment: model, tokens, duration, estimated cost.
           config.output_run_details: "true"
           config.output_run_cost: "true"
-          config.custom_comment_footer: "*PR-Agent 辅助审查（非门禁）· 主审查：CodeRabbit*"
+          config.custom_comment_footer: "*PR-Agent 自动审批引擎 · 辅助审查：CodeRabbit*"
