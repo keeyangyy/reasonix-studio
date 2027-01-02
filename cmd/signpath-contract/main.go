@@ -19,7 +19,7 @@ const (
 	contractPath = ".signpath/contracts/release-signing.yml"
 	projectSlug  = "DeepSeek-Reasonix"
 	policySlug   = "release-signing"
-	repository   = "https://github.com/esengine/DeepSeek-Reasonix.git"
+	repository   = "https://github.com/keeyangyy/reasonix-studio.git"
 )
 
 // The studio line has its own tag namespace and its own protected branch, so
@@ -27,7 +27,7 @@ const (
 // line's. Pinned here rather than read from the contract: this guard exists to
 // catch the contract being widened, and a guard that reads its own answer out
 // of the file it is checking cannot.
-var expectedBranches = []string{"studio"}
+var expectedBranches = []string{"main"}
 
 type releaseSigningContract struct {
 	Version                 int      `yaml:"version"`

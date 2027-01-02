@@ -1,9 +1,9 @@
 version: 1
 project_slug: DeepSeek-Reasonix
 signing_policy_slug: release-signing
-repository_url: https://github.com/esengine/DeepSeek-Reasonix.git
+repository_url: https://github.com/keeyangyy/reasonix-studio.git
 allowed_branch_names:
-  - studio
+  - main
 allowed_build_definitions:
   - .github/workflows/build-release-windows.yml
   - .github/workflows/studio-certum-signing-smoke.yml

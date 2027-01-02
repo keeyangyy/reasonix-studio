@@ -10,6 +10,7 @@ import { annotateMarkdown, markdownRefs } from "./markdown-refs.mjs";
 import {
   contributorLogins,
   creditSuffix,
+  defaultRepository,
   githubRefLookup,
   reportWarnings,
   resolveCredits,
@@ -41,7 +42,7 @@ async function main() {
   let credits = new Map();
   let failures = [];
   if (refs.length) {
-    const lookup = githubRefLookup({ token: tokenFromEnvironment() });
+    const lookup = githubRefLookup({ repository: defaultRepository, token: tokenFromEnvironment() });
     let warnings;
     ({ credits, failures, warnings } = await resolveCredits(refs, lookup));
     reportWarnings(warnings);
