@@ -1,7 +1,6 @@
 ---
 status: active
-owner: @esengine
-backup: @SivanCola
+owner: "@keeyangyy"
 reviewed: 2026-10-18
 ---
 

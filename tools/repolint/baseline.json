@@ -5,24 +5,24 @@
     "claude-dialect": 1,
     "codeowners": 0,
     "commented-code": 0,
-    "complexity": 660,
+    "complexity": 658,
     "css-important": 127,
-    "css-size": 8848,
+    "css-size": 8847,
     "doc-language": 0,
-    "doc-owner": 36,
-    "doc-prose": 1419,
+    "doc-owner": 35,
+    "doc-prose": 1412,
     "error-text": 9,
     "essay": 2533,
-    "file-size": 17141,
+    "file-size": 17032,
     "flat-view": 0,
     "frontend-parity": 13,
-    "function-size": 2344,
+    "function-size": 2336,
     "layer-order": 0,
     "layering": 0,
     "marker": 0,
     "narrative": 0,
     "orphan": 61,
-    "process-input": 93,
+    "process-input": 91,
     "refusal-path": 0,
     "release-note": 661,
     "stray-file": 0,
@@ -97,7 +97,7 @@
     },
     "desktop/frontend-next/src/styles/app.css": {
       "css-important": 24,
-      "css-size": 5230
+      "css-size": 5229
     },
     "desktop/frontend-next/src/styles/studio.css": {
       "css-important": 103,
@@ -156,9 +156,6 @@
       "doc-owner": 1,
       "doc-prose": 325
     },
-    "docs/STUDIO_RELEASE.md": {
-      "doc-owner": 1
-    },
     "docs/THEME_ASSETS.md": {
       "doc-owner": 1,
       "doc-prose": 2
@@ -179,11 +176,11 @@
     },
     "docs/guide/GUIDE.md": {
       "doc-owner": 1,
-      "doc-prose": 360
+      "doc-prose": 354
     },
     "docs/guide/GUIDE.zh-CN.md": {
       "doc-owner": 1,
-      "doc-prose": 172
+      "doc-prose": 171
     },
     "docs/index.md": {
       "doc-owner": 1
@@ -296,7 +293,7 @@
     },
     "internal/contract/config/config.go": {
       "essay": 25,
-      "file-size": 729,
+      "file-size": 716,
       "process-input": 3
     },
     "internal/contract/config/credentials.go": {
@@ -721,7 +718,7 @@
     "internal/frontend/cli/cli.go": {
       "complexity": 22,
       "essay": 32,
-      "file-size": 820,
+      "file-size": 819,
       "function-size": 117
     },
     "internal/frontend/cli/cli_test.go": {
@@ -789,7 +786,7 @@
     },
     "internal/frontend/serve/serve.go": {
       "essay": 17,
-      "file-size": 157
+      "file-size": 154
     },
     "internal/frontend/serve/serve_lease_test.go": {
       "essay": 3
@@ -864,12 +861,6 @@
       "essay": 2
     },
     "internal/platform/environment/workspace_vcs.go": {
-      "process-input": 1
-    },
-    "internal/platform/feedback/env.go": {
-      "process-input": 1
-    },
-    "internal/platform/feedback/service.go": {
       "process-input": 1
     },
     "internal/platform/gitcmd/gitcmd.go": {
@@ -996,7 +987,7 @@
     "internal/runtime/agent/agent.go": {
       "complexity": 32,
       "essay": 26,
-      "file-size": 1073,
+      "file-size": 989,
       "function-size": 95
     },
     "internal/runtime/agent/agent_options.go": {
@@ -1391,10 +1382,10 @@
       "essay": 1
     },
     "internal/state/sessionstore/save.go": {
-      "complexity": 36,
+      "complexity": 34,
       "essay": 109,
-      "file-size": 1185,
-      "function-size": 95
+      "file-size": 1177,
+      "function-size": 87
     },
     "internal/state/sessionstore/save_test.go": {
       "essay": 9

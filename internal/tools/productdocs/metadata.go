@@ -2,7 +2,7 @@ package productdocs
 
 import "bytes"
 
-// blankMetadataHeader turns the ownership header docs/DOCS_STANDARD.md requires
+// blankMetadataHeader turns the ownership header docs/standards/DOCS_STANDARD.md requires
 // into blank lines. Markdown reads `---`, key lines, `---` as a heading, which
 // would surface owner names as a section; blanking keeps every offset and line.
 func blankMetadataHeader(source []byte) []byte {

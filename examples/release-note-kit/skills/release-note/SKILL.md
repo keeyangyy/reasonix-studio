@@ -1,8 +1,7 @@
 ---
 name: release-note
 description: Draft a release note from user-selected changes, citing only verified behavior.
-owner: "@esengine"
-backup: "@SivanCola"
+owner: "@keeyangyy"
 status: active
 reviewed: 2026-09-29
 ---

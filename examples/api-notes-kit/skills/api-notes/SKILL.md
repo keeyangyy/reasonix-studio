@@ -1,8 +1,7 @@
 ---
 name: api-notes
 description: Turn a user-selected local OpenAPI JSON document into a Markdown guide with source pointers and an explicit review record.
-owner: "@esengine"
-backup: "@SivanCola"
+owner: "@keeyangyy"
 status: active
 reviewed: 2026-10-01
 ---
